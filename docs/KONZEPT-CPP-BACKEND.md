@@ -455,3 +455,72 @@ Die Produktion bleibt bis zur ausdrücklich bestätigten rechtlichen und
 betrieblichen Freigabe gesperrt, einschließlich der noch fehlenden
 Offsite-Backups von PostgreSQL und Redis. Ein erfolgreicher Image-Publish
 allein ist **keine** Produktionsabnahme.
+
+## 17. Spielraum-schonende automatische Aktualisierung
+
+Ein einzelner C++-Server mit bestehenden WebSocket-Verbindungen kann nicht
+ohne Unterbrechung seiner TCP-Verbindungen ersetzt werden. Die Wiederherstellung
+von Redis-Snapshots und das clientseitige Resume sind **kein** garantiert
+unterbrechungsfreies Deployment. Daher wechselt der automatische Rollout
+nur während nachgewiesenen Spiel-Leerlaufs die Version.
+
+Vor jeder Änderung an Git-Checkout, \`deploy/.env\` oder laufenden
+Containern muss der Deploy-Prozess über den **internen** \`/metrics\`-Endpunkt
+\`caw_sockets == 0\` und \`caw_active_games == 0\` nachweisen. Als aktives
+Spiel gelten Playing, Judging und Reveal, auch ohne verbundene Spieler.
+Eine leere Lobby oder ein beendetes Spiel ohne Verbindung blockiert nicht.
+Auf dem alten Server ohne \`caw_active_games\` wird vor dem ersten
+Update die Phase **sämtlicher** noch gültiger Redis-Room-Snapshots gelesen.
+Nur Phase Lobby (0) oder Finished (4) sowie \`caw_sockets == 0\` erlauben
+den Wechsel. Playing (1), Judging (2) oder Reveal (3) blockieren den Rollout
+selbst ohne verbundene Clients. Anzahl der Redis-Keys und \`caw_sessions\`
+müssen übereinstimmen; bei Fehlern oder fehlenden Snapshots wird aus
+Sicherheitsgründen nicht deployt. Die JSON-Snapshots enthalten private
+Host-Tokens und Hände, die daher ausschließlich lokal gelesen und niemals
+in Actions-Logs geschrieben werden. Ein fehlender, unlesbarer oder
+mehrdeutiger Messwert blockiert die Auslieferung. Nach Image-Pull und
+unmittelbar vor der Umschaltung wird erneut geprüft. Eine belegte Instanz
+quittiert den Versuch als **zurückgestellt** und bleibt unverändert.
+
+Ein planmäßiger GitHub-Actions-Lauf prüft ungefähr alle 30 Minuten, ob für
+das aktuelle, vollständig CI-geprüfte \`main\`-Commit noch ein Release
+aussteht. Ein bereits veröffentlichter SHA-Tag wird dabei nicht erneut
+überschrieben oder gebaut. Ein Host, dessen Checkout und \`CAW_VERSION\`
+schon den gewünschten SHA-Tag verwenden, wird nicht erneut neugestartet.
+Damit benötigt der Betreiber bei laufenden Spielen keinen manuellen Eingriff.
+
+Die Leerlaufprüfung und Docker-Compose-Aktion erfolgen unter derselben
+\`flock\`-Deploy-Sperre. Zwischen dem letzten Messwert und der tatsächlichen
+Server-Umschaltung besteht beim Single-Instance-Betrieb allerdings ein
+kleines Race-Fenster für neue Session-Anlagen. Eine **harte Garantie**
+erfordert künftig Admission-Drain oder zwei parallele Instanzen mit
+Session-Routing. Bis dahin ist dies ein konservativer, pragmatischer
+Schutz gegen das Unterbrechen bereits laufender Spiele.
+
+Für das erste Upgrade des älteren Hetzner-Checkouts, das noch kein
+\`bin/deploy-hetzner\` besitzt, holt die SSH-Action das Skript aus dem
+CI-geprüften Git-Commit und startet es als temporäre Datei unter
+\`.git/\`. Git-Sicherheitschecks und Leerlaufprüfung erfolgen weiterhin
+vor dem Aktualisieren getrackter Dateien. Passwörter bleiben ausschließlich
+auf dem kurzlebigen Standard-Eingabekanal und in der bestehenden
+geschützten GitHub-Environment.
+
+### Einmalige Migration einer verlassenen Altsession (01.11.2026)
+
+Der erste reale Rollout hat über die lokale Redis-Phasenprüfung **genau eine**
+als Playing/Judging/Reveal markierte Session bei **null** WebSocket-
+Verbindungen nachgewiesen; alle weiteren gespeicherten Räume sind Lobby
+oder Finished. Der Betreiber hat ausdrücklich bestätigt, dass keine
+Partie mehr läuft. Für den bestehenden, bekannten Hetzner-Checkout
+`cc02372*` ist deshalb **einmalig** die Migration mit genau **einer**
+verlassenen Altsession und null Sockets gestattet. Die Session bleibt
+in Redis vollständig erhalten, damit sie nach dem Update noch immer
+wiederhergestellt werden kann.
+
+Die Ausnahme ist auf diesen bisherigen Checkout, den expliziten
+Betreiberentscheid, höchstens eine nicht beendete Session und zwei
+erneute socketfreie Messungen beschränkt. Weitere laufende Matches,
+offene Verbindungen, fehlerhafte oder fehlende Daten blockieren weiterhin.
+Nach dem ersten erfolgreichen Checkout-Wechsel kann die Ausnahme bei
+späteren Releases nicht erneut greifen. Das ist ausdrücklich keine
+Änderung der allgemeinen Schutzregel für neue Spiele.
