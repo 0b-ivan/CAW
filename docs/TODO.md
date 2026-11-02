@@ -236,3 +236,21 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [ ] Erste tatsächliche Hetzner-Aktualisierung nach Phasenprüfung und WSS-Test bestätigen
 - [ ] Ersten echten Hetzner-Deploy nach neuem Idle-Gate und WSS-Test abnehmen
 - [ ] Erstes manuelles Deployment und danach Autodeploy mit externem HTTPS/WSS bestätigen
+
+## UI-Polish: geprägtes Antwortband (2026-11-01)
+
+- [x] Gezielte DYMO-Prägeband-Ausnahme im UI-Konzept für eingesetzte Antworten festhalten
+- [x] Schwarze Kunststoffstreifen mit erhabenen hellen Buchstaben, CSS-Glanzverläufen und Material-/Reliefschatten, ohne Bilder/Webfonts
+- [x] Weiße Handkarten und die Antwortliste des Jurors mit normalem Text belassen; Prägebänder nur für eingesetzte Antworten in den Fragesätzen, Auflösung und Big Screen
+- [x] Zeilenumbruch durch tatsächliche Browser-Zeilenmessung: einzelne Bandstücke, feste Knick-Varianten und Reflow bei Viewport-Wechseln; synthetische Browser-Regressionstests
+- [ ] PR-CI inklusive Browser-Tests, CTest, Docker-Smoke und Lasttest grün bestätigen
+- [ ] Auf iPhone/Android und Big Screen mit realen langen Antworten visuell abnehmen
+
+## UI-Polish: Referenz-Prägeband (2026-11-02)
+
+- [x] Frühere schmale DIN-/Roboto-Condensed-Buchstaben wiederhergestellt; Gewicht 500, hauchdünne Reliefkante, kein aufdickender heller Textschatten
+- [x] Textfreie Fototextur aus der Nutzerreferenz; Ausschnitt, Glanzpunkt, Knick und Bandwinkel variieren stabil je Streifen, Texte bleiben im DOM
+- [x] Keine Änderung am Kartentext und keine Prägebänder auf Handkarten/Juror-Antwortliste
+- [x] Browser-Regression auf gut lesbare Schriftstärke, weiße Füllung, Tracking, Reliefkante und Glanzreflexe erweitert
+- [ ] Neuen PR-CI-Lauf einschließlich CTest, Browser- und Lasttest abschließen
+- [ ] Auf iPhone/Android mit echten langen Antworten gegen das Referenzbild visuell abnehmen
