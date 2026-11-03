@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check legacy CAW game phases without exposing private Redis room snapshots."""
+"""Fail closed if an old server holds active or missing Redis rooms."""
 import json
 import re
 import subprocess
@@ -21,14 +21,10 @@ def redis_cli(container: str, *args: str) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) not in (3, 4) or not sys.argv[2].isdigit():
+    if len(sys.argv) != 3 or not sys.argv[2].isdigit():
         print("FAIL: invalid legacy idle-check arguments", file=sys.stderr)
         return 1
 
-    operator_override = len(sys.argv) == 4 and sys.argv[3] == "--one-abandoned"
-    if len(sys.argv) == 4 and not operator_override:
-        print("FAIL: invalid migration override", file=sys.stderr)
-        return 1
     container = sys.argv[1]
     expected_rooms = int(sys.argv[2])
     if not re.fullmatch(r"[0-9a-f]{12,64}", container):
@@ -37,8 +33,13 @@ def main() -> int:
 
     try:
         keys = set(redis_cli(container, "--scan", "--pattern", "session:*").splitlines())
-        if len(keys) != expected_rooms or any(not KEY_PATTERN.fullmatch(key) for key in keys):
-            print("FAIL: Redis room count does not match live server", file=sys.stderr)
+        if (len(keys) != expected_rooms or
+                any(not KEY_PATTERN.fullmatch(key) for key in keys)):
+            print(
+                f"FAIL: Redis room count mismatch "
+                f"(server={expected_rooms}, persisted={len(keys)})",
+                file=sys.stderr,
+            )
             return 1
 
         active = 0
@@ -50,15 +51,11 @@ def main() -> int:
             if phase in (1, 2, 3):
                 active += 1
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError,
-            KeyError, TypeError) as error:
-        # Snapshot values contain tickets/host tokens; never print them.
+            KeyError, TypeError):
+        # Snapshots contain private player hands and host tokens.
         print("FAIL: could not verify all legacy Redis room phases", file=sys.stderr)
         return 1
 
-    if active == 1 and operator_override:
-        # Only the deployment script may authorize this for the known old SHA.
-        print("PASS: one operator-confirmed abandoned legacy match; snapshot preserved")
-        return 0
     if active:
         print(f"DEFER: Redis contains {active} unfinished matches; no rollout",
               file=sys.stderr)

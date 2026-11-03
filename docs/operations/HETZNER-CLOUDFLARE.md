@@ -411,6 +411,28 @@ die Null-Socket-Prüfung verpflichtend, und die Redis-Snapshots bleiben
 unverändert. Mehr als eine unfertige Session blockiert weiterhin.
 Die Ausnahme greift nach dem Upgrade nicht noch einmal.
 
+**Zusätzliche Einmalfreigabe am 02.11.2026:** Der produktive Checkout
+`fc59685e124a00c4666c53947fd2e0f174848b30` hat bereits die Metrik
+`caw_active_games`. Ihr Wert ist 2 bei 0 WebSockets. Der Betreiber bestätigt,
+dass keine Partie gespielt wird. Nur auf exakt diesem Checkout und bei genau
+zwei als aktiv gespeicherten Partien greift die zusätzliche Ausnahme im
+**Metrik-Pfad**. Die frühere Ein-Partie-Ausnahme für `cc02372*` bleibt
+unverändert. Vor jeder Prüfung muss der unabhängig laufende Backup-Worker
+gesund sein; der jüngste Redis-Snapshot muss isoliert wiederherstellbar sein.
+Alle gespeicherten Räume werden mit der aktuellen Metrik abgeglichen.
+Kein Spielstand wird beendet oder gelöscht. Bei jeder Abweichung bleibt
+der Wechsel gesperrt. Nach dem Fast-Forward greift die Ausnahme nicht erneut.
+
+**Nachprüfung vom 02.11.2026:** Der erste Deploy mit der neuen Sicherung
+lieferte einen erfolgreichen isolierten Redis-Restore mit 18 Schlüsseln,
+blockierte aber wegen abweichender Zählung zwischen `caw_sessions` und
+`session:*`. Die Ausnahme akzeptiert deshalb einen kleineren Redis-
+Raumbestand ausschließlich dann, wenn die **beiden** vom Server als aktiv
+gemeldeten Partien mit validem JSON und Phase 1–3 nachweislich in Redis
+vorhanden sind. Fehlende aktive Spiele, zusätzliche Redis-Räume, ungültige
+Snapshots oder abweichende Spielzahlen blockieren weiterhin. Es werden nur
+anonyme Zähler protokolliert. Der Redis-Backup-Worker läuft unabhängig weiter.
+
 ## 10. Tägliche lokale Redis-Sicherung und Restore-Audit
 
 `redis-backup` läuft als unabhängiger Container aus dem vorhandenen
@@ -488,3 +510,79 @@ und darf weiterhin **keine laufende Partie unterbrechen**. Sobald
 alle Spielräume tatsächlich beendet sind, wechselt das reguläre
 Deployment bei Bedarf auf die versionierte Backup-Compose-Definition.
 Externe Backups fehlen weiterhin.
+
+## 11. Deploy-Status korrekt lesen (03.11.2026)
+
+Nach dem erfolgreichen Erst-Rollout am 02.11.2026 blieb Release
+`f01d90c7` zurückgestellt: mehrere planmäßige Prüfungen meldeten
+`1 active matches, 0 sockets` (zuletzt Run
+[41560312537](https://github.com/0b-ivan/CAW/actions/runs/41560312537)).
+Das Workflow-Ergebnis `success` bedeutete in diesen Fällen lediglich,
+dass der **Leerlaufschutz korrekt eingegriffen hatte**, nicht dass der
+Commit bereits auf dem Server lief.
+
+Der Workflow schreibt daher eine eindeutig bezeichnete Zusammenfassung:
+
+- **CAW: DEPLOYED** – exakt dieser SHA-Release wurde installiert. Nur
+  dann ist bei fehlerhafter anschließender WSS-Abnahme ein Rollback zulässig.
+- **CAW: UNCHANGED** – der gewünschte oder ein neuerer Release war schon
+  installiert. Die öffentliche WSS-Prüfung bleibt aktiv; kein automatischer
+  Rollback auf einen älteren Stand nach einem bloßen No-op.
+- **CAW: NOT DEPLOYED (deferred)** – eine Partie bzw. ein Socket blockiert.
+  Der Release steht weiterhin aus. Der Workflow prüft ausschließlich
+  die öffentliche HTTPS-Readiness und die `/metrics`-Sperre, **ohne
+  testweise einen Spielraum anzulegen**. Die nächste geplante Prüfung
+  erfolgt ungefähr 30 Minuten später.
+
+Im letzten Fall ist der erfolgreiche Actions-Lauf ein erfolgreicher
+**Schutz-/Erreichbarkeitstest**, keine Produktionsversionsbestätigung.
+Bei einer nicht beendeten, aber getrennten Partie verlängert allein
+das Verstreichen der Zeit die Sitzung nicht: standardmäßig läuft die
+Lebensdauer nach 24 Stunden ohne Aktivität aus
+(`SESSION_TTL_HOURS`, gegebenenfalls auf dem Host abweichend konfiguriert).
+Es werden keine Partien zur Freigabe des Deployments gelöscht oder
+zwangsweise beendet.
+
+Eine einmalige historische Sonderfreigabe für die alten Checkouts
+`cc02372*` und `fc59685*` wurde beim erfolgreichen Release
+`dcb97c4c` abgeschlossen und anschließend in PR #35 aus dem
+Deploy-Code entfernt. Die damaligen Beschreibungen in Abschnitt 9 sind
+ausschließlich als Verlauf zu verstehen, nicht als aktuelle
+Handlungsanweisung. Nachweis:
+[docs/validation/PRODUCTION-2026-11-02.md](../validation/PRODUCTION-2026-11-02.md).
+
+## 12. Kein False Positive mehr bei gespeicherten Offline-Partien (03.11.2026)
+
+Die ältere Metrik `caw_active_games` zählt unfertige Spielphasen auch
+dann, wenn **niemand mehr verbunden ist**. Das führte in den Runs
+[41560312537](https://github.com/0b-ivan/CAW/actions/runs/41560312537)
+und [41563947097](https://github.com/0b-ivan/CAW/actions/runs/41563947097)
+zurückgestellten Releases bei genau einer unfertigen Partie und
+`caw_sockets=0`. Der Betreiber bestätigte ausdrücklich, dass kein
+Spiel mehr stattfindet. Die Metrik war korrekt für den gespeicherten
+Spielstatus, aber kein hinreichender Indikator für aktive Spieler.
+
+**Neue Deploy-Regel:** Offene WebSockets blockieren ausnahmslos. Bei
+null Sockets darf ein unfertiges Spiel einen sicheren Neustart
+überstehen, **wenn alle unfertigen Spielräume nachweislich in Redis
+gespeichert sind**. Der Deploy prüft hierzu nur anonyme Room-Anzahlen
+und Phasen aller `session:*`-Snapshots, den gesunden Backup-Worker,
+einen erfolgreichen netzwerkisolierten RDB-Restore und einen stabilen
+`caw_actions_total` über drei Kontrollen mit mindestens 60 Sekunden
+Ruhezeit. Ungültige, fehlende oder zusätzliche aktive Redis-Räume,
+offene WebSockets oder neue Spieleraktionen führen weiterhin zur
+Zurückstellung bzw. zu einem sicheren Abbruch.
+
+Die laufenden Container und Redis-Schlüssel werden **nicht** vor
+diesen Prüfungen verändert. Danach beendet nur Compose den einzelnen
+C++-Spielserver; dessen normaler Shutdown leert die Snapshot-Queue.
+Die Daten bleiben in Redis und können über vorhandene Tickets wieder
+aufgenommen werden. Neue Zimmer müssen nicht angelegt und alte Spiele
+nicht gelöscht werden. Vollständig unterbrechungsfreies Deployment
+während aktiver Verbindungen benötigt weiterhin Admission-Drain oder
+mehrere Instanzen.
+
+Die Ausnahme für die alten `cc02372*`-/`fc59685*`-Checkouts bleibt
+entfernt. Das hier ist eine wiederverwendbare, datenbewahrende Regel
+für gespeicherte und momentan nicht verbundene Partien, kein
+betreiberabhängiger Force-Rollout.

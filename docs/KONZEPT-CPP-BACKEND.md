@@ -525,6 +525,178 @@ Nach dem ersten erfolgreichen Checkout-Wechsel kann die Ausnahme bei
 späteren Releases nicht erneut greifen. Das ist ausdrücklich keine
 Änderung der allgemeinen Schutzregel für neue Spiele.
 
+### Nachtrag: zwei verlassene, gespeicherte Partien (02.11.2026)
+
+Die aktuelle Produktionsprüfung zeigt zwei als aktiv gespeicherte Partien
+und null WebSocket-Verbindungen. Der Betreiber bestätigt ausdrücklich, dass
+niemand spielt. Der laufende Server stellt bereits `caw_active_games`
+bereit; deshalb greift die alte Legacy-Raumprüfung allein hier nicht.
+
+Nur für den über den produktiven SSH-Preflight verifizierten Checkout
+`fc59685e124a00c4666c53947fd2e0f174848b30` darf der Server bei
+**genau zwei** noch unfertigen, aber vom Betreiber als verlassen bestätigten
+Partien und **null** WebSockets einmalig aktualisiert werden. Diese Ausnahme
+ist unabhängig von der älteren, unveränderten Ein-Partie-Ausnahme für
+`cc02372*` und gilt niemals auf neueren Checkouts.
+
+Vor **jeder** der drei Leerlaufkontrollen muss der eigenständige
+Redis-Backup-Worker gesund sein; sein jüngster RDB-Snapshot wird in einem
+netzwerkisolierten Redis erfolgreich geladen. Eine zusätzliche Redis-Prüfung
+stellt sicher, dass alle `session:*`-Schlüssel valide Spielphasen haben,
+`caw_sessions` zur Schlüsselanzahl passt und höchstens zwei Partien
+unfertig sind. Alle Redis-Snapshots und das AOF bleiben unverändert.
+Bei offenen Sockets, anderer Spielzahl, defekter Sicherung oder unbekanntem
+Checkout wird nicht deployt. Nach dem ersten Fast-Forward ist diese
+Ausnahme automatisch wirkungslos.
+
+### Redis-Raumzählung bei der einmaligen Migration (02.11.2026)
+
+Der erste Backup-verifizierte Deployversuch wurde sicher abgebrochen:
+`caw_sessions` und die Zahl der noch in Redis enthaltenen `session:*`-Keys
+weichen voneinander ab. Der laufende Server kann abgelaufene inaktive Räume
+weiter im Arbeitsspeicher zählen. Ein bloßer Socket- oder Redis-Gesamtzähler
+reicht nicht aus, um diese Abweichung als ungefährlich zu beurteilen.
+
+**Nur für die oben genannte Zwei-Partien-Ausnahme** darf die Anzahl der
+persistierten Räume kleiner als der Live-Zähler sein, **wenn genau beide**
+aktiven Partien anhand gültiger Phasen 1–3 in Redis gefunden werden. Die
+geprüften Redis-Schlüssel müssen gültig und eindeutig sein; jeder gelesene
+Snapshot muss ein gültiges JSON mit zulässiger Phase enthalten. Mehr Redis-
+Räume als im Live-Zähler, weniger als zwei persistierte aktive Partien, ein
+ungültiger Snapshot oder ein anderer Server-Checkout stoppen den Rollout.
+Die Prüfung gibt ausschließlich anonyme Zahlen aus, keine Raumcodes,
+Kartentexte, Tickets oder Tokens. Die Ein-Partie-Ausnahme des alten
+Checkouts und alle regulären Deploys verlangen weiterhin exakte Zählgleichheit.
+
+### Einmaliger betreiberautorisierter Rollout bei flüchtigen Altpartien (02.11.2026)
+
+Der nächste, ebenfalls sicher abgebrochene Produktionsversuch hat bestätigt,
+dass der alte Prozess zwei aktive Partien zählt, **aber weniger als zwei**
+davon in Redis persistiert sind. Nicht persistierte Partien lassen sich
+durch eine Redis-Sicherung nicht wiederherstellen. Der Betreiber hat erneut
+ausdrücklich bestätigt, dass niemand spielt, und den Rollout angeordnet.
+Der Verlust ausschließlich dieser verlassenen, nur im Arbeitsspeicher
+existierenden Alt-Spielstände ist daher für diesen **einen** Wechsel akzeptiert.
+
+Diese Freigabe gilt ausschließlich für den bereits verifizierten Checkout
+`fc59685e124a00c4666c53947fd2e0f174848b30`, exakt zwei aktive
+In-Memory-Partien und null WebSocket-Verbindungen. Drei getrennte Messungen
+müssen dieselben Bedingungen erfüllen. Vor jeder Messung muss der
+eigenständige Redis-Backup-Worker gesund sein und sein RDB-Snapshot
+netzwerkisoliert erfolgreich wiederhergestellt werden.
+
+Der neue Prüfmodus `--two-volatile` verlangt weiterhin: nicht mehr
+Redis-Räume als der Prozess meldet, ausschließlich gültige `session:*`-
+Schlüssel mit validen JSON-Snapshots und Phasen, und **höchstens zwei**
+persistierte aktive Partien. Auch wenn null oder eine dieser Partien
+persistiert sind, ist der einmalige Wechsel erlaubt. **Alle** vorhandenen
+Redis-Keys, AOF-Daten, PostgreSQL-Daten und Backup-Dateien bleiben erhalten.
+Die Logausgabe nennt nur anonyme Zähler; fehlende In-Memory-Snapshots
+werden als nicht wiederherstellbar gekennzeichnet. Der normale Spielschutz,
+die vorhandene Zwei-Partien-Prüfung `--two-abandoned` und andere
+Checkouts bleiben unverändert und scheitern bei fehlenden Snapshots.
+Nach erfolgreichem Fast-Forward kann die Sonderfreigabe nicht erneut greifen.
+
+### Abnahme und Rücknahme der Altserver-Ausnahmen (02.11.2026)
+
+Der automatische Release `dcb97c4c9fea70a4ebf4d8bad6e633228dbf894e`
+wurde am 02.11.2026 auf Hetzner bestätigt (Actions-Run `41524954463`).
+Drei Prüfungen vor dem Neustart meldeten null WebSockets und exakt zwei
+verwaiste Partien, davon eine in Redis persistiert und eine ausschließlich
+im Arbeitsspeicher. Die Redis-RDB wurde vor dem Wechsel isoliert
+wiederhergestellt; vorhandene Redis-Snapshots, AOF und Datenbank-Volumes
+blieben erhalten. Der öffentliche HTTPS- und WSS-Handshake war erfolgreich.
+Zwei spätere planmäßige Runs (`41529164100`, `41533685057`) bestätigten
+denselben Release ohne erneuten Server-Neustart.
+
+**Ab jetzt gelten die damaligen Sonderfreigaben nur noch als historische
+Migrationsdokumentation.** Die produktive Codebasis entfernt die
+`cc02372*`- und `fc59685*`-Ausnahmen sowie die Modi
+`--one-abandoned`, `--two-abandoned` und `--two-volatile`.
+Eine Migration von einem älteren oder zurückgesetzten Checkout ist nur bei
+tatsächlichem Spiel-Leerlauf erlaubt: `caw_active_games == 0`
+und `caw_sockets == 0`. Fehlt der Aktivitätszähler, müssen alle
+Redis-Sitzungen vollständig vorliegen und in Lobby- oder Finished-Phase
+sein. Ein erneutes Erzwingen über eine im Repository verbliebene
+Altregel ist damit ausgeschlossen; bei fehlenden Snapshots wird abgebrochen
+statt ungesicherter Spielstände verworfen. Der vorhandene normale
+Deploy-Leerlaufschutz und die Wiederholungsprüfung bleiben erhalten.
+
+### Deployment-Status und Rollback-Begrenzung (03.11.2026)
+
+Ein zurückgestellter Rollout ist **kein** installiertes Release. Der
+Deploy-Workflow unterscheidet deshalb ausdrücklich drei erfolgreiche
+Betriebsergebnisse: **installiert** (neues Image tatsächlich aktiviert),
+**unverändert** (exakt dieser oder ein neuerer Release läuft bereits) und
+**zurückgestellt** (mindestens eine aktive Partie oder offene WebSockets).
+Nur ein tatsächlich installiertes Release darf bei einem nachfolgenden
+fehlgeschlagenen öffentlichen WSS-Test den automatischen Rollback auslösen.
+
+Der Deploy-Host meldet die beiden Sonderfälle als klar definierte
+Rückgabecodes (75: zurückgestellt, 79: bereits installiert/neuer).
+Der GitHub-Workflow übersetzt diese erwarteten Betriebszustände in
+Job-Ausgaben und eine eindeutige Job-Zusammenfassung mit Commit-ID.
+Ein zurückgestellter Rollout bleibt ein erfolgreicher **Prüflauf**, aber die
+Zusammenfassung benennt unmissverständlich, dass das Release **nicht
+installiert** wurde. Geplante Wiederholungen bleiben aktiv, ohne
+GitHub-Fehlermeldungen für normale laufende Partien zu erzeugen.
+
+Bei Zurückstellung wird ausschließlich die öffentliche HTTPS-Readiness
+geprüft, **ohne** einen zusätzlichen Spielraum oder WebSocket anzulegen.
+Bei Installation und unverändertem Release bleibt die vollständige
+HTTPS-/WSS-Host-Probe bestehen; ein fehlschlagender Test wird nur dann
+zurückgerollt, wenn genau dieser Lauf vorher ein Release installiert hat.
+Diese Status-Unterscheidung verändert weder die Spiel-Leerlaufsperre noch
+Redis, PostgreSQL, laufende Sitzungen oder den Cloudflare-Tunnel.
+
+### Fehlklassifizierte Offline-Partien beim Rollout (03.11.2026)
+
+`caw_active_games` zählt **unfertige Spielphasen** (Playing, Judging,
+Reveal), unabhängig davon, ob noch jemand spielt. Nach dem erfolgreichen
+Erst-Upgrade blockierte deshalb **eine** gespeicherte Offline-Partie bei
+`caw_sockets == 0` den nächsten Release trotz expliziter
+Betreiberbestätigung, dass niemand mehr spielt. Das ist kein Hinweis auf
+eine live genutzte Sitzung. Eine Partie darf dabei aber nicht verloren gehen.
+
+Für den **regulären** Deploy wird daher zwischen verbundenen und nur
+gespeicherten Partien unterschieden:
+
+- **Offene WebSockets:** Rollout immer zurückstellen, unabhängig von der
+  Spielphase und auch bei nur einer Verbindung.
+- **Null WebSockets und null unfertige Partien:** normaler Leerlauf.
+- **Null WebSockets, aber unfertige Partien:** ein Rollout ist möglich,
+  sofern *jede* im aktuellen Server als unfertig gezählte Partie als
+  gültiger, unfertiger Redis-Room-Snapshot vorliegt, keine zusätzlichen
+  persistierten aktiven Partien unbemerkt bleiben, alle geprüften
+  Snapshots gültig sind, der Redis-Backup-Worker gesund ist und die
+  isolierte RDB-Restore-Probe erfolgreich ist. Fehlende/ungültige Daten
+  verhindern den Rollout; es werden weder Rooms gelöscht noch beendet.
+
+Die Checkroutine liest `session:*` ausschließlich lokal mit `SCAN`/`GET`,
+verlangt gültige Roomcodes und die JSON-Spielphase 0–4, zählt die
+persistierten aktiven Phasen und vergleicht sie mit `caw_active_games`.
+Ein kleinerer Redis-Roombestand als `caw_sessions` ist nur tolerierbar,
+weil inaktive Räume durch TTL bereits fehlen können; *alle aktiven*
+Rooms müssen weiterhin gespeichert sein. Private Inhalte oder Codes
+dürfen niemals in Logs oder CI-Ausgaben gelangen.
+
+Bei Offline-Partien sind außerdem `caw_actions_total` und
+`caw_sockets` bei drei Prüfungen stabil: vor dem Image-Pull, danach
+sowie nach 60 Sekunden zusätzlicher Ruhezeit direkt vor dem Wechsel.
+Ein neuer Spielbefehl oder eine Verbindung während einer Prüfung
+bricht ab; der Single-Instance-Betrieb kann das verbleibende kleine
+Race-Fenster nach der letzten Prüfung nicht vollständig eliminieren.
+Beim Neustart leert der Server seine Persistenzwarteschlange und liest
+die erhaltenen Redis-Snapshots wieder ein. Die in CI getesteten
+Reconnect-Tickets bleiben gültig. Ein späterer Reconnect kann den
+Socket neu öffnen und den fortgesetzten Raum wiederfinden.
+
+Diese **datenbewahrende** Regel gilt nicht als Freibrief, eine
+gespeicherte Partie zu löschen. Sie ersetzt keine damals einmalige
+Zwangsmigration und verändert keine Spielregeln. Im Zweifelsfall
+wird zurückgestellt. Das Produktiv-Release wartet damit nicht mehr
+endlos auf das Ende einer ohnehin nicht verbundenen Partie.
+
 ## 18. Lokale Redis-Snapshot-Sicherung (Betriebsphase)
 
 Die Redis-AOF-Persistenz bleibt maßgeblich für Neustarts; zusätzlich gibt es
