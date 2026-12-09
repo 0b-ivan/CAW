@@ -169,6 +169,11 @@ jobs:
           echo "PASS: WSS probe did not create a game room"
       - name: QR encoder against the firmware library's codes
         run: node web/tests/qr.mjs
+      - name: A frozen room keeps its round and clock when no release restarts it
+        run: >-
+          node tests/bots/freeze-clock.mjs http://localhost:8080
+          "docker compose -f deploy/compose.yml exec -T server curl -fsS -X POST
+          http://127.0.0.1:8080/internal/quiesce"
       # The restart is the production release sequence: freeze and save, then restart.
       - name: Eight bots play a match with a reload storm and a release restart
         run: >-

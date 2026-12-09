@@ -321,6 +321,7 @@ void Server::onMessage(Socket* socket, std::string_view text) {
 }
 
 void Server::onDrain(Socket* socket) {
+  if (frozen_) return;
   SocketData& data = *socket->getUserData();
   if (!data.needsResync || socket->getBufferedAmount() > 0) return;
   Session* session = sessions_.find(data.code);
@@ -334,6 +335,8 @@ void Server::onClose(Socket* socket) {
   const SocketData data = *socket->getUserData();
   sockets_.erase(data.id);
   metrics_.sockets = sockets_.size();
+  // A disconnect runs the table clock; frozen rooms must stay as Redis holds them.
+  if (frozen_) return;
   Session* session = sessions_.find(data.code);
   if (session == nullptr) return;
   session->connectionClosed(data.id, millisNow());
@@ -372,11 +375,11 @@ void Server::persist(const std::string& code) {
 void Server::tickAll() {
   if (stop_) return shutdown();
   if (frozen_) {
-    // No clock fires while frozen. A release that never restarts us must
-    // not stop the game for good.
+    // No clock fires while frozen. Thawing in place would let the absolute
+    // deadlines jump; a restart restores the saved remaining time instead.
     if (std::chrono::steady_clock::now() < frozenUntil_) return;
-    frozen_ = false;
-    log::warn("No restart after freezing the rooms; play continues");
+    log::warn("No restart after freezing the rooms; restarting to resume them");
+    return shutdown();
   }
   const auto started = std::chrono::steady_clock::now();
   sessions_.expire();

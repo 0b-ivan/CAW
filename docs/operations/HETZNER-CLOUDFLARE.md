@@ -380,8 +380,8 @@ installierten Checkout):
 5. Health lokal und über Cloudflare, `/metrics` von außen 404, dann der
    vollständige WSS-Test aus GitHub Actions. Fehler → automatischer Rollback.
 
-Hängt ein Deploy nach Schritt 3, taut der Server nach 60 Sekunden von selbst
-auf. Von Hand einfrieren (nur zur Diagnose):
+Hängt ein Deploy nach Schritt 3, startet der Server sich nach 60 Sekunden
+selbst neu und lädt die Räume aus Redis. Von Hand einfrieren (nur zur Diagnose):
 
 ```sh
 cd /opt/caw

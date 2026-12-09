@@ -502,14 +502,19 @@ ginge verloren. Die Quiesce-Barriere schließt diese Lücke.
    mit `PersistQueue::flush(5 s)`, bis Redis jeden davon bestätigt hat, auch
    einen gerade laufenden Schreibvorgang.
 3. Bestätigt: `200`. Der Stand in Redis ist jetzt der Stand, den die Spieler
-   sehen. Schließen sich danach Sockets, ändert das nur den Verbindungsstatus,
-   und nach dem Neustart starten ohnehin alle Sitze getrennt.
+   sehen. Schließt sich danach ein Socket, wird er nur ausgetragen; der Raum
+   erfährt davon nichts, denn ein Disconnect lässt sonst die Tischuhr laufen.
+   Nach dem Neustart starten ohnehin alle Sitze getrennt.
 4. Nicht bestätigt (Redis weg, Zeitüberschreitung): Der Server taut sofort
    wieder auf und antwortet `503 snapshot_unavailable`. Der Deploy bricht ab,
    **bevor** etwas geändert wurde.
-5. Kommt binnen 60 Sekunden kein SIGTERM (Deploy abgebrochen), taut der
-   Server von selbst auf und loggt eine Warnung. Ein hängengebliebener Deploy
-   kann ein Spiel also nicht dauerhaft einfrieren.
+5. Eingefroren endet **nur durch einen Neustart**. Kommt binnen 60 Sekunden
+   kein SIGTERM (Deploy abgebrochen), fährt der Server sich selbst sauber
+   herunter, Docker startet ihn (`restart: unless-stopped`) mit demselben
+   Image neu, und er lädt die bestätigten Räume aus Redis. Auftauen im Prozess
+   wäre falsch: Die Uhren des Tischs sind absolute Zeitpunkte und wären nach
+   dem Einfrieren sofort abgelaufen, obwohl niemand handeln konnte. Der
+   Snapshot speichert die Restzeit relativ, der Neustart setzt sie korrekt fort.
 
 Der Flush blockiert den Event-Loop bis zu fünf Sekunden. Das ist gewollt: Im
 eingefrorenen Zustand gibt es nichts zu tun, und der Persistenz-Thread
@@ -522,9 +527,9 @@ braucht den Spiel-Thread nicht.
 2. Preflight, GHCR-Login über stdin, Image ziehen (berührt nichts Laufendes).
 3. Postgres-Dump ins Backup-Volume.
 4. **Quiesce** des laufenden Servers. Scheitert es → Exit 1, nichts geändert.
-5. Fast-Forward, `CAW_VERSION` in `deploy/.env`, Preflight,
-   `redis-backup` sicherstellen, `server` und `caddy` mit
-   `--no-deps --no-build --wait` neu erstellen. Redis, Postgres und Tunnel
+5. Fast-Forward, `CAW_VERSION` in `deploy/.env`, Preflight, `server` und
+   `caddy` mit `--no-deps --no-build --wait` neu erstellen (`redis-backup`
+   wurde schon vor dem Einfrieren sichergestellt). Redis, Postgres und Tunnel
    bleiben unberührt.
 6. Lokale und öffentliche Health-Prüfung, `/metrics` von außen 404. Danach
    prüft GitHub Actions den vollständigen HTTPS-/WSS-Host-Test. Scheitert

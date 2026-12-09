@@ -148,7 +148,12 @@ docker pull "ghcr.io/0b-ivan/caw-server:$tag" >/dev/null
 # with its existing AOF; encrypted offsite backups remain a separate gate.
 compose exec -T backup /bin/sh /backup.sh once
 
-# Last step before any change. A failed freeze leaves the game running as before.
+# Keep the independent Redis snapshot worker without touching Redis or Postgres.
+# Done before the freeze: its health wait must not eat into the frozen minute.
+compose up --no-deps --no-build --detach --wait --wait-timeout 180 redis-backup
+
+# Last step before any change. A failed freeze leaves the game running as before;
+# a frozen server that is not replaced within 60 s restarts itself from Redis.
 freezeRunningServer
 
 # From here on, a failure restores the previous checkout, env and image.
@@ -168,8 +173,6 @@ chmod 600 "$temporary_env"
 mv "$temporary_env" deploy/.env
 
 python3 bin/hetzner-preflight.py
-# Keep the independent Redis snapshot worker without touching Redis or Postgres.
-compose up --no-deps --no-build --detach --wait --wait-timeout 180 redis-backup
 
 # Compose stops the frozen server with SIGTERM and starts the new image, which
 # loads the confirmed rooms from Redis. Redis, Postgres and the Tunnel stay up.

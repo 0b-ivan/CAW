@@ -35,7 +35,7 @@ class Server final {
   static constexpr std::chrono::milliseconds kSnapshotBudget{20};
   // A release freezes the rooms, waits this long for Redis, then restarts the server.
   static constexpr std::chrono::seconds kFlushTimeout{5};
-  // Without the restart, play resumes on its own after this.
+  // Without a release restart by then, the server restarts itself (Docker brings it back).
   static constexpr std::chrono::seconds kFreezeTimeout{60};
 
   // `stop` is set from the SIGTERM handler; the clock notices it and shuts down.
@@ -56,7 +56,7 @@ class Server final {
   // POST /internal/quiesce from inside the container, before a release restarts us.
   void registerQuiesceRoute(uWS::App& app);
   // Freezes every room and waits until Redis holds all of them. False, and unfrozen
-  // again, if Redis does not confirm in time.
+  // again, if Redis does not confirm in time. Once frozen, only a restart ends it.
   bool freezeAndSave();
   // Transport-only public probe: never creates or persists a game room.
   void registerProbeSocket(uWS::App& app);
