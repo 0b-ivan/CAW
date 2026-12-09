@@ -12,9 +12,9 @@ export const texts = {
     feedbackIntro: 'Etwas kaputt oder eine Idee? Beides landet als Issue im öffentlichen GitHub-Repository von CAW.',
     reportBug: '[ FEHLER MELDEN ]',
     suggestIdea: '[ IDEE VORSCHLAGEN ]',
-    feedbackNote: 'Dafür brauchst du ein GitHub-Konto. Vorausgefüllt sind nur Version, Build und Browser; ' +
-      'gesendet wird erst, wenn du auf GitHub abschickst. Dort ist alles öffentlich: keine Namen, ' +
-      'Session-Codes oder Kontaktdaten eintragen.',
+    feedbackNote: 'Dafür brauchst du ein GitHub-Konto. Schon beim Öffnen gehen Version, Build und ' +
+      'Browser-Kennung in der Adresse an GitHub; öffentlich wird erst, was du dort abschickst. ' +
+      'Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
     packsHeading: 'KARTEN',
     packLine: '{0} – {1}, Rechteinhaber: {2}',
     packsNote: 'Die Karten stehen unter ihrer eigenen Lizenz, unabhängig vom Programmcode. ' +
@@ -39,8 +39,9 @@ export const texts = {
         'höchstens die 500 neuesten Siegersätze. Die Geräte-ID wird nie an andere Geräte geschickt.',
       'IP-Adressen werden nicht gespeichert. Für die Begrenzung von Anfragen hält der Server sie kurz im ' +
         'Arbeitsspeicher.',
-      'FEEDBACK öffnet GitHub. Diese Seite schickt dabei nichts; was du dort mit deinem GitHub-Konto ' +
-        'abschickst, ist öffentlich, und es gilt der Datenschutz von GitHub.',
+      'FEEDBACK öffnet ein Formular auf GitHub. Dabei gehen Version, Build und Browser-Kennung in der ' +
+        'Adresse an GitHub, auch wenn du nichts abschickst. Was du dort mit deinem GitHub-Konto abschickst, ' +
+        'ist öffentlich. Es gilt der Datenschutz von GitHub.',
       'Verantwortlich ist der Betreiber, siehe Impressum.',
     ],
     imprintMissing: 'Die Betreiberangaben fehlen noch. Vor dem öffentlichen Betrieb web/operator.json ausfüllen.',
@@ -57,9 +58,9 @@ export const texts = {
     feedbackIntro: 'Something broken or an idea? Both end up as an issue in the public CAW repository on GitHub.',
     reportBug: '[ REPORT A BUG ]',
     suggestIdea: '[ SUGGEST AN IDEA ]',
-    feedbackNote: 'You need a GitHub account for this. Only version, build and browser are filled in; ' +
-      'nothing is sent until you submit it on GitHub. Everything there is public: do not enter names, ' +
-      'session codes or contact details.',
+    feedbackNote: 'You need a GitHub account for this. Opening the form already sends version, build and ' +
+      'browser in the address to GitHub; only what you submit there becomes public. ' +
+      'Do not enter names, session codes or contact details.',
     packsHeading: 'CARDS',
     packLine: '{0} – {1}, rights holder: {2}',
     packsNote: 'The cards have their own license, separate from the program code. ' +
@@ -82,8 +83,9 @@ export const texts = {
         'rounds, and winning sentences. Players who have not played for 180 days are deleted; at most the 500 ' +
         'newest winning sentences are kept. The device id is never sent to other devices.',
       'IP addresses are not stored. To limit requests the server keeps them briefly in memory.',
-      'FEEDBACK opens GitHub. This site sends nothing in doing so; what you submit there with your GitHub ' +
-        'account is public, and GitHub\'s privacy statement applies.',
+      'FEEDBACK opens a form on GitHub. Version, build and browser go to GitHub in the address, even if ' +
+        'you submit nothing. What you submit there with your GitHub account is public. ' +
+        'GitHub\'s privacy statement applies.',
       'The operator is responsible, see the imprint.',
     ],
     imprintMissing: 'The operator details are missing. Fill in web/operator.json before going public.',

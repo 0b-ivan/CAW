@@ -63,9 +63,10 @@ export const changelog = [
 export const currentVersion = changelog[0].version;
 
 // The deployed image tag from the server: a release tag stays, a commit is shortened.
+// Optional: after two seconds the pages render without it rather than wait.
 export async function fetchBuild() {
   try {
-    const response = await fetch('/api/version', { cache: 'no-store' });
+    const response = await fetch('/api/version', { cache: 'no-store', signal: AbortSignal.timeout(2000) });
     if (!response.ok) return null;
     const { build } = await response.json();
     return build.startsWith('sha-') ? build.slice(4, 11) : build;

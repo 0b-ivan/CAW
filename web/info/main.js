@@ -80,7 +80,7 @@ async function changes() {
   return parts;
 }
 
-// Only fields the reporter can see and edit on GitHub are filled in; nothing is sent from here.
+// Only fields the reporter can see and edit on GitHub; opening the link sends them to GitHub.
 function issueLink(template, text, version) {
   const url = new URL(issuesUrl);
   url.searchParams.set('template', template);

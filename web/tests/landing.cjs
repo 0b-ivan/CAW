@@ -106,7 +106,7 @@ async function checkLanding(browser, width, height) {
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     await assertFitsViewport(page);
 
-    for (const control of await page.locator('button, input').all()) {
+    for (const control of await page.locator('button, input, footer a').all()) {
       if (!await control.isVisible()) continue;
       const bounds = await control.boundingBox();
       assert.ok(bounds.height >= 48, 'Visible controls must be at least 48px tall');
@@ -202,6 +202,13 @@ async function checkInfoPages(browser) {
       assert.ok((await link.boundingBox()).height >= 48);
     }
     assert.match(await page.locator('#content').textContent(), /GitHub-Konto/);
+    assert.match(await page.locator('#content').textContent(), /Schon beim Öffnen/);
+
+    // A stalled version lookup must not keep the feedback links from appearing.
+    await page.route('**/api/version', () => {});
+    await page.goto(`${target}/feedback.html`);
+    await page.getByRole('link', { name: '[ FEHLER MELDEN ]' }).waitFor({ timeout: 4000 });
+    await page.unroute('**/api/version');
     console.log('PASS info pages: licenses with packs, privacy, imprint, changelog, feedback');
   } finally {
     await page.close();

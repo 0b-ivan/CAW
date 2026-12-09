@@ -651,7 +651,8 @@ div.choice { min-height: 48px; }
 .info-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .info .button { align-self: flex-start; }
 .info-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-footer a { text-decoration: underline; }
+/* Footer links get the same 48px touch target as every other control. */
+footer a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 /* The version sits apart from the legal links and opens the changelog. */
 .footer-version { margin-left: auto; }
 
