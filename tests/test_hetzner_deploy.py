@@ -46,39 +46,79 @@ class DeploymentSafetyTests(unittest.TestCase):
         self.assertIn('docker pull "ghcr.io/0b-ivan/caw-server:$tag"', content)
         self.assertIn("up --no-deps --no-build", content)
         self.assertIn("server caddy", content)
-        self.assertIn("requireIdle", content)
-        self.assertIn("caw_active_games", content)
-        self.assertIn("caw_sockets", content)
-        self.assertIn("caw_sessions", content)
-        self.assertIn("return 75", content)
-        self.assertLess(content.index("requireIdle\n"), content.index('git merge --ff-only --quiet'))
-
         self.assertNotIn("docker compose down", content)
         self.assertNotIn("--volumes", content)
         self.assertNotIn("bin/smoke", content)
+        self.assertNotIn("FLUSHALL", content)
+        self.assertNotIn("DEL session:", content)
         rollback = ROLLBACK.read_text()
         self.assertIn("flock -n", rollback)
         self.assertIn("git reset --hard", rollback)
         self.assertIn("up --no-deps --no-build", rollback)
         self.assertNotIn("--volumes", rollback)
 
-    def test_old_operator_exception_cannot_bypass_game_idle_gate(self):
-        script = SCRIPT.read_text()
-        self.assertIn("if (( sockets != 0 )); then", script)
-        self.assertIn("if (( in_progress == 0 )); then", script)
-        self.assertIn("verify-offline-games.py", script)
-        self.assertIn("verify-local-redis-restore", script)
-        self.assertIn("caw_actions_total", script)
-        self.assertIn("sleep 60", script)
-        self.assertIn("return 75", script)
-        self.assertIn('python3 - "$redis_container" "$sessions"', script)
-        self.assertNotIn("fc59685e124a00c4666c53947fd2e0f174848b30", script)
-        self.assertNotIn("cc02372*", script)
-        self.assertNotIn("--one-abandoned", script)
-        self.assertNotIn("--two-abandoned", script)
-        self.assertNotIn("--two-volatile", script)
-        self.assertNotIn("FLUSHALL", script)
-        self.assertNotIn("DEL session:", script)
+    def test_rooms_are_frozen_after_the_dump_and_before_any_change(self):
+        content = SCRIPT.read_text()
+        call = "\nfreezeRunningServer\n"
+        self.assertEqual(content.count(call), 1)
+        self.assertLess(content.index('docker pull "ghcr.io'), content.index(call))
+        self.assertLess(content.index("/backup.sh once"), content.index(call))
+        self.assertLess(content.index(call), content.index("changed=1"))
+        self.assertLess(content.index("changed=1"), content.index("git merge --ff-only --quiet"))
+        self.assertIn("http://127.0.0.1:8080/internal/quiesce", content)
+        # No operator exceptions for specific old checkouts remain.
+        for stale in ("e0990b10", "fc59685", "cc02372", "verify-offline-games",
+                      "verify-legacy-rooms-idle", "sleep 60"):
+            self.assertNotIn(stale, content)
+
+    def freeze(self, quiesce_status, metrics="caw_sockets 0\ncaw_active_games 0\n"):
+        """Run only freezeRunningServer from the real script against a fake docker."""
+        content = SCRIPT.read_text()
+        function = content[content.index("freezeRunningServer() {"):]
+        function = function[:function.index("\n}\n") + 3]
+        with tempfile.TemporaryDirectory() as directory:
+            fake = Path(directory) / "docker"
+            fake.write_text(
+                "#!/usr/bin/env bash\n"
+                'if [[ "$*" == *"/internal/quiesce"* ]]; then\n'
+                '  printf %s "$CAW_TEST_QUIESCE"; [[ "$CAW_TEST_QUIESCE" != 000 ]]; exit\n'
+                "fi\n"
+                'if [[ "$*" == *"/metrics"* ]]; then printf "$CAW_TEST_METRICS"; exit 0; fi\n'
+                "exit 3\n"
+            )
+            fake.chmod(0o755)
+            env = os.environ.copy()
+            env.update({
+                "PATH": directory + os.pathsep + env["PATH"],
+                "CAW_TEST_QUIESCE": quiesce_status,
+                "CAW_TEST_METRICS": metrics,
+            })
+            script = "set -Eeuo pipefail\ncompose() { echo server-container; }\n"
+            return subprocess.run(
+                ["bash", "-c", script + function + "freezeRunningServer\n"],
+                env=env, capture_output=True, text=True, check=False,
+            )
+
+    def test_freeze_confirmed_by_redis_allows_the_restart(self):
+        result = self.freeze("200")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("confirmed by Redis", result.stdout)
+
+    def test_unconfirmed_freeze_stops_the_deploy(self):
+        for status in ("503", "403", "000"):
+            result = self.freeze(status)
+            self.assertEqual(result.returncode, 1, status)
+            self.assertIn("nothing changed", result.stderr)
+
+    def test_old_server_without_freeze_route_restarts_only_when_idle(self):
+        self.assertEqual(self.freeze("404").returncode, 0)
+        busy = self.freeze("404", "caw_sockets 2\ncaw_active_games 0\n")
+        self.assertEqual(busy.returncode, 75)
+        self.assertIn("DEFER", busy.stderr)
+        offline = self.freeze("404", "caw_sockets 0\ncaw_active_games 1\n")
+        self.assertEqual(offline.returncode, 75)
+        unreadable = self.freeze("404", "garbage\n")
+        self.assertEqual(unreadable.returncode, 1)
 
     def test_no_op_and_deferred_status_do_not_trigger_rollback(self):
         script = SCRIPT.read_text()
@@ -101,26 +141,22 @@ class DeploymentSafetyTests(unittest.TestCase):
             "&& steps.wss.outcome == 'failure'",
             workflow,
         )
-
-    def test_deferred_rollout_uses_read_only_public_health_probe(self):
-        workflow = WORKFLOW.read_text()
-        self.assertIn(
-            "Verify public HTTPS without creating a room when deferred", workflow
-        )
-        self.assertIn("if: steps.rollout.outputs.deferred == 'true'", workflow)
-        self.assertIn("https://caw.obivan.org/healthz | grep -qx ok", workflow)
-        self.assertIn("https://caw.obivan.org/metrics", workflow)
-        self.assertIn('test "$metrics_status" = 404', workflow)
-        self.assertIn(
-            "if: steps.rollout.outputs.changed == 'true'", workflow
-        )
-        self.assertIn(
-            "if: steps.rollout.outputs.unchanged == 'true'", workflow
-        )
-        # Newly installed releases test host/state; unchanged ones never create rooms.
+        # A newly installed release gets the full host/state test with one room.
+        self.assertIn("if: steps.rollout.outputs.changed == 'true'", workflow)
         self.assertIn("node bin/hetzner-wss-check.mjs", workflow)
-        self.assertIn("node bin/hetzner-wss-probe.mjs", workflow)
-        self.assertIn("Verify existing release via room-free public WSS probe", workflow)
+
+    def test_availability_probe_is_separate_and_read_only(self):
+        workflow = WORKFLOW.read_text()
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("bootstrap-redis-backup", workflow)
+        probe = (ROOT / ".github" / "workflows" / "probe-hetzner.yml").read_text()
+        self.assertIn("schedule:", probe)
+        self.assertIn("node bin/hetzner-wss-probe.mjs", probe)
+        self.assertIn("https://caw.obivan.org/metrics", probe)
+        self.assertIn('test "$metrics_status" = 404', probe)
+        for forbidden in ("secrets.", "ssh ", "environment:", "/api/sessions",
+                          "hetzner-wss-check", "packages: write"):
+            self.assertNotIn(forbidden, probe)
 
     def test_session_free_probe_creates_no_redis_rooms(self):
         probe = (ROOT / "bin" / "hetzner-wss-probe.mjs").read_text()
@@ -149,13 +185,10 @@ class DeploymentSafetyTests(unittest.TestCase):
         self.assertNotIn("vars.CAW_AUTO_DEPLOY", workflow)
         self.assertIn("github.repository == '0b-ivan/CAW'", workflow)
         self.assertIn("github.event_name == 'push'", workflow)
-        self.assertIn("github.event_name == 'schedule'", workflow)
-        self.assertIn("*/30 * * * *", workflow)
+        self.assertNotIn("github.event_name == 'schedule'", workflow)
         self.assertIn("git show '$DEPLOY_SHA:bin/deploy-hetzner'", workflow)
         self.assertIn("deferred=true", workflow)
         self.assertIn("steps.rollout.outputs.changed == 'true'", workflow)
-        self.assertIn("steps.rollout.outputs.unchanged == 'true'", workflow)
-        self.assertIn("node bin/hetzner-wss-probe.mjs", workflow)
 
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
         self.assertIn('bash bin/verify-main-ci "$DEPLOY_SHA"', workflow)
