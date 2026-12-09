@@ -650,7 +650,10 @@ div.choice { min-height: 48px; }
 .info-content p { margin: 0; }
 .info-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .info .button { align-self: flex-start; }
+.info-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 footer a { text-decoration: underline; }
+/* The version sits apart from the legal links and opens the changelog. */
+.footer-version { margin-left: auto; }
 
 
 /* ---------- Physical playing-card treatment (UI concept section 9) ---------- */
