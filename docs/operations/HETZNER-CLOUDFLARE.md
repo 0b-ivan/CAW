@@ -391,10 +391,9 @@ env -u CAW_VERSION docker compose --env-file deploy/.env \
 ```
 
 **Übergang:** Der bis 09.12.2026 installierte Server (`384ad6c`) kennt die
-Route nicht. Für genau diesen einen Wechsel gilt noch: nur bei null Sockets
-und null unfertigen Partien, sonst **NOT DEPLOYED (deferred)**. Es gibt
-keinen Zeitplan mehr, der es erneut versucht: Workflow
-`Deploy CAW to Hetzner` bei Leerlauf von Hand starten.
+Route nicht. Er wird trotzdem sofort neu gestartet (Betreiberentscheid
+10.12.2026); sein SIGTERM-Shutdown sichert die Räume in Redis. Das Log zeigt
+dann `WARN: old server without freeze route`.
 
 Die Leerlauf-Regeln und Einmalfreigaben vom 01.–03.11.2026
 (`cc02372*`, `fc59685*`, `e0990b10`) sind abgelöst; Nachweise der damaligen
@@ -456,8 +455,6 @@ Die Zusammenfassung des Workflows `Deploy CAW to Hetzner` nennt genau einen Fall
   einer Test-Lobby, und nur hier darf ein Fehlschlag zurückrollen.
 - **CAW: UNCHANGED** – dieser oder ein neuerer Commit war schon installiert.
   Nichts wurde neu gestartet.
-- **CAW: NOT DEPLOYED (deferred)** – nur im Übergang (Abschnitt 9): Der alte
-  Server ohne Freeze-Route ist belegt. Bei Leerlauf von Hand neu starten.
 
 ## 12. Erreichbarkeit ohne Deploy prüfen
 

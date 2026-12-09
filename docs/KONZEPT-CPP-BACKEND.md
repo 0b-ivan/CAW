@@ -537,11 +537,12 @@ braucht den Spiel-Thread nicht.
    lädt dieselben Redis-Snapshots.
 
 **Übergang:** Der bis 09.12.2026 installierte Server kennt `/internal/quiesce`
-noch nicht (404). Nur in diesem Fall wird wie bisher bei
-`caw_sockets == 0` und `caw_active_games == 0` neu gestartet, sonst mit
-Exit 75 zurückgestellt. Dann startet der Betreiber den Workflow von Hand neu.
-Sobald ein Server mit Barriere läuft, ist dieser Pfad tot und wird im
-nächsten Deploy-PR entfernt.
+noch nicht (404). Auf Betreiberentscheid (10.12.2026) wird er trotzdem sofort
+neu gestartet, ohne auf Leerlauf zu warten. Sein normaler SIGTERM-Shutdown
+schreibt alle geänderten Räume nach Redis (derselbe Pfad wie der Neustart in
+Runde 5 der CI); ungeschützt ist nur ein gleichzeitiger Redis-Ausfall. Ein
+Zurückstellen (früher Exit 75) gibt es nicht mehr. Sobald ein Server mit
+Barriere läuft, ist dieser Zweig tot und wird im nächsten Deploy-PR entfernt.
 
 ### Auslösung
 

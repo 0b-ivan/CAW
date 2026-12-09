@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Roll out one CI-tested Git commit on the existing Hetzner CAW Compose stack.
 # Run as the dedicated SSH deploy user; never call this on the development stack.
-# Exit codes: 0 deployed, 79 already installed or superseded, 75 deferred (old
-# server busy, transition only), anything else failed.
+# Exit codes: 0 deployed, 79 already installed or superseded, anything else failed.
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/.."
@@ -64,7 +63,7 @@ fi
 # only after Redis has confirmed all of them (KONZEPT-CPP-BACKEND.md section 17).
 # Players reconnect with their tickets once the new server is up.
 freezeRunningServer() {
-  local server_container status metrics sockets in_progress
+  local server_container status
   server_container="$(compose ps -q server)"
   if [[ -z "$server_container" ]]; then
     echo "FAIL: CAW server container not found" >&2
@@ -82,20 +81,9 @@ freezeRunningServer() {
     return 1
   fi
   # Transition only: the release installed before 2026-12-09 has no freeze route.
-  # It may restart only when idle. Remove this branch once that server is gone.
-  metrics="$(docker exec "$server_container" curl -fsS --max-time 5 \
-    http://127.0.0.1:8080/metrics)"
-  sockets="$(awk '$1 == "caw_sockets" {print $2}' <<< "$metrics")"
-  in_progress="$(awk '$1 == "caw_active_games" {print $2}' <<< "$metrics")"
-  if [[ ! "$sockets" =~ ^[0-9]+$ || ! "$in_progress" =~ ^[0-9]+$ ]]; then
-    echo "FAIL: cannot read the old server's idle state" >&2
-    return 1
-  fi
-  if (( sockets != 0 || in_progress != 0 )); then
-    echo "DEFER: old server without freeze route is busy ($sockets sockets, $in_progress games)" >&2
-    return 75
-  fi
-  echo "PASS: old server without freeze route is idle"
+  # The operator chose not to wait for idle: its SIGTERM shutdown still writes every
+  # changed room to Redis, as CI's mid-match restart proves. Remove this branch next.
+  echo "WARN: old server without freeze route; relying on its shutdown to save rooms" >&2
 }
 
 # A repeated run must not recreate an already deployed release.

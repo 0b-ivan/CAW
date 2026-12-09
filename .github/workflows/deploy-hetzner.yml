@@ -118,12 +118,6 @@ jobs:
               printf '### CAW: DEPLOYED\n\nInstalled commit `%s`. Public WSS verification follows.\n' \
                 "$DEPLOY_SHA" >> "$GITHUB_STEP_SUMMARY"
               ;;
-            75)
-              echo "deferred=true" >> "$GITHUB_OUTPUT"
-              printf '### CAW: NOT DEPLOYED (deferred)\n\nCommit `%s` is pending: the installed server predates the freeze route and is busy. Nothing was restarted. Run this workflow again once nobody plays.\n' \
-                "$DEPLOY_SHA" >> "$GITHUB_STEP_SUMMARY"
-              echo "::notice::CAW rollout deferred; this workflow did not install the release"
-              ;;
             79)
               echo "unchanged=true" >> "$GITHUB_OUTPUT"
               printf '### CAW: UNCHANGED\n\nCommit `%s` is already installed or superseded. No containers were restarted.\n' \

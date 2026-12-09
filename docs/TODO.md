@@ -388,7 +388,7 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Konzept: Blue/Green und Leerlauf-Gate verworfen, Freeze-Neustart begründet (Abschnitt 17)
 - [x] `PersistQueue::flush`: wartet auch auf den laufenden Schreibvorgang, scheitert dauerhaft, sobald der Shutdown Snapshots verworfen hat; doctest
 - [x] `POST /internal/quiesce` nur von Loopback: neue Räume, Karten, Upgrades, Spielnachrichten und Uhren gesperrt, alle Räume von Redis bestätigt; bei Redis-Fehler sofort wieder offen, sonst endet der Freeze nur per Neustart (ohne SIGTERM nach 60 s selbst)
-- [x] `bin/deploy-hetzner`: Freeze nach Image-Pull und Postgres-Dump, vor jeder Änderung; Übergang für den alten Server ohne Route nur bei Leerlauf (Exit 75)
+- [x] `bin/deploy-hetzner`: Freeze nach Image-Pull und Postgres-Dump, vor jeder Änderung; der alte Server ohne Route wird auf Betreiberentscheid ohne Warten per SIGTERM neu gestartet, kein Zurückstellen mehr
 - [x] Halbstündlichen Deploy-Schedule und Backup-Bootstrap entfernt; eigener zustandsfreier `probe-hetzner.yml` (stündlich, ohne Secrets)
 - [x] Leerlauf-/Offline-Prüfskripte und ihre Tests entfernt; Verhaltenstests für den Freeze-Pfad mit Fake-Docker
 - [x] CI: Freeze nur aus dem Container (Caddy ≠ 200, Nachbarcontainer 403), danach `503` bis zum Neustart; Bot-Match mit Freeze + Neustart in Runde 5
@@ -396,6 +396,6 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Review #47: Disconnects lassen im Freeze die Tischuhr nicht laufen; kein Auftauen im Prozess, weil die absoluten Deadlines sonst sofort ablaufen
 - [x] Lokal: CTest 20/20, Lint, actionlint, Bot-Match, Selbst-Neustart nach 60 s, Lasttest 500 Räume ohne Abweichung zu `main`
 - [ ] PR-CI vollständig grün (inkl. 1 000-Räume-Lasttest und Browser)
-- [ ] Erster Produktiv-Rollout: Exit 75 möglich, solange der alte Server läuft → bei Leerlauf von Hand auslösen
+- [ ] Erster Produktiv-Rollout (alter Server ohne Route, SIGTERM-Neustart) mit HTTPS-/WSS-Test nachweisen
 - [ ] Zweiter Rollout mit offener Partie auf echten Handys: Reconnect-Dauer messen, Spielstand erhalten
 - [ ] Danach den Übergangszweig (HTTP 404) aus `bin/deploy-hetzner` entfernen

@@ -110,17 +110,13 @@ class DeploymentSafetyTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, status)
             self.assertIn("nothing changed", result.stderr)
 
-    def test_old_server_without_freeze_route_restarts_only_when_idle(self):
-        self.assertEqual(self.freeze("404").returncode, 0)
-        busy = self.freeze("404", "caw_sockets 2\ncaw_active_games 0\n")
-        self.assertEqual(busy.returncode, 75)
-        self.assertIn("DEFER", busy.stderr)
-        offline = self.freeze("404", "caw_sockets 0\ncaw_active_games 1\n")
-        self.assertEqual(offline.returncode, 75)
-        unreadable = self.freeze("404", "garbage\n")
-        self.assertEqual(unreadable.returncode, 1)
+    def test_old_server_without_freeze_route_restarts_without_waiting(self):
+        result = self.freeze("404")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("relying on its shutdown", result.stderr)
+        self.assertNotIn("return 75", SCRIPT.read_text())
 
-    def test_no_op_and_deferred_status_do_not_trigger_rollback(self):
+    def test_no_op_status_does_not_trigger_rollback(self):
         script = SCRIPT.read_text()
         workflow = WORKFLOW.read_text()
         # Two skip paths: desired SHA already deployed or superseded.
@@ -128,12 +124,11 @@ class DeploymentSafetyTests(unittest.TestCase):
         self.assertIn("SKIP: CAW already runs $tag", script)
         self.assertIn("SKIP: newer main commit is already checked out", script)
         self.assertIn('case "$result" in', workflow)
-        for result in ("0)", "75)", "79)"):
+        for result in ("0)", "79)"):
             self.assertIn(result, workflow)
+        self.assertNotIn("75)", workflow)
         self.assertIn('echo "changed=true" >> "$GITHUB_OUTPUT"', workflow)
-        self.assertIn('echo "deferred=true" >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn('echo "unchanged=true" >> "$GITHUB_OUTPUT"', workflow)
-        self.assertIn("CAW: NOT DEPLOYED (deferred)", workflow)
         self.assertIn("CAW: UNCHANGED", workflow)
         self.assertIn("CAW: DEPLOYED", workflow)
         self.assertIn(
@@ -187,7 +182,6 @@ class DeploymentSafetyTests(unittest.TestCase):
         self.assertIn("github.event_name == 'push'", workflow)
         self.assertNotIn("github.event_name == 'schedule'", workflow)
         self.assertIn("git show '$DEPLOY_SHA:bin/deploy-hetzner'", workflow)
-        self.assertIn("deferred=true", workflow)
         self.assertIn("steps.rollout.outputs.changed == 'true'", workflow)
 
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
