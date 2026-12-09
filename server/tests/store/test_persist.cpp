@@ -58,6 +58,25 @@ struct FlakyStore final : caw::SnapshotStore {
   }
 };
 
+// Holds one write open until the test releases it, like a slow Redis round trip.
+struct GatedStore final : caw::SnapshotStore {
+  std::mutex mutex;
+  std::condition_variable wake;
+  bool started = false;
+  bool released = false;
+  std::string saved;
+
+  bool save(const std::string&, const std::string& snapshot) override {
+    std::unique_lock<std::mutex> lock(mutex);
+    started = true;
+    wake.notify_all();
+    wake.wait(lock, [this] { return released; });
+    saved = snapshot;
+    return true;
+  }
+  std::vector<std::pair<std::string, std::string>> loadAll() override { return {}; }
+};
+
 struct BrokenStore final : caw::SnapshotStore {
   int attempts = 0;
   bool save(const std::string&, const std::string&) override {
@@ -139,6 +158,58 @@ TEST_CASE("a permanent Redis error does not hang shutdown indefinitely") {
     queue.stop();
   }
   CHECK(store.attempts == 5);
+}
+
+TEST_CASE("flush waits for the write that is still on its way to Redis") {
+  using namespace std::chrono_literals;
+  GatedStore store;
+  FakeHistory history;
+  PersistQueue queue(store, history);
+  queue.push("AAAAAA", "synthetic state");
+  {
+    std::unique_lock<std::mutex> lock(store.mutex);
+    REQUIRE(store.wake.wait_for(lock, 3s, [&store] { return store.started; }));
+  }
+  // Nothing is waiting any more, but Redis has not answered yet.
+  CHECK_FALSE(queue.flush(20ms));
+  {
+    std::lock_guard<std::mutex> lock(store.mutex);
+    store.released = true;
+  }
+  store.wake.notify_all();
+  CHECK(queue.flush(3s));
+  CHECK(store.saved == "synthetic state");
+}
+
+TEST_CASE("flush succeeds only after a failed write was retried") {
+  using namespace std::chrono_literals;
+  FlakyStore store;
+  FakeHistory history;
+  PersistQueue queue(store, history);
+  queue.push("AAAAAA", "synthetic state");
+  CHECK(queue.flush(3s));
+  std::lock_guard<std::mutex> lock(store.mutex);
+  CHECK(store.attempts == 2);
+  CHECK(store.latest.at("AAAAAA") == "synthetic state");
+}
+
+TEST_CASE("flush fails while Redis is down, and for good once shutdown gave up") {
+  using namespace std::chrono_literals;
+  BrokenStore store;
+  FakeHistory history;
+  PersistQueue queue(store, history);
+  queue.push("AAAAAA", "synthetic state");
+  CHECK_FALSE(queue.flush(50ms));
+  queue.stop();
+  CHECK_FALSE(queue.flush(20ms));
+}
+
+TEST_CASE("flush with nothing to save returns at once") {
+  using namespace std::chrono_literals;
+  FakeStore store;
+  FakeHistory history;
+  PersistQueue queue(store, history);
+  CHECK(queue.flush(0ms));
 }
 
 TEST_CASE("a room survives a registry restart through its snapshot") {

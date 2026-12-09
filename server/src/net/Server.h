@@ -33,6 +33,10 @@ class Server final {
   // How often the match clocks run.
   static constexpr int kTickMs = 250;
   static constexpr std::chrono::milliseconds kSnapshotBudget{20};
+  // A release freezes the rooms, waits this long for Redis, then restarts the server.
+  static constexpr std::chrono::seconds kFlushTimeout{5};
+  // Without the restart, play resumes on its own after this.
+  static constexpr std::chrono::seconds kFreezeTimeout{60};
 
   // `stop` is set from the SIGTERM handler; the clock notices it and shuts down.
   // Requests per minute and client address for joining and looking up rooms; creating a
@@ -49,6 +53,11 @@ class Server final {
 
  private:
   void registerSessionRoutes(uWS::App& app);
+  // POST /internal/quiesce from inside the container, before a release restarts us.
+  void registerQuiesceRoute(uWS::App& app);
+  // Freezes every room and waits until Redis holds all of them. False, and unfrozen
+  // again, if Redis does not confirm in time.
+  bool freezeAndSave();
   // Transport-only public probe: never creates or persists a game room.
   void registerProbeSocket(uWS::App& app);
   // False, after answering 429, if this client has used up its requests on `limiter`.
@@ -78,6 +87,9 @@ class Server final {
   RateLimiter createLimit_;
   RateLimiter roomLimit_;
   const std::atomic<bool>& stop_;
+  // While frozen, nothing may change a room: Redis already holds the state players see.
+  bool frozen_ = false;
+  std::chrono::steady_clock::time_point frozenUntil_;
   uWS::App* app_ = nullptr;
   struct us_listen_socket_t* listenSocket_ = nullptr;
   struct us_timer_t* timer_ = nullptr;
