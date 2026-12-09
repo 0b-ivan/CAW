@@ -102,22 +102,22 @@ mitgelieferten Packs sind deutlich derber.</sub>
 | **CI auf `main`** | – | [![CI](https://img.shields.io/github/actions/workflow/status/0b-ivan/CAW/ci.yml?branch=main&label=build%20%2B%20tests&style=flat-square)](https://github.com/0b-ivan/CAW/actions/workflows/ci.yml) | CTest, Format, Compose-Smoke, Playwright, Lasttest, Restore |
 
 **Pipeline:** Nach grüner CI auf `main` baut `Deploy CAW to Hetzner` das
-GHCR-Image und aktualisiert CAW per SSH. Ein halbstündlicher Lauf holt
-aufgeschobene Rollouts nach. Redis, PostgreSQL und der Tunnel werden nicht neu
-erstellt. Laufende Partien werden nicht unterbrochen: Der Rollout wartet auf
-Leerlauf, und ein fehlgeschlagener Health- oder WSS-Check rollt zurück.
+GHCR-Image und aktualisiert CAW per SSH. Laufende Partien werden dafür kurz
+eingefroren und in Redis bestätigt; nach dem Neustart verbinden sich die Handys
+mit ihrem Ticket neu (wenige Sekunden). Redis, PostgreSQL und der Tunnel werden
+nicht neu erstellt, und ein fehlgeschlagener Health- oder WSS-Check rollt zurück.
+Die Erreichbarkeit prüft stündlich ein eigener, zustandsfreier Workflow.
 
 ```mermaid
 flowchart LR
   PR[Pull Request] --> CI{CI grün?}
   CI -- ja --> MAIN[main]
   MAIN --> IMG[GHCR-Image<br/>sha-commit]
-  IMG --> IDLE{Spiele im<br/>Leerlauf?}
-  IDLE -- nein --> WAIT[aufschieben,<br/>alle 30 min neu prüfen]
-  WAIT --> IDLE
-  IDLE -- ja --> ROLL[Rollout auf Hetzner]
+  IMG --> FREEZE{Räume eingefroren<br/>und in Redis?}
+  FREEZE -- nein --> STOP[Abbruch,<br/>Spiel läuft weiter]
+  FREEZE -- ja --> ROLL[Neustart auf Hetzner]
   ROLL --> CHECK{HTTPS + WSS<br/>über Cloudflare?}
-  CHECK -- ja --> LIVE[live]
+  CHECK -- ja --> LIVE[live, Handys<br/>verbinden neu]
   CHECK -- nein --> BACK[Rollback]
 ```
 
@@ -125,9 +125,6 @@ flowchart LR
 
 **In Arbeit:**
 
-- [#43 Blue/Green-Deploy mit sessionsicherem WebSocket-Drain](https://github.com/0b-ivan/CAW/issues/43)
-  ersetzt das Warten auf Leerlauf; erster Schritt als Draft in
-  [#44](https://github.com/0b-ivan/CAW/pull/44).
 - [#16 Kartenvorschläge der Spieler mit Host-Freigabe](https://github.com/0b-ivan/CAW/pull/16).
 - Noch offen: verschlüsselte Offsite-Backups, Touch-Abnahme auf echten
   Android-/iPhone-Geräten, abschließende Prüfung der Kartenrechte.

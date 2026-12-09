@@ -1,0 +1,38 @@
+name: Probe CAW availability
+
+# Read-only uptime check, separate from deployments: no secrets, no SSH, and no
+# game room is created. A red run is the operator alert.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.repository == '0b-ivan/CAW'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Public HTTPS, hidden metrics and a session-free WSS upgrade
+        run: |
+          set -euo pipefail
+          metrics_status="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' https://caw.obivan.org/metrics)"
+          test "$metrics_status" = 404
+          for attempt in 1 2 3; do
+            if node bin/hetzner-wss-probe.mjs; then
+              exit 0
+            fi
+            echo "Probe attempt $attempt failed"
+            sleep 10
+          done
+          exit 1

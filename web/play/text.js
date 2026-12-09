@@ -105,6 +105,7 @@ const texts = {
       rejected: 'NICHT MÖGLICH', not_host: 'NUR DER HOST', already_joined: 'BEREITS BEIGETRETEN',
       game_running: 'SPIEL LÄUFT BEREITS · NÄCHSTE LOBBY ABWARTEN', session_full: 'SESSION VOLL',
       locked: 'LOBBY GESPERRT · FRAG DEN HOST', rate_limited: 'ZU VIELE VERSUCHE · KURZ WARTEN',
+      server_draining: 'UPDATE · GLEICH GEHT ES WEITER',
     },
   },
   en: {
@@ -212,6 +213,7 @@ const texts = {
       rejected: 'NOT POSSIBLE', not_host: 'HOST ONLY', already_joined: 'ALREADY JOINED',
       game_running: 'GAME ALREADY RUNNING · WAIT FOR THE NEXT LOBBY', session_full: 'SESSION FULL',
       locked: 'LOBBY LOCKED · ASK THE HOST', rate_limited: 'TOO MANY TRIES · WAIT A MOMENT',
+      server_draining: 'UPDATING · BACK IN A MOMENT',
     },
   },
 };

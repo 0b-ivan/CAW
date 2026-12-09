@@ -29,8 +29,6 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p 'test_hetzner_preflight.py'
           python3 -m unittest discover -s tests -p 'test_hetzner_deploy.py'
-          python3 -m unittest discover -s tests -p 'test_legacy_room_idle.py'
-          python3 -m unittest discover -s tests -p 'test_offline_games.py'
           python3 -m unittest discover -s tests -p 'test_local_restore.py'
           python3 -m unittest discover -s tests -p 'test_redis_backup.py'
           python3 -m unittest discover -s tests -p 'test_release_candidate.py'
@@ -56,7 +54,7 @@ jobs:
         run: |
           # Validate workflow structure and expressions, not only shell syntax.
           docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 \
-            -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/deploy-hetzner.yml .github/workflows/hetzner-ssh-preflight.yml .github/workflows/release-candidate.yml .github/workflows/redis-backup-audit.yml
+            -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/deploy-hetzner.yml .github/workflows/hetzner-ssh-preflight.yml .github/workflows/release-candidate.yml .github/workflows/redis-backup-audit.yml .github/workflows/probe-hetzner.yml
       - name: Build C++20 and run CTest in Debian
         run: |
           docker build --target build -t caw-build -f deploy/server.Dockerfile .
@@ -112,6 +110,29 @@ jobs:
           test "$(curl --fail --silent --show-error --output /dev/null \
             --write-out '%{http_code}' "http://localhost:8080/api/sessions/$room")" = 200
           echo "PASS: a restored session renews the Redis TTL atomically"
+      - name: The freeze barrier is internal, blocks play and ends with the restart
+        run: |
+          set -euo pipefail
+          compose="docker compose -f deploy/compose.yml"
+          create() {
+            curl --silent --output /dev/null --write-out '%{http_code}' \
+              -H 'Content-Type: application/json' -d '{"language":"de"}' \
+              http://localhost:8080/api/sessions
+          }
+          # Caddy does not route /internal, and a neighbour container is refused.
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -X POST http://localhost:8080/internal/quiesce)" != 200
+          $compose exec -T caddy sh -c \
+            'wget -q -O /dev/null --post-data "" http://server:8080/internal/quiesce 2>&1 || true' |
+            grep -q 403
+          test "$(create)" = 201
+          $compose exec -T server curl -fsS -X POST http://127.0.0.1:8080/internal/quiesce |
+            grep -qx '{"status":"saved"}'
+          test "$(create)" = 503
+          $compose restart server
+          $compose up --detach --wait --wait-timeout 90 server
+          test "$(create)" = 201
+          echo "PASS: only the container itself can freeze the rooms; a restart ends it"
       - name: The image loads seven credited card packs, including opt-in Prior99
         run: |
           curl --fail --silent http://localhost:8080/api/packs | python3 -c '
@@ -148,8 +169,18 @@ jobs:
           echo "PASS: WSS probe did not create a game room"
       - name: QR encoder against the firmware library's codes
         run: node web/tests/qr.mjs
-      - name: Eight bots play a match with a reload storm and a server restart
-        run: node tests/bots/play.mjs http://localhost:8080 "docker compose -f deploy/compose.yml restart server"
+      - name: A frozen room keeps its round and clock when no release restarts it
+        run: >-
+          node tests/bots/freeze-clock.mjs http://localhost:8080
+          "docker compose -f deploy/compose.yml exec -T server curl -fsS -X POST
+          http://127.0.0.1:8080/internal/quiesce"
+      # The restart is the production release sequence: freeze and save, then restart.
+      - name: Eight bots play a match with a reload storm and a release restart
+        run: >-
+          node tests/bots/play.mjs http://localhost:8080
+          "docker compose -f deploy/compose.yml exec -T server curl -fsS -X POST
+          http://127.0.0.1:8080/internal/quiesce &&
+          docker compose -f deploy/compose.yml restart server"
       - name: "Browser: landing page and a full match on four phones"
         run: |
           npm install --no-save --prefix /tmp/caw-browser playwright@1.56.1
