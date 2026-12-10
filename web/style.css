@@ -626,30 +626,9 @@ div.choice { min-height: 48px; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .credits { font-size: 11px; letter-spacing: .03em; overflow-wrap: anywhere; }
 .credits:empty { display: none; }
-/* Card sources fold behind a small "?": one tap shows them and the license link. */
-.credits-toggle { font-size: 11px; }
-.credits-toggle summary {
-  display: inline-flex;
-  align-items: center;
-  min-width: 48px;
-  min-height: 48px;
-  list-style: none;
-  cursor: pointer;
-}
-.credits-toggle summary::-webkit-details-marker { display: none; }
-.credits-toggle summary span {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: var(--line);
-  font-size: 13px;
-  font-weight: 700;
-}
-.credits-toggle[open] summary span { background: var(--ink); color: var(--paper); }
-.credits-toggle summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-.credits-toggle .credits { margin: 0 0 8px; }
-.credits-toggle a { text-decoration: underline; }
+/* Card sources fold behind the shared "?" (.help-toggle) with a link to the licenses. */
+.help-toggle .credits { margin: 0 0 8px; }
+.help-toggle .credits a { text-decoration: underline; }
 .flash { padding: 8px 0; border-block: var(--line); text-align: center; font-weight: 700; }
 .flash.flash-on { animation: win-flash 1.2s steps(1) 2; }
 @keyframes win-flash { 0% { background: var(--ink); color: var(--paper); } 50% { background: var(--paper); color: var(--ink); } }
