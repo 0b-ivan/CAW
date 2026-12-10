@@ -258,7 +258,8 @@ class DeploymentSafetyTests(unittest.TestCase):
 
     def test_ci_gate_rejects_superseded_or_invalid_commit(self):
         stale = self.gate([self.workflow_run()], current_sha="b" * 40)
-        self.assertNotEqual(stale.returncode, 0)
+        # Superseded is its own exit code, so the workflow can end green without deploying.
+        self.assertEqual(stale.returncode, 79)
         self.assertIn("not the current main HEAD", stale.stderr)
         malformed = self.gate([self.workflow_run()], requested_sha="not-a-sha")
         self.assertNotEqual(malformed.returncode, 0)

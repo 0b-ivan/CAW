@@ -59,12 +59,24 @@ jobs:
         run: |
           set -euo pipefail
           test "$DEPLOY_SHA" = "$(git rev-parse HEAD)"
+          set +e
           bash bin/verify-main-ci "$DEPLOY_SHA"
+          result=$?
+          set -e
+          if [ "$result" -eq 79 ]; then
+            # A newer merge landed while this run waited; its own run deploys both.
+            # Ending green keeps the rollout badge meaning "production is broken".
+            printf '### CAW: SUPERSEDED\n\nCommit `%s` is no longer the main HEAD; the newer run deploys it.\n' \
+              "$DEPLOY_SHA" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$result" -eq 0
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
       # Only a tested commit that is still the main HEAD gets here, one run at a time
       # (concurrency above), so versions follow the order of the merges and are given once.
       - name: Give merged changelog fragments their version tags
+        if: steps.commit.outputs.sha != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -79,6 +91,7 @@ jobs:
             "${tags[@]/#/refs/tags/}"
           printf '### Changelog: %s\n' "${tags[*]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish an immutable GHCR image
+        if: steps.commit.outputs.sha != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,6 +106,7 @@ jobs:
 
   deploy:
     needs: publish
+    if: needs.publish.outputs.sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
