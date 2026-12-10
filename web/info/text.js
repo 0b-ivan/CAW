@@ -21,8 +21,8 @@ export const texts = {
       'Alle Karten gehen auf Cards Against Humanity zurück. Sie stehen unter eigener Lizenz, nicht unter der von CAW.',
       'NC: keine kommerzielle Nutzung, auch nicht über Werbung oder Bezahlfunktionen. ' +
         'SA: Wer aus den Karten eigene Sets ableitet, muss sie ebenfalls unter CC BY-NC-SA 2.0 weitergeben.',
-      'NSFW: Prior99 nennt GPL-3.0-or-later, weil es das Original für GPL hält. Das stimmt nicht; ' +
-        'es gilt CC BY-NC-SA 2.0 von Cards Against Humanity.',
+      'NSFW: Prior99 nennt GPL-3.0-or-later auf einer falschen Prämisse; das CAH-Original steht unter CC BY-NC-SA 2.0. ' +
+        'Die Rechte an Übersetzungen und Fanbeiträgen sind weiterhin nicht abschließend geklärt.',
     ],
     packsMissing: 'Die Liste der Packs ist gerade nicht erreichbar.',
     codeHeading: 'PROGRAMM',
