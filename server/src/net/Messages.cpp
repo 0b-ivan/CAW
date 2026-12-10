@@ -145,9 +145,15 @@ std::optional<std::vector<PackEntry>> Messages::readPackManifest(std::string_vie
         if (!item.at("defaultSelected").is_boolean()) return std::nullopt;
         entry.defaultSelected = item.at("defaultSelected").get<bool>();
       }
-      // A file name, never a path: a manifest only reaches its own directory.
-      if (entry.file.find('/') != std::string::npos || entry.file.find("..") != std::string::npos)
-        return std::nullopt;
+      if (item.contains("jokers")) {
+        if (!item.at("jokers").is_string()) return std::nullopt;
+        entry.jokers = item.at("jokers").get<std::string>();
+        if (entry.jokers.empty()) return std::nullopt;
+      }
+      // File names, never paths: a manifest only reaches its own directory.
+      for (const std::string* name : {&entry.file, &entry.jokers})
+        if (name->find('/') != std::string::npos || name->find("..") != std::string::npos)
+          return std::nullopt;
       entries.push_back(entry);
     }
     return entries;

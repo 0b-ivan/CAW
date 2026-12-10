@@ -3,9 +3,12 @@
 
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <set>
 
 #include "net/Messages.h"
 #include "packs/CsvPack.h"
+#include "packs/JokerList.h"
 #include "packs/PackLibrary.h"
 
 using caw::CardPack;
@@ -163,5 +166,74 @@ TEST_CASE("a pack directory loads its good packs and skips broken ones") {
   CHECK(library.find("good")->license == "CC0");
   CHECK(library.find("broken") == nullptr);
   CHECK(library.loadDirectory((root / "missing").string()) == 0);
+  std::filesystem::remove_all(root);
+}
+
+TEST_CASE("a joker list marks answers of its own pack and nothing else") {
+  CardPack result = pack("j", "de", "typ,text\nb,Frage ___.\nw,Gut\nw,Sehr gut\nw,Mittel\n");
+  std::string error;
+  CHECK(caw::JokerList::read("\xEF\xBB\xBF# Kommentar\r\nSehr gut\r\n\nGut  \n", result, error));
+  CHECK(result.jokers == std::set<std::string>{"Gut", "Sehr gut"});
+
+  for (const std::string& list : {std::string("Sehr gut\nGibt es nicht\n"),  // unknown card
+                                  std::string("Frage ___.\n"),               // a prompt
+                                  std::string("sehr gut\n")}) {              // not word for word
+    CardPack other = pack("k", "de", "typ,text\nb,Frage ___.\nw,Sehr gut\n");
+    CHECK_FALSE(caw::JokerList::read(list, other, error));
+    CHECK(error.find("joker line") == 0);
+    CHECK(other.jokers.empty());
+  }
+}
+
+TEST_CASE("jokers reach the deck; a card that is a joker in one pack is a joker everywhere") {
+  PackLibrary library;
+  CardPack first = pack("a-first", "de", "typ,text\nb,A ___.\nw,Gleich\nw,Nur A\n");
+  CardPack second = pack("b-second", "de", "typ,text\nb,B ___.\nw,Gleich\nw,Nur B\n");
+  second.jokers = {"Gleich", "Nur B"};
+  REQUIRE(library.add(std::move(first)));
+  REQUIRE(library.add(std::move(second)));
+  const cardparty::Deck* deck = library.deck({"a-first", "b-second"});
+  REQUIRE(deck != nullptr);
+  REQUIRE(deck->answersCount == 3);
+  std::map<std::string, bool> jokers;
+  for (std::uint16_t i = 0; i < deck->answersCount; ++i)
+    jokers[deck->answers[i].text] = deck->answers[i].joker;
+  CHECK(jokers == std::map<std::string, bool>{{"Gleich", true}, {"Nur A", false}, {"Nur B", true}});
+  const cardparty::Deck* plain = library.deck({"a-first"});
+  REQUIRE(plain != nullptr);
+  for (std::uint16_t i = 0; i < plain->answersCount; ++i) CHECK_FALSE(plain->answers[i].joker);
+}
+
+TEST_CASE("manifests may name a joker list; a broken one skips the pack") {
+  CHECK_FALSE(caw::Messages::readPackManifest(R"({"packs":[{"id":"x","file":"x.csv","title":"X",
+    "language":"de","license":"CC0","rightsHolder":"Wir","sourceUrl":"https://example.org",
+    "jokers":"../jokers.txt"}]})"));
+  CHECK_FALSE(caw::Messages::readPackManifest(R"({"packs":[{"id":"x","file":"x.csv","title":"X",
+    "language":"de","license":"CC0","rightsHolder":"Wir","sourceUrl":"https://example.org",
+    "jokers":true}]})"));
+
+  const auto root = std::filesystem::temp_directory_path() / "caw-test-jokers";
+  std::filesystem::remove_all(root);
+  std::filesystem::create_directories(root / "source");
+  const std::string credits =
+      R"("language":"de","license":"CC0","rightsHolder":"Wir","sourceUrl":"https://example.org")";
+  std::ofstream(root / "source" / "packs.json")
+      << R"({"packs":[)" << R"({"id":"with","file":"cards.csv","title":"Mit","jokers":"good.txt",)"
+      << credits << "},"
+      << R"({"id":"typo","file":"cards.csv","title":"Tippfehler","jokers":"typo.txt",)" << credits
+      << "}," << R"({"id":"gone","file":"cards.csv","title":"Fehlt","jokers":"gone.txt",)"
+      << credits << "}," << R"({"id":"without","file":"cards.csv","title":"Ohne",)" << credits
+      << "}]}";
+  std::ofstream(root / "source" / "cards.csv") << "typ,text\nb,Frage ___.\nw,Antwort\nw,Joker\n";
+  std::ofstream(root / "source" / "good.txt") << "Joker\n";
+  std::ofstream(root / "source" / "typo.txt") << "Jocker\n";
+  PackLibrary library;
+  CHECK(library.loadDirectory(root.string()) == 2);
+  REQUIRE(library.find("with") != nullptr);
+  CHECK(library.find("with")->jokers == std::set<std::string>{"Joker"});
+  REQUIRE(library.find("without") != nullptr);
+  CHECK(library.find("without")->jokers.empty());
+  CHECK(library.find("typo") == nullptr);
+  CHECK(library.find("gone") == nullptr);
   std::filesystem::remove_all(root);
 }

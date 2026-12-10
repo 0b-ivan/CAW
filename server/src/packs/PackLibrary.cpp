@@ -5,11 +5,13 @@
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "log.h"
 #include "net/Messages.h"
 #include "packs/CsvPack.h"
+#include "packs/JokerList.h"
 
 namespace caw {
 namespace {
@@ -29,6 +31,18 @@ std::string joined(const std::vector<std::string>& ids) {
     key += id;
   }
   return key;
+}
+
+// The optional joker list; a pack that names a list it cannot use is not loaded at all.
+bool readJokers(const std::filesystem::path& manifest, const PackEntry& entry, CardPack& pack,
+                std::string& error) {
+  if (entry.jokers.empty()) return true;
+  const auto text = readFile(manifest.parent_path() / entry.jokers);
+  if (!text) {
+    error = "joker list missing";
+    return false;
+  }
+  return JokerList::read(*text, pack, error);
 }
 
 // One manifest: every entry becomes a pack, broken ones are logged and skipped.
@@ -51,7 +65,8 @@ std::size_t loadManifest(const std::filesystem::path& manifest, PackLibrary& lib
     pack.defaultSelected = entry.defaultSelected;
     const auto csv = readFile(manifest.parent_path() / entry.file);
     std::string error = "file missing";
-    if (!csv || !CsvPack::read(*csv, pack, error) || !library.add(std::move(pack))) {
+    if (!csv || !CsvPack::read(*csv, pack, error) || !readJokers(manifest, entry, pack, error) ||
+        !library.add(std::move(pack))) {
       log::warn("Pack " + entry.id + " skipped: " + error);
       continue;
     }
@@ -143,15 +158,22 @@ const cardparty::Deck* PackLibrary::deck(std::vector<std::string> ids) {
 std::unique_ptr<PackLibrary::BuiltDeck> PackLibrary::build(
     const std::vector<std::string>& ids) const {
   auto built = std::make_unique<BuiltDeck>();
-  std::unordered_set<std::string> seenPrompts, seenAnswers;
+  std::unordered_set<std::string> seenPrompts;
+  std::unordered_map<std::string, std::size_t> seenAnswers;  // text -> index in built->answers
   for (const std::string& id : ids) {
     const CardPack* pack = find(id);
     if (pack == nullptr) return nullptr;
     for (const PromptCard& card : pack->prompts)
       if (seenPrompts.insert(card.text).second)
         built->prompts.push_back({card.text.c_str(), card.pick, card.draw});
-    for (const std::string& card : pack->answers)
-      if (seenAnswers.insert(card).second) built->answers.push_back({card.c_str()});
+    for (const std::string& card : pack->answers) {
+      const bool joker = pack->jokers.count(card) > 0;
+      const auto [found, added] = seenAnswers.emplace(card, built->answers.size());
+      if (added)
+        built->answers.push_back({card.c_str(), joker});
+      else if (joker)  // a joker in any pack is a joker in the deck
+        built->answers[found->second].joker = true;
+    }
   }
   if (built->prompts.empty() || built->answers.empty() || built->prompts.size() > 4096 ||
       built->answers.size() > 4096)
