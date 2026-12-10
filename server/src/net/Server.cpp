@@ -239,6 +239,8 @@ void Server::registerSessionRoutes(uWS::App& app) {
   });
   // A seated player can propose one private card; the host alone can review it.
   app.post("/api/sessions/:code/proposals", [this](auto* response, auto* request) {
+    // Frozen rooms are already confirmed in Redis; a change now would be lost on restart.
+    if (frozen_) return draining(response);
     if (!admitted(roomLimit_, response, request)) return;
     const std::string code(request->getParameter(0));
     const std::string_view authorization = request->getHeader("authorization");
@@ -260,6 +262,7 @@ void Server::registerSessionRoutes(uWS::App& app) {
           body->content.append(chunk);
       }
       if (!final) return;
+      if (frozen_) return draining(response);
       if (body->tooLarge) {
         jsonReply(response, "413 Payload Too Large", Messages::errorResponse("body_too_large"));
         return;
@@ -289,6 +292,7 @@ void Server::registerSessionRoutes(uWS::App& app) {
     jsonReply(response, "200 OK", Messages::proposalQueue(sessions_.proposals(code)));
   });
   app.post("/api/sessions/:code/proposals/review", [this](auto* response, auto* request) {
+    if (frozen_) return draining(response);
     if (!admitted(roomLimit_, response, request)) return;
     const std::string code(request->getParameter(0));
     const std::string_view authorization = request->getHeader("authorization");
@@ -308,6 +312,7 @@ void Server::registerSessionRoutes(uWS::App& app) {
           body->content.append(chunk);
       }
       if (!final) return;
+      if (frozen_) return draining(response);
       if (body->tooLarge) {
         jsonReply(response, "413 Payload Too Large", Messages::errorResponse("body_too_large"));
         return;
