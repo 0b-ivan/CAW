@@ -12,13 +12,15 @@ bleibt die Kurzvorstellung mit Schnellstart.
 | wissen, wie gespielt wird und was die Modi tun | [SPIELREGELN.md](SPIELREGELN.md) |
 | ein Kartenpack anlegen oder ändern | [cardpacks/README.md](cardpacks/README.md) |
 | wissen, woher die Karten kommen und unter welcher Lizenz | [cardpacks/](cardpacks/) (eine Datei je Quelle) |
-| verstehen, wie Feedback von der Website zu Issues wird | [operations/FEEDBACK.md](operations/FEEDBACK.md) |
+| verstehen, wie Feedback von der Website zu Issues wird | [operations/CHANGELOG.md](operations/CHANGELOG.md) | Changelog-Fragmente, Release-Workflow, Versionsvergabe, Einrichtung Deploy-Key |
+| [operations/FEEDBACK.md](operations/FEEDBACK.md) |
 | deployen, Backups prüfen, im Betrieb etwas nachsehen | [operations/BETRIEB.md](operations/BETRIEB.md) |
 | den Hetzner-Server und den Tunnel von Grund auf einrichten | [operations/HETZNER-CLOUDFLARE.md](operations/HETZNER-CLOUDFLARE.md) |
 | lokal bauen und testen | [README: Entwicklung und Tests](../README.md#entwicklung-und-tests) |
 | eine Oberfläche gestalten | [UI-KONZEPT.md](UI-KONZEPT.md) |
 | wissen, was als Nächstes kommt | [ROADMAP.md](ROADMAP.md), [TODO.md](TODO.md), [Issues](https://github.com/0b-ivan/CAW/issues) |
 | sehen, was sich für Spieler geändert hat | [`web/changelog.js`](../web/changelog.js), live unter [caw.obivan.org/changelog.html](https://caw.obivan.org/changelog.html) |
+| einen Changelog-Eintrag schreiben, Versionen verstehen | [operations/CHANGELOG.md](operations/CHANGELOG.md) |
 
 ## Alle Dokumente
 
@@ -83,5 +85,7 @@ und auf dem Projekt-Board. Labels:
 - Doku für Menschen auf Deutsch, Code und Kommentare auf Englisch.
 - Ein Thema, ein Dokument. Steht etwas schon woanders, wird verlinkt statt kopiert.
 - Ändert sich eine Entscheidung, zuerst das Konzept anpassen, dann den Code.
-- Jeder PR bekommt einen Eintrag in [`web/changelog.js`](../web/changelog.js)
-  mit einer eigenen, noch nicht vergebenen Versionsnummer.
+- Jeder PR, den Spieler bemerken, bringt ein Changelog-Fragment
+  `changelog.d/<thema>.json` mit, ohne Versionsnummer; die Version vergibt der
+  Release-Workflow nach dem Merge. Alles andere bekommt das Label `changelog: keiner`.
+  Siehe [operations/CHANGELOG.md](operations/CHANGELOG.md).

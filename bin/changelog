@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Changelog fragments: one small file per pull request, no version number in it.
+
+Every PR adds changelog.d/<topic>.json. After the merge, the workflow
+changelog-release.yml runs `bin/changelog release`: it folds all fragments into one
+new entry at the top of web/changelog.js, derives the version from the fragment
+types (any feat -> minor, otherwise fix -> patch) and deletes the fragments.
+Because only that serialized workflow writes web/changelog.js, parallel PRs never
+conflict and never hand out the same version twice. See docs/operations/CHANGELOG.md.
+
+  bin/changelog check                    validate every fragment in changelog.d/
+  bin/changelog check --base origin/main also require that this branch adds a fragment
+                                         and leaves web/changelog.js alone
+  bin/changelog release [--date D]       fold fragments into web/changelog.js
+"""
+import argparse
+import datetime
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FRAGMENTS = Path("changelog.d")
+CHANGELOG = Path("web/changelog.js")
+TYPES = ("feat", "fix")
+ARRAY_START = "export const changelog = [\n"
+VERSION = re.compile(r"^\s*version: '(\d+)\.(\d+)\.(\d+)',$", re.MULTILINE)
+
+
+class FragmentError(Exception):
+    pass
+
+
+def fragment_paths(root):
+    return sorted(p for p in (root / FRAGMENTS).glob("*.json"))
+
+
+def load_fragment(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise FragmentError(f"{path.name}: not valid JSON ({error})")
+    if not isinstance(data, dict) or set(data) != {"type", "de", "en"}:
+        raise FragmentError(f'{path.name}: needs exactly the keys "type", "de" and "en"')
+    if data["type"] not in TYPES:
+        raise FragmentError(f'{path.name}: "type" must be one of {", ".join(TYPES)}')
+    for language in ("de", "en"):
+        lines = data[language]
+        if not isinstance(lines, list) or not lines:
+            raise FragmentError(f'{path.name}: "{language}" must be a non-empty list of lines')
+        for line in lines:
+            if not isinstance(line, str) or not line.strip() or "\n" in line:
+                raise FragmentError(f'{path.name}: every "{language}" line must be one non-empty line')
+    if len(data["de"]) != len(data["en"]):
+        raise FragmentError(f'{path.name}: "de" and "en" need the same number of lines')
+    return data
+
+
+def load_all(root):
+    fragments, errors = [], []
+    for path in fragment_paths(root):
+        try:
+            fragments.append((path, load_fragment(path)))
+        except FragmentError as error:
+            errors.append(str(error))
+    return fragments, errors
+
+
+def latest_version(text):
+    versions = [tuple(int(part) for part in match) for match in VERSION.findall(text)]
+    if not versions:
+        raise FragmentError(f"{CHANGELOG}: no version found")
+    return max(versions)
+
+
+def next_version(current, types):
+    major, minor, patch = current
+    if "feat" in types:
+        return (major, minor + 1, 0)
+    return (major, minor, patch + 1)
+
+
+def js_string(text):
+    return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def render_entry(version, date, fragments):
+    # New features first, then fixes; inside each group in file name order.
+    ordered = [data for _, data in fragments if data["type"] == "feat"]
+    ordered += [data for _, data in fragments if data["type"] == "fix"]
+    lines = ["  {", f"    version: '{'.'.join(map(str, version))}',", f"    date: '{date}',"]
+    for language in ("de", "en"):
+        lines.append(f"    {language}: [")
+        for data in ordered:
+            lines += [f"      {js_string(line)}," for line in data[language]]
+        lines.append("    ],")
+    lines.append("  },")
+    return "\n".join(lines) + "\n"
+
+
+def release(root, date):
+    fragments, errors = load_all(root)
+    if errors:
+        raise FragmentError("\n".join(errors))
+    if not fragments:
+        return None
+    path = root / CHANGELOG
+    text = path.read_text(encoding="utf-8")
+    if text.count(ARRAY_START) != 1:
+        raise FragmentError(f"{CHANGELOG}: expected exactly one line '{ARRAY_START.strip()}'")
+    version = next_version(latest_version(text), {data["type"] for _, data in fragments})
+    entry = render_entry(version, date, fragments)
+    path.write_text(text.replace(ARRAY_START, ARRAY_START + entry), encoding="utf-8")
+    for fragment_path, _ in fragments:
+        fragment_path.unlink()
+    return ".".join(map(str, version))
+
+
+def changed_files(root, base):
+    result = subprocess.run(
+        ["git", "diff", "--name-status", "--no-renames", f"{base}...HEAD"],
+        cwd=root, check=True, capture_output=True, text=True)
+    return [line.split("\t") for line in result.stdout.splitlines() if line]
+
+
+def check(root, base):
+    _, errors = load_all(root)
+    if base:
+        changes = changed_files(root, base)
+        added = [path for status, path in changes
+                 if status in ("A", "M") and path.startswith(f"{FRAGMENTS}/") and path.endswith(".json")]
+        if not added:
+            errors.append(f"No changelog fragment: add {FRAGMENTS}/<topic>.json "
+                          "(see docs/operations/CHANGELOG.md) or set the label 'changelog: keiner'.")
+        if any(path == str(CHANGELOG) for _, path in changes):
+            errors.append(f"{CHANGELOG} is written only by the release workflow; "
+                          f"put the text into a fragment in {FRAGMENTS}/ instead.")
+    return errors
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Changelog fragments for CAW.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check_parser = commands.add_parser("check")
+    check_parser.add_argument("--base", help="git ref the branch is compared with")
+    release_parser = commands.add_parser("release")
+    release_parser.add_argument("--date", default=datetime.date.today().isoformat())
+    args = parser.parse_args(argv)
+
+    try:
+        if args.command == "check":
+            errors = check(ROOT, args.base)
+            for error in errors:
+                print(f"FAIL: {error}", file=sys.stderr)
+            if not errors:
+                print(f"PASS: {len(fragment_paths(ROOT))} changelog fragment(s) valid")
+            return 1 if errors else 0
+        version = release(ROOT, args.date)
+        print(version or "")
+        return 0
+    except FragmentError as error:
+        print(f"FAIL: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

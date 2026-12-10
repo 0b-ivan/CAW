@@ -11,6 +11,9 @@ eingefrorenem Spielstand in
 1. PR → Workflow **CI** (`ci.yml`): Build ohne Warnungen, `ctest`, Format und
    Lint, Python-Tests, Compose-Smoke, Playwright, Bot-Partie, Lasttest, Restore.
 2. Merge nach `main` → CI läuft erneut auf `main`.
+   Bringt der Merge Changelog-Fragmente mit, schreibt `changelog-release.yml`
+   sofort einen Release-Commit mit der neuen Version, und erst dieser wird
+   deployt ([CHANGELOG.md](CHANGELOG.md)).
 3. **Deploy CAW to Hetzner** (`deploy-hetzner.yml`) baut parallel das Image
    `ghcr.io/0b-ivan/caw-server:sha-<commit>`, wartet auf grüne `main`-CI
    (`bin/verify-main-ci`), pusht erst dann und ruft per SSH `bin/deploy-hetzner` auf.
@@ -40,6 +43,8 @@ eins, ändert ein Merge keinen Server.
 | `redis-backup-audit.yml` | täglich 07:17 UTC, von Hand | Redis-Backup in isolierter Umgebung wiederherstellen |
 | `feedback-issues.yml` | alle 5 min, von Hand | Feedback → Issues ([FEEDBACK.md](FEEDBACK.md)) |
 | `hetzner-ssh-preflight.yml` | Push auf `main`, von Hand | SSH-Zugang nur lesend prüfen |
+| `changelog-fragment.yml` | PR | Changelog-Fragment vorhanden und gültig, `changelog.js` unberührt ([CHANGELOG.md](CHANGELOG.md)) |
+| `changelog-release.yml` | Push auf `main` mit Fragmenten, von Hand | Fragmente zu neuer Version in `web/changelog.js`, Release-Commit auf `main` ([CHANGELOG.md](CHANGELOG.md)) |
 | `release.yml` | Tag `v*` | Release-Image in GHCR |
 | `release-candidate.yml` | von Hand | Release-Kandidat bauen, GHCR-Zugriff prüfen, ohne Deploy |
 | `cvh-source-bundle.yml` | von Hand | CVH-Quelldateien herunterladen |

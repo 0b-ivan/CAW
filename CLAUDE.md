@@ -81,6 +81,13 @@ nicht ein Grund, ihn zu überspringen.
 - **UI-Texte** über die Übersetzungstabellen (Deutsch und Englisch), nie
   hart im Markup. Gestaltung strikt nach `docs/UI-KONZEPT.md`: monochrom,
   Monospace, Linien statt Kästen, keine Farben oder Effekte.
+- **Changelog nur über Fragmente.** Jeder PR, den Spieler bemerken, legt
+  `changelog.d/<thema>.json` an (`type` feat/fix, `de`/`en` gleich viele Zeilen,
+  keine Version). `web/changelog.js` nie von Hand ändern, keine Versionsnummer
+  vergeben: das macht `changelog-release.yml` nach dem Merge. Reine CI-, Doku-
+  oder Test-PRs bekommen das Label `changelog: keiner`. Prüfen mit
+  `bin/changelog check --base origin/main`. Details:
+  [docs/operations/CHANGELOG.md](docs/operations/CHANGELOG.md).
 - **Kleine Commits**, Conventional Commits (`feat:`, `fix:`, `test:`,
   `docs:`, `chore:`), Nachricht auf Englisch, erklärt das Warum.
 - Code und Kommentare auf Englisch, Doku für Menschen auf Deutsch.

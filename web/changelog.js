@@ -1,6 +1,7 @@
 // What changed for players, newest first. The first entry is the version in the footer.
-// Every release that players notice gets a new entry here, in German and English;
-// operations-only changes stay in the git history.
+// Do not edit by hand: every PR adds a fragment changelog.d/<topic>.json, and after the
+// merge .github/workflows/changelog-release.yml folds the fragments into a new entry here
+// (docs/operations/CHANGELOG.md). Operations-only changes stay in the git history.
 export const changelog = [
   {
     version: '1.13.0',

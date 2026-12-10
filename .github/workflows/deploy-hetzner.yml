@@ -41,14 +41,30 @@ jobs:
         with:
           ref: ${{ env.DEPLOY_SHA }}
           persist-credentials: false
+      # A commit that still carries changelog fragments is followed within a minute by
+      # the release commit of changelog-release.yml, which deploys with its changelog
+      # entry. Deploying this one too would only be superseded halfway through.
+      - name: Leave commits with changelog fragments to the release commit
+        id: fragments
+        env:
+          RELEASE_ENABLED: ${{ secrets.CHANGELOG_DEPLOY_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASE_ENABLED" = "true" ] && compgen -G 'changelog.d/*.json' >/dev/null; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            printf '### CAW: WAITING FOR THE CHANGELOG RELEASE\n\nCommit `%s` has changelog fragments; the release commit deploys it.\n' \
+              "$DEPLOY_SHA" >> "$GITHUB_STEP_SUMMARY"
+          fi
       # Build while CI still runs: the gate waits several minutes anyway. Nothing leaves
       # the runner before the gate passes; the registry login happens only afterwards.
       - name: Build the runtime image while CI runs
+        if: steps.fragments.outputs.pending != 'true'
         run: |
           set -euo pipefail
           docker build --target runtime -t "ghcr.io/0b-ivan/caw-server:sha-$DEPLOY_SHA" \
             -f deploy/server.Dockerfile .
       - name: Verify that this exact commit passed CI on main
+        if: steps.fragments.outputs.pending != 'true'
         id: commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,6 +75,7 @@ jobs:
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
       - name: Publish an immutable GHCR image
+        if: steps.fragments.outputs.pending != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,6 +90,7 @@ jobs:
 
   deploy:
     needs: publish
+    if: needs.publish.outputs.sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
