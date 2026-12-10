@@ -42,7 +42,8 @@ compose() {
     -p caw -f deploy/compose.yml -f deploy/compose.hetzner.yml "$@"
 }
 
-git fetch --quiet origin main
+# Tags too: bin/changelog build reads the changelog versions from them.
+git fetch --quiet --tags origin main
 if ! git merge-base --is-ancestor "$sha" origin/main; then
   echo "FAIL: requested commit is not on main" >&2
   exit 1
@@ -147,6 +148,8 @@ freezeRunningServer
 # From here on, a failure restores the previous checkout, env and image.
 changed=1
 git merge --ff-only --quiet "$sha"
+# Untracked and ignored: the releases above the history in web/changelog.js.
+python3 bin/changelog build
 
 # A stable tag in deploy/.env makes later manual compose invocations
 # use the exact same image instead of silently reverting to :latest.

@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Changelog fragments: one small file per pull request, no version number in it.
+
+Every PR that players notice adds changelog.d/<topic>.json and leaves it there.
+The version is decided later, by git tags, so parallel PRs never conflict:
+
+  tag    (deploy workflow, after CI passed on main) walks the first-parent history
+         of main after the newest changelog tag. Every commit that adds fragments
+         gets the tag changelog-X.Y.Z: any feat -> next minor, otherwise next patch.
+         Tags are never moved, so a version, once given, stays.
+  build  (deploy on the host) writes web/changelog-releases.json from the tags that
+         HEAD contains. web/changelog.js shows it above the older, hand-written
+         history. Without the file (local, CI) only that history shows.
+  check  validates every fragment; with --base also requires that the branch adds
+         one and leaves web/changelog.js alone.
+
+See docs/operations/CHANGELOG.md.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FRAGMENTS = "changelog.d"
+HISTORY = "web/changelog.js"
+RELEASES = "web/changelog-releases.json"
+TAG_PREFIX = "changelog-"
+TYPES = ("feat", "fix")
+HISTORY_VERSION = re.compile(r"^\s*version: '(\d+)\.(\d+)\.(\d+)',$", re.MULTILINE)
+TAG = re.compile(rf"^{TAG_PREFIX}(\d+)\.(\d+)\.(\d+)$")
+
+
+class FragmentError(Exception):
+    pass
+
+
+def git(root, *args):
+    result = subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True,
+                            env={**os.environ, "TZ": "UTC"})
+    return result.stdout
+
+
+def parse_fragment(name, text):
+    try:
+        data = json.loads(text)
+    except ValueError as error:
+        raise FragmentError(f"{name}: not valid JSON ({error})")
+    if not isinstance(data, dict) or set(data) != {"type", "de", "en"}:
+        raise FragmentError(f'{name}: needs exactly the keys "type", "de" and "en"')
+    if data["type"] not in TYPES:
+        raise FragmentError(f'{name}: "type" must be one of {", ".join(TYPES)}')
+    for language in ("de", "en"):
+        lines = data[language]
+        if not isinstance(lines, list) or not lines:
+            raise FragmentError(f'{name}: "{language}" must be a non-empty list of lines')
+        for line in lines:
+            if not isinstance(line, str) or not line.strip() or "\n" in line:
+                raise FragmentError(f'{name}: every "{language}" line must be one non-empty line')
+    if len(data["de"]) != len(data["en"]):
+        raise FragmentError(f'{name}: "de" and "en" need the same number of lines')
+    return data
+
+
+def version_text(version):
+    return ".".join(map(str, version))
+
+
+def next_version(current, types):
+    major, minor, patch = current
+    if "feat" in types:
+        return (major, minor + 1, 0)
+    return (major, minor, patch + 1)
+
+
+def history_version(root):
+    text = (root / HISTORY).read_text(encoding="utf-8")
+    versions = [tuple(map(int, match)) for match in HISTORY_VERSION.findall(text)]
+    if not versions:
+        raise FragmentError(f"{HISTORY}: no version found")
+    return max(versions)
+
+
+def released_tags(root):
+    """(version, tag, commit) of every changelog tag in HEAD, oldest first."""
+    tags = []
+    for name in git(root, "tag", "--list", f"{TAG_PREFIX}*", "--merged", "HEAD").split():
+        match = TAG.match(name)
+        if match:
+            commit = git(root, "rev-list", "-n", "1", name).strip()
+            tags.append((tuple(map(int, match.groups())), name, commit))
+    return sorted(tags)
+
+
+def added_fragments(root, commit):
+    """Fragment paths a commit adds compared with its first parent."""
+    output = git(root, "diff-tree", "--root", "--no-commit-id", "-r", "--name-only",
+                 "--diff-filter=A", commit, "--", f"{FRAGMENTS}/*.json")
+    return sorted(output.split())
+
+
+def fragment_at(root, commit, path):
+    """The fragment as it is in HEAD (so a later PR can fix a typo), else as merged.
+
+    None if it is invalid: one broken file must not stop every later deploy."""
+    try:
+        if (root / path).is_file():
+            return parse_fragment(path, (root / path).read_text(encoding="utf-8"))
+        return parse_fragment(path, git(root, "show", f"{commit}:{path}"))
+    except FragmentError as error:
+        print(f"WARNING: skipped {error}", file=sys.stderr)
+        return None
+
+
+def tag(root):
+    """Create the missing changelog tags locally; return their names, oldest first."""
+    tags = released_tags(root)
+    current = tags[-1][0] if tags else history_version(root)
+    walk = f"{tags[-1][2]}..HEAD" if tags else "HEAD"
+    created = []
+    for commit in git(root, "rev-list", "--first-parent", "--reverse", walk).split():
+        paths = added_fragments(root, commit)
+        if not paths:
+            continue
+        fragments = [fragment_at(root, commit, path) for path in paths]
+        current = next_version(current, {data["type"] for data in fragments if data})
+        name = TAG_PREFIX + version_text(current)
+        git(root, "tag", name, commit)
+        created.append(name)
+    return created
+
+
+def build(root):
+    """Released entries, newest first, in the shape of web/changelog.js."""
+    entries = []
+    for version, name, commit in reversed(released_tags(root)):
+        fragments = [fragment_at(root, commit, path) for path in added_fragments(root, commit)]
+        fragments = [data for data in fragments if data]
+        # New features first, then fixes; inside each group in file name order.
+        fragments.sort(key=lambda data: TYPES.index(data["type"]))
+        entries.append({
+            "version": version_text(version),
+            "date": git(root, "log", "-1", "--date=format-local:%Y-%m-%d", "--format=%cd", commit).strip(),
+            "de": [line for data in fragments for line in data["de"]],
+            "en": [line for data in fragments for line in data["en"]],
+        })
+    return entries
+
+
+def write_releases(root):
+    target = root / RELEASES
+    temporary = target.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(build(root), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    temporary.replace(target)
+
+
+def check(root, base):
+    errors = []
+    for path in sorted((root / FRAGMENTS).glob("*.json")):
+        try:
+            parse_fragment(path.name, path.read_text(encoding="utf-8"))
+        except FragmentError as error:
+            errors.append(str(error))
+    if base:
+        changes = [line.split("\t") for line in
+                   git(root, "diff", "--name-status", "--no-renames", f"{base}...HEAD").splitlines()]
+        if not any(status == "A" and path.startswith(f"{FRAGMENTS}/") and path.endswith(".json")
+                   for status, path in changes):
+            errors.append(f"No changelog fragment: add {FRAGMENTS}/<topic>.json "
+                          "(see docs/operations/CHANGELOG.md) or set the label 'changelog: keiner'.")
+        if any(path == HISTORY for _, path in changes):
+            errors.append(f"{HISTORY} holds only the history before fragments; "
+                          f"put the text into a fragment in {FRAGMENTS}/ instead.")
+    return errors
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Changelog fragments for CAW.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check_parser = commands.add_parser("check")
+    check_parser.add_argument("--base", help="git ref the branch is compared with")
+    commands.add_parser("tag")
+    commands.add_parser("build")
+    args = parser.parse_args(argv)
+
+    try:
+        if args.command == "check":
+            errors = check(ROOT, args.base)
+            for error in errors:
+                print(f"FAIL: {error}", file=sys.stderr)
+            if not errors:
+                print("PASS: changelog fragments valid")
+            return 1 if errors else 0
+        if args.command == "tag":
+            print("\n".join(tag(ROOT)))
+            return 0
+        write_releases(ROOT)
+        return 0
+    except (FragmentError, subprocess.CalledProcessError) as error:
+        print(f"FAIL: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

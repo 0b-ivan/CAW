@@ -1,7 +1,7 @@
 // The info pages: licenses (with the packs the server has loaded), privacy, imprint,
 // changelog and feedback. Which one is shown comes from <body data-page>.
 import { texts } from './text.js';
-import { changelog, currentVersion, fetchBuild } from '../changelog.js';
+import { fetchBuild, loadChangelog, loadCurrentVersion } from '../changelog.js';
 import {
   characters, feedbackMax, feedbackMin, helpToggle, honeypotField, isTicket, loadReported, ownTickets, pageContext,
   postFeedbackForTicket, rememberTicket, rememberVote, similarOpen, statusUrl, votedIssues,
@@ -115,8 +115,8 @@ async function imprint() {
 
 async function changes() {
   const parts = [];
-  const build = await fetchBuild();
-  if (build) parts.push(element('p', fill(copy.buildLine, currentVersion, build)));
+  const [changelog, build] = await Promise.all([loadChangelog(), fetchBuild()]);
+  if (build) parts.push(element('p', fill(copy.buildLine, changelog[0].version, build)));
   for (const entry of changelog) {
     parts.push(element('p', `v${entry.version} · ${entry.date}`, 'eyebrow'));
     const list = document.createElement('ul');
@@ -279,7 +279,7 @@ function noteFold(version) {
 }
 
 async function feedback() {
-  const [build, reported] = await Promise.all([fetchBuild(), loadReported()]);
+  const [currentVersion, build, reported] = await Promise.all([loadCurrentVersion(), fetchBuild(), loadReported()]);
   const version = build ? `${currentVersion} (build ${build})` : currentVersion;
   const form = document.createElement('form');
   form.className = 'feedback-form';
