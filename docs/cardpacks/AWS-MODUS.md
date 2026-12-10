@@ -3,7 +3,7 @@
 Der Host schaltet ihn unter ≡ → KARTEN-PACKS ein. Dann spielt die Runde nur mit
 den Packs, deren `packs.json` `"awsMode": true` setzt (die Cloud Edition). Das
 Downtime-Deck ist nicht lizenziert und bleibt draußen. Im Kopf jeder Seite und
-auf dem Big Screen hängt dann das Modus-Logo neben `C/A/W`.
+auf dem Big Screen steht dann `C/A/WS` mit Smile (siehe unten).
 
 ## Schwarze Karten untermischen
 
@@ -36,10 +36,11 @@ nach Präposition („über Ein Code Review“), Popkultur-Setups ohne Anschluss
 Kaputt sind vor allem Karten mit einem einzelnen `_` statt `___` in `fan-2.csv`;
 der Filter schließt sie aus.
 
-## Logo austauschen
+## Aussehen
 
-Eine Datei: `web/assets/mode-logo.png` (640 × 302, transparent). Ersetzen,
-fertig. Ein anderes Seitenverhältnis braucht `aspect-ratio` in `.mode-logo`
-(`web/style.css`). Das aktuelle Bild enthält das echte AWS-Logo; Amazons
-Markenrichtlinien erlauben keine veränderten Logos. Auf Ivans Wunsch trotzdem
-eingebaut (10.12.2026). Ersatz ohne fremde Marke liegt bereit, falls nötig.
+Im Modus wird aus `C/A/W` `C/A/WS` mit Pfeil-Smile darunter. Derselbe Smile
+sitzt auf der Fragekarte, in der Juror-Krone, dreht sich beim Verbinden und
+steckt im GEWONNEN-Banner. Dateien in `web/assets/aws/`, Regeln in
+UI-KONZEPT Abschnitt 12. Der Smile ist nach Ivans Vorlage nachgezeichnet und
+spielt bewusst auf das Amazon-Logo an; Amazons Markenrichtlinien sehen solche
+Anspielungen nicht gern. Auf Ivans Wunsch so umgesetzt (10.12.2026).

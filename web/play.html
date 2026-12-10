@@ -10,8 +10,7 @@
 <body>
   <div class="shell" id="shell">
     <header class="mast">
-      <a class="mast-brand" href="/">C/A/W</a>
-      <span id="mode-logo" class="mode-logo" role="img" data-label="awsModeLabel" hidden></span>
+      <a class="mast-brand" href="/">C/A/W<span id="aws-brand" class="aws-brand" hidden>S<span class="aws-smile" aria-hidden="true"></span></span></a>
       <span id="connection" class="mast-status" role="status" data-text="connecting"></span>
       <span id="host-badge" class="host-badge" hidden></span>
       <span class="mast-tools">
@@ -29,6 +28,7 @@
     <main class="views">
       <section id="view-connecting" class="view">
         <h1 data-text="connectingTitle"></h1>
+        <span class="aws-spinner" aria-hidden="true"></span>
       </section>
 
       <section id="view-missing" class="view" hidden>

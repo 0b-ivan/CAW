@@ -1,6 +1,7 @@
 // Draws the current state into the static sections of play.html.
 // Every function only reads `app` and calls `actions`; nothing here talks to the server.
-import { t } from './text.js';
+import { t, currentLanguage } from './text.js';
+import { applyAwsMode, isAwsMode } from './aws.js';
 import { fillSentence } from './sentence.js';
 import { qrSvg } from './qr.js';
 import { hostCrown, markHost } from './crown.js';
@@ -80,7 +81,7 @@ function renderMast(app, view) {
     badge.lastChild.textContent = t('hostRole');
   }
   const frame = app.frame;
-  $('mode-logo').hidden = !frame?.awsMode;
+  applyAwsMode(app.code, frame);
   const seatedRunning = isSeated(app) && isRunning(frame) && !frame.pausedBy && !frame.blockedOn;
   $('pause-button').hidden = !seatedRunning || view === 'hold';
   if (!frame || frame.phase === 'lobby' || frame.phase === 'finished') {
@@ -224,7 +225,9 @@ function renderWaiting(app) {
   const title = !isSeated(app) ? 'answersTitle' : frame.me.isJuror ? 'answersTitle' : 'submittedTitle';
   $('waiting-title').textContent = t(title, frame.submitted, frame.expected);
   $('waiting-progress').textContent = progressBar(frame.submitted, frame.expected);
-  $('waiting-hint').textContent = isSeated(app) && frame.me.isJuror ? t('youAreJuror') : t('waitAnswers');
+  const juror = isSeated(app) && frame.me.isJuror;
+  $('waiting-hint').textContent = juror ? t('youAreJuror') : t('waitAnswers');
+  $('waiting-hint').classList.toggle('juror-line', juror);
   $('close-button').hidden = !app.isHost || frame.submitted === 0;
 }
 
@@ -238,6 +241,7 @@ function renderJudge(app, actions) {
   const frame = app.frame;
   const canJudge = isSeated(app) && frame.me.isJuror;
   $('judge-eyebrow').textContent = canJudge ? t('chooseWinner') : t('jurorDecides', frame.juror);
+  $('judge-eyebrow').classList.add('juror-line');
   // The prompt stands once on top; the Juror's pick appears in its blanks, like a hand pick does.
   const picked = canJudge && app.judgePick !== null ? frame.plays[app.judgePick].cards : [];
   fillSentence($('judge-prompt'), frame.prompt, picked);
@@ -293,6 +297,8 @@ function renderReveal(app) {
   $('reveal-winner').textContent = winner ? winnerText(frame, winning, winner) : '';
   const iWon = isSeated(app) && winner !== '' && winner === myName(app);
   $('reveal-flash').hidden = !iWon;
+  // The AWS mode's banner has the German word in the picture; other languages keep the text.
+  $('reveal-flash').classList.toggle('won-banner', iWon && isAwsMode() && currentLanguage() === 'de');
   if (iWon && app.flashedRound !== frame.round) {
     app.flashedRound = frame.round;
     restartAnimation($('reveal-flash'));

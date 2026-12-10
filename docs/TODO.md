@@ -464,7 +464,9 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 
 - [x] Manifest-Feld `awsMode`, Deck nur aus diesen Packs, Schalter im Pack-Menü
 - [x] Schwarze Karten aus anderen Packs untermischen (`mix-<id>`, Filter, max. 25 %), doctest
-- [x] Modus-Logo im Kopf und auf dem Big Screen, austauschbar über eine Datei
+- [x] Marke im Modus: `C/A/WS` mit SVG-Smile statt Bild (Ivans Wunsch)
+- [x] Smile auf der Fragekarte, Juror-Krone, Lade-Spinner, GEWONNEN-Banner (nur Deutsch)
+- [x] Kartenrand doppelt und Joker-Smile wie Ivans `card-back.png`/`joker.png`
 - [x] Mischtest von Hand, Ergebnis in `docs/cardpacks/AWS-MODUS.md`
 - [x] Cloud-Edition-Pack mit `"awsMode": true` ins Repo (eigener PR)
 - [x] Playwright-Fall für den Schalter, sobald das Cloud-Pack im Repo liegt
