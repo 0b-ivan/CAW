@@ -21,8 +21,8 @@ function note(value) {
   return item;
 }
 
-export function suggestPage(app, actions, back) {
-  const rows = [back(), note(t('proposalHint'))];
+export function suggestPage(app, actions) {
+  const rows = [note(t('proposalHint'))];
   const label = node('label', 'eyebrow', t('proposalType'));
   label.htmlFor = 'proposal-type';
   const type = node('select', 'proposal-select');
@@ -50,8 +50,8 @@ export function suggestPage(app, actions, back) {
   return rows;
 }
 
-export function reviewPage(app, actions, back) {
-  const rows = [back(), note(t('proposalReviewHint'))];
+export function reviewPage(app, actions) {
+  const rows = [note(t('proposalReviewHint'))];
   const reload = button('proposalRefresh', actions.loadProposals);
   reload.className = 'editor-save';
   reload.disabled = app.proposalLoading || app.proposalReviewing;

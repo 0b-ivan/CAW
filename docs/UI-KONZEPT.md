@@ -112,6 +112,8 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
 | Frage Handy (`h1`) | `clamp(22px, 6vw, 30px)` |
 | Frage Big Screen | `clamp(40px, 5vw, 96px)` |
 | Tippziel | min. 48 px (Liste 56 px) |
+| Schaltfläche Spielseite | 14 px fett, zentriert, einzeilig; Gruppen brechen ganze Schaltflächen um, nie die Beschriftung |
+| Deaktiviert | gestrichelte Linie und Text auf halber Deckkraft |
 | Abstände | 8 / 14 / 16 / 20 px |
 | Layout-Breite Spieler/Host | Handy bis 720 px; Desktop ab 900 px zweispaltiges Spielfeld bis 1040 px; Big Screen volle Fläche |
 | Fokus | 2 px weiße Outline, 3 px Abstand |
@@ -245,9 +247,12 @@ ZU LANG / BEREITS VERGEBEN (Fehler in Worten)
 
 Spieler: Spielerliste zweispaltig (`IVAN·TOAST`), „3 VON MIND. 3“, Hinweis
 „WARTE AUF HOST“. Host zusätzlich: QR links, rechts Code, URL,
-`[ LINK KOPIEREN ]` und `[ TEILEN ]` (nur wenn das Gerät einen
+`[ KOPIEREN ]` und `[ TEILEN ]` (nur wenn das Gerät einen
 Teilen-Dialog hat), darunter `[ MITSPIELEN ]`, in der Fußleiste `[ START ]`
-(gestrichelt bis 3 Spieler), dazu `[ BIG SCREEN ]`. LOBBY SPERREN steht im
+(gestrichelt und gedimmt bis 3 Spieler), dazu `[ BIG SCREEN ]`. Weil der Host
+den Code groß sieht, bleibt seine Meta-Zeile in der Lobby leer (ebenso beim
+Beitreten). Das `?` mit den Kartenquellen steht rechts in der Zeile
+„SPIELER · …“ und klappt über der Liste auf. LOBBY SPERREN steht im
 Menü; gesperrt zeigt die Fußleiste „LOBBY GESPERRT“, Neue sehen „LOBBY
 GESPERRT · FRAG DEN HOST“.
 
@@ -319,6 +324,11 @@ mit `[‹]` `[›]`, darunter die fünf neuesten Siegersätze. Ohne Datenbank:
 ### 4.10 Host-Bereich (Menü `≡` → HOST)
 
 Im Untermenü **SPIELREGELN** zeigt eine eigene Stepper-Zeile `HANDKARTEN` die aktuelle Handgröße (3–10), mit Standard `7`. Wie die Rundenzahl lässt sich diese Einstellung **nur in der Lobby** ändern; während der Partie ist sie sichtbar, aber gesperrt. Die Einstellung wird in den Serverstatus und in Redis-Snapshots übernommen.
+
+Unterseiten haben **eine** Navigation im Kopf: `[ ‹ ]` (zurück, links neben
+dem Titel) und `[ SCHLIESSEN ]` rechts; keine ZURÜCK-Zeile im Inhalt.
+Aktionen einer Unterseite stehen unten im Daumenbereich (BIG SCREEN: QR und
+Adresse mittig, `[ KOPIEREN ]` und `[ ÖFFNEN ]` unten).
 
 Schlichte Zeilen, keine einzeln umrahmten Schaltflächen; gruppiert unter
 SPIEL / HOST / SESSION, mit Zustand rechts. Gezeigt wird nur, was im

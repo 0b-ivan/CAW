@@ -63,12 +63,8 @@ export function renderMenu(app, actions) {
   const page = (hostPage && !allowedHost) || (playerPage && !allowedPlayer) ||
     reviewingOutsideLobby ? 'main' : app.menu.page;
   const pages = {
-    main: mainPage, rules: rulesPage, players: playersPage, screen: screenPage, packs: packsPage, cards: (app, actions) => editorPage(app, actions, () => backRow(actions)),
-    proposal: (app, actions) => suggestPage(app, actions, () => backRow(actions)),
-    proposals: (app, actions) => reviewPage(app, actions, () => backRow(actions)),
-    fame: famePage,
-    feedback: (app, actions) => feedbackPage(app, actions, () => backRow(actions)),
-    flag: (app, actions) => flagPage(app, actions, () => backRow(actions)),
+    main: mainPage, rules: rulesPage, players: playersPage, screen: screenPage, packs: packsPage, cards: editorPage,
+    proposal: suggestPage, proposals: reviewPage, fame: famePage, feedback: feedbackPage, flag: flagPage,
   };
   const titles = {
     main: t('sessionCode', app.code), rules: t('rules'), players: t('playersMenu'),
@@ -77,6 +73,8 @@ export function renderMenu(app, actions) {
     feedback: t('feedbackMenu'), flag: t('flagMenu'),
   };
   $('menu-title').textContent = titles[page];
+  // Sub-pages go back from the head, next to their title; the main page only closes.
+  $('menu-back').hidden = page === 'main';
   const samePage = body.dataset.page === page;
   body.replaceChildren(...pages[page](app, actions));
   body.dataset.page = page;
@@ -162,7 +160,7 @@ function linkRow(label, href, newTab = false) {
 
 function rulesPage(app, actions) {
   const settings = app.frame.settings;
-  const rows = [backRow(actions)];
+  const rows = [];
   for (const rule of RULES) {
     const locked = (rule.key === 'rounds' || rule.key === 'hand') && app.frame.phase !== 'lobby';
     rows.push(stepperRow(rule, settings[rule.key], locked, (value) => actions.changeSettings({ [rule.key]: value })));
@@ -205,16 +203,16 @@ function stepButton(symbol, labelKey, disabled, onClick) {
 
 function screenPage(app, actions) {
   const baseUrl = shareableSessionUrl(app.code);
-  if (!baseUrl) return [backRow(actions), note(t('inviteAddressNeeded'))];
+  if (!baseUrl) return [note(t('inviteAddressNeeded'))];
   const url = `${baseUrl}/screen`;
   const qr = document.createElement('div');
-  qr.className = 'qr menu-qr';
+  qr.className = 'qr menu-screen-qr';
   qr.append(qrSvg(url, t('screenQrLabel')));
   const link = document.createElement('p');
-  link.className = 'share-url';
+  link.className = 'share-url menu-screen-url';
   link.textContent = url.replace(/^https?:\/\//, '');
   const buttons = document.createElement('div');
-  buttons.className = 'share-buttons';
+  buttons.className = 'share-buttons menu-actions';
   const copy = document.createElement('button');
   copy.type = 'button';
   copy.textContent = t('copyScreenLink');
@@ -226,7 +224,7 @@ function screenPage(app, actions) {
   open.rel = 'noopener';
   open.textContent = t('openScreen');
   buttons.append(copy, open);
-  return [backRow(actions), note(t('bigScreenText')), qr, link, buttons];
+  return [note(t('bigScreenText')), qr, link, buttons];
 }
 
 // --- Packs: a toggle per pack, in the lobby only ---
@@ -235,7 +233,7 @@ const MIX = 'mix-';
 const MAX_PACKS = 8;
 
 function packsPage(app, actions) {
-  const rows = [backRow(actions)];
+  const rows = [];
   if (!app.catalog) {
     actions.loadCatalog();
     return [...rows, note(t('packsLoading'))];
@@ -296,7 +294,7 @@ function packRow(pack, id, chosen, available, actions, locked) {
 const FAME_PAGE = 8;
 
 function famePage(app, actions) {
-  const rows = [backRow(actions)];
+  const rows = [];
   if (actions.fameChosen())
     rows.push(confirmRow(app, actions, 'leaveFame', t('fameLeave'), () => actions.leaveFame()));
   else rows.push(row(t('fameJoin'), '', () => actions.joinFame()));
@@ -334,7 +332,7 @@ function pager(page, pages, actions) {
 // --- Players ---
 
 function playersPage(app, actions) {
-  const rows = [backRow(actions)];
+  const rows = [];
   if (!app.frame.players.length) rows.push(note(t('noPlayers')));
   for (const player of app.frame.players) {
     const label = `${player.name}${player.connected ? '' : t('offlineMark')} · ${player.points}`;
@@ -379,12 +377,5 @@ function confirmRow(app, actions, key, label, onConfirm, value = '') {
   const armed = app.armed === key;
   const button = row(label, armed ? t('tapAgain') : value, () => actions.confirmTwice(key, onConfirm));
   button.setAttribute('aria-pressed', String(armed));
-  return button;
-}
-
-function backRow(actions) {
-  // The arrow points where the row goes, on the side it goes to.
-  const button = row(`‹ ${t('backRow')}`, '', () => actions.openMenuPage('main'));
-  button.classList.add('menu-back');
   return button;
 }

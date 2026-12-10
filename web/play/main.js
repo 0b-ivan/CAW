@@ -648,6 +648,11 @@ function bindButtons() {
     update();
     if (app.menu.open) $('menu-close').focus();
   });
+  on('menu-back', () => {
+    actions.openMenuPage('main');
+    // The back button hides on the main page; keep the focus inside the menu.
+    $('menu-body').querySelector('button')?.focus();
+  });
   on('menu-close', () => {
     closeMenu();
     update();

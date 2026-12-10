@@ -76,7 +76,7 @@ function aboutSending(publicKey, context) {
     node('p', 'eyebrow', t('feedbackContext')), node('pre', 'feedback-sent', context));
 }
 
-export function feedbackPage(app, actions, back) {
+export function feedbackPage(app, actions) {
   const draft = app.feedbackDraft;
   const kinds = node('div', 'proposal-actions');
   kinds.setAttribute('role', 'group');
@@ -84,7 +84,7 @@ export function feedbackPage(app, actions, back) {
   for (const kind of ['bug', 'idea'])
     kinds.append(choice(t(kind === 'bug' ? 'feedbackBug' : 'feedbackIdea'), draft.kind === kind,
       () => actions.setFeedbackDraft({ kind })));
-  return [back(), panel(node('p', 'eyebrow feedback-label', t('feedbackKind')), kinds,
+  return [panel(node('p', 'eyebrow feedback-label', t('feedbackKind')), kinds,
     ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax), honeypotField(),
     aboutSending('feedbackPublic', actions.feedbackContext()),
     sendButton(t('feedbackSend'), draft, false, actions.sendFeedback), status(draft))];
@@ -100,9 +100,9 @@ export function visibleCards(frame) {
   return [...new Set(cards.filter((card) => typeof card === 'string' && card.trim()))];
 }
 
-export function flagPage(app, actions, back) {
+export function flagPage(app, actions) {
   const draft = app.flagDraft;
-  const rows = [back()];
+  const rows = [];
   if (draft.card === null) {
     const cards = visibleCards(app.frame);
     rows.push(node('p', 'menu-note', t(cards.length ? 'flagPick' : 'flagNone')));
