@@ -1,0 +1,15 @@
+{
+  "type": "fix",
+  "de": [
+    "Alle Knöpfe im Spiel haben dieselbe Schrift, stehen mittig und brechen nicht mehr mitten im Wort um.",
+    "Menü: ZURÜCK sitzt jetzt oben neben dem Titel, statt doppelt unter SCHLIESSEN.",
+    "BIG SCREEN im Menü: QR-Code mittig, KOPIEREN und ÖFFNEN unten im Daumenbereich.",
+    "Lobby: Der Session-Code steht für den Host nur noch einmal, das „?“ zu den Kartenquellen sitzt neben SPIELER, und ein noch gesperrtes START ist deutlicher gedimmt."
+  ],
+  "en": [
+    "All buttons in the game share one type, are centred and no longer break mid-label.",
+    "Menu: BACK now sits at the top next to the title instead of a second row under CLOSE.",
+    "BIG SCREEN in the menu: QR code centred, COPY and OPEN at the bottom within thumb reach.",
+    "Lobby: the host sees the session code only once, the card sources “?” sits next to PLAYERS, and a START that is not ready yet is clearly dimmed."
+  ]
+}
