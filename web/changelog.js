@@ -3,6 +3,18 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.12.0',
+    date: '2026-12-10',
+    de: [
+      'Fan-Erweiterung 2: Karten mit kurzer Lücke „_“ zeigen jetzt eine echte Lücke; „_ und _“ verlangt wie gedacht zwei Antworten.',
+      'Tippfehler behoben: „Meine Katze ist mir total wichtig …“.',
+    ],
+    en: [
+      'Fan expansion 2: cards with a short blank “_” now show a real blank; “_ and _” asks for two answers as intended.',
+      'Typo fixed: “Meine Katze ist mir total wichtig …”.',
+    ],
+  },
+  {
     version: '1.7.2',
     date: '2026-12-10',
     de: [

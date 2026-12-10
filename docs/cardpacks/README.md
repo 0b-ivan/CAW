@@ -72,8 +72,9 @@ w,"Ein YAML-Arschgeweih"
 - **Lücke = mindestens drei Unterstriche** (`___`). Die Zahl der Lücken ist der
   Pick (1–3); keine Lücke heißt Pick 1, die Antwort steht dann hinter der Frage.
   Pick 3 bedeutet automatisch Draw 2.
-- Ein einzelnes `_` ist **keine** Lücke. Alte Quelldateien haben solche Karten
-  ([#66](https://github.com/0b-ivan/CAW/issues/66)).
+- Kurze Lücken (`_`, `__`) aus alten Quelldateien macht der Server beim Laden zu
+  `___`, solange kein Buchstabe oder keine Ziffer folgt (`for_each` bleibt).
+  Neue Packs schreiben trotzdem `___`.
 - Für CSV-Packs ist das Pack selbst die Einheit, die der Host an- und abwählt.
 
 ## jokers.txt

@@ -2,6 +2,7 @@
 // no control characters, at most three blanks, valid UTF-8.
 #include "CsvPack.h"
 
+#include <cctype>
 #include <vector>
 
 namespace caw {
@@ -86,9 +87,35 @@ std::size_t countBlanks(const std::string& text) {
   return blanks;
 }
 
+// Letters and digits continue a word; bytes of multi-byte UTF-8 characters count as letters.
+bool wordByte(char c) {
+  const auto byte = static_cast<unsigned char>(c);
+  return byte >= 0x80 || std::isalnum(byte);
+}
+
 }  // namespace
 
+std::string CsvPack::normalizeBlanks(std::string text) {
+  std::string out;
+  out.reserve(text.size());
+  for (std::size_t i = 0; i < text.size();) {
+    std::size_t run = 0;
+    while (i + run < text.size() && text[i + run] == '_') ++run;
+    if (run == 0) {
+      out += text[i++];
+      continue;
+    }
+    // "_" or "__" not followed by a letter is a short blank, as in some source packs;
+    // "snake_case" or "for_each" keep their underscore.
+    const bool shortBlank = run < 3 && (i + run == text.size() || !wordByte(text[i + run]));
+    out.append(shortBlank ? 3 : run, '_');
+    i += run;
+  }
+  return out;
+}
+
 PromptCard CsvPack::prompt(std::string text) {
+  text = normalizeBlanks(std::move(text));
   const std::size_t blanks = countBlanks(text);
   PromptCard card;
   card.pick = static_cast<std::uint8_t>(blanks == 0 ? 1 : blanks);
@@ -120,7 +147,8 @@ bool CsvPack::read(std::string_view text, CardPack& pack, std::string& error) {
     if (record[0] == "w") {
       answers.push_back(std::move(card));
     } else if (record[0] == "b") {
-      if (countBlanks(card) > 3) return fail(error, where + "more than three blanks");
+      if (countBlanks(normalizeBlanks(card)) > 3)
+        return fail(error, where + "more than three blanks");
       prompts.push_back(prompt(std::move(card)));
     } else {
       return fail(error, where + "type must be b or w");
@@ -136,7 +164,7 @@ bool CsvPack::mixable(const PromptCard& card) {
   if (card.pick != 1 || card.draw != 0) return false;
   const std::string& text = card.text;
   const std::size_t blank = text.find("___");
-  // A question: the answer goes at the end. A stray single "_" is a broken blank.
+  // A question: the answer goes at the end. A leftover "_" (inside a word) reads badly.
   if (blank == std::string::npos) return text.find('_') == std::string::npos;
   const std::size_t before = blank == 0 ? std::string::npos : text.find_last_not_of(' ', blank - 1);
   if (before != std::string::npos && text[before] == ':') return true;
