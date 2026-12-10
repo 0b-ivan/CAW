@@ -139,12 +139,23 @@ function sessionGroup(app, actions) {
   if (typeof navigator.share === 'function') rows.push(row(t('shareRow'), '', () => actions.share()));
   rows.push(row(t('bigScreen'), '›', () => actions.openMenuPage('screen')));
   rows.push(row(t('fame'), '›', () => actions.openMenuPage('fame')));
-  const home = document.createElement('a');
-  home.className = 'menu-row';
-  home.href = '/';
-  home.append(cell(t('homeRow')), cell(''));
-  rows.push(home);
+  rows.push(linkRow(t('homeRow'), '/'));
+  // In a new tab, so the game keeps running while someone reads them.
+  rows.push(linkRow(t('privacyLink'), '/datenschutz.html', true));
+  rows.push(linkRow(t('imprintLink'), '/impressum.html', true));
   return rows;
+}
+
+function linkRow(label, href, newTab = false) {
+  const link = document.createElement('a');
+  link.className = 'menu-row';
+  link.href = href;
+  if (newTab) {
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+  link.append(cell(label), cell(newTab ? '↗' : ''));
+  return link;
 }
 
 // --- Rules ---
@@ -286,6 +297,10 @@ const FAME_PAGE = 8;
 
 function famePage(app, actions) {
   const rows = [backRow(actions)];
+  if (actions.fameChosen())
+    rows.push(confirmRow(app, actions, 'leaveFame', t('fameLeave'), () => actions.leaveFame()));
+  else rows.push(row(t('fameJoin'), '', () => actions.joinFame()));
+  if (app.fameNote) rows.push(note(app.fameNote));
   if (!app.fame) {
     actions.loadFame();
     return [...rows, note(t('fameLoading'))];

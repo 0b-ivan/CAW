@@ -44,10 +44,16 @@
           <label class="eyebrow" for="join-name" data-text="yourName"></label>
           <input id="join-name" type="text" maxlength="23" required autocomplete="nickname"
             spellcheck="false" data-placeholder="namePlaceholder">
+          <label class="fame-choice"><input id="join-fame" type="checkbox">
+            <span data-text="fameOptIn"></span></label>
           <p id="join-error" class="form-error" role="status"></p>
           <div class="bar"><span data-text="joinHint"></span>
             <button type="submit" data-text="join"></button></div>
         </form>
+        <p class="legal-links">
+          <a href="/datenschutz.html" target="_blank" rel="noopener" data-text="privacyLink"></a>
+          <a href="/impressum.html" target="_blank" rel="noopener" data-text="imprintLink"></a>
+        </p>
       </section>
 
       <section id="view-lobby" class="view" hidden>

@@ -9,6 +9,13 @@ export const characters = (text) => [...text.trim()].length;
 const MAX_ERRORS = 5;
 const recentErrors = [];
 
+// The message up to the first quote. Browsers quote data in their messages, such as
+// `Unexpected token 'x', "{"name":"Lea"…" is not valid JSON`, and that data can hold
+// player names. What kind of error it was is enough to find the bug.
+export function errorKind(message) {
+  return String(message).split(/["'`“”„‚‘’«»]/)[0].trim() || 'error';
+}
+
 // Keeps the last few script errors of this page for a bug report. `scrub` removes what
 // must not leave the browser, such as the session code.
 export function watchErrors(scrub = (text) => text) {
@@ -18,9 +25,10 @@ export function watchErrors(scrub = (text) => text) {
   };
   addEventListener('error', (event) => {
     const where = event.filename ? ` (${event.filename.replace(location.origin, '')}:${event.lineno})` : '';
-    remember(`${event.message}${where}`);
+    remember(`${errorKind(event.message)}${where}`);
   });
-  addEventListener('unhandledrejection', (event) => remember(`unhandled: ${event.reason?.message ?? event.reason}`));
+  addEventListener('unhandledrejection', (event) =>
+    remember(`unhandled: ${errorKind(event.reason?.message ?? event.reason)}`));
 }
 
 // Lines of `key: value`, shown on the page before sending and sent as they are shown.
@@ -52,7 +60,7 @@ export function honeypotField() {
   return wrapper;
 }
 
-// The HTTP status (201 sent, 400 invalid, 429 too many, 503 not stored, 0 no answer) and the
+// The HTTP status (201 sent, 400 invalid, 422 card not public, 429 too many, 503 not stored, 0 no answer) and the
 // answer's ticket, or null; the ticket looks up the status later.
 export async function postFeedbackForTicket(body) {
   try {
@@ -73,11 +81,11 @@ export async function postFeedbackForTicket(body) {
 export async function loadReported() {
   try {
     const response = await fetch('/feedback-status.json', { cache: 'no-store' });
-    if (!response.ok) return { items: [], tickets: {} };
+    if (!response.ok) return { items: [], tickets: {}, pending: 0 };
     const status = await response.json();
-    return { items: status.items ?? [], tickets: status.tickets ?? {} };
+    return { items: status.items ?? [], tickets: status.tickets ?? {}, pending: Number(status.pending) || 0 };
   } catch {
-    return { items: [], tickets: {} };
+    return { items: [], tickets: {}, pending: 0 };
   }
 }
 

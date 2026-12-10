@@ -10,6 +10,7 @@ namespace caw {
 struct Identity {
   std::string playerId;  // the device's public id; empty: seat free
   std::uint8_t word = 0;
+  bool fame = true;  // the player chose the Wall of Fame; only then are rounds and matches kept
 };
 
 // A pending, host-only suggestion. The seat is only used for room-local limits.
