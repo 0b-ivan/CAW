@@ -649,6 +649,10 @@ div.choice { min-height: 48px; }
 .info-content { display: flex; flex-direction: column; gap: 12px; }
 .info-content p { margin: 0; }
 .info-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.info-table { width: 100%; border-collapse: collapse; }
+.info-table th, .info-table td { padding: 6px 8px 6px 0; border-bottom: var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.info-table th { font-weight: normal; }
+.info-table :is(th, td):last-child { padding-right: 0; }
 .info .button { align-self: flex-start; }
 .info-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Footer links get the same 48px touch target as every other control. */

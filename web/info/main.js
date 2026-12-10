@@ -28,25 +28,62 @@ function element(tag, text, className) {
   return node;
 }
 
+// CC BY-NC-SA asks for a link to the license text wherever the cards are passed on.
+const licenseUrls = { 'CC BY-NC-SA 2.0': 'https://creativecommons.org/licenses/by-nc-sa/2.0/' };
+const codeLicenseUrl = 'https://github.com/0b-ivan/CAW/blob/main/LICENSE';
+
+function link(text, href) {
+  const node = element('a', text);
+  node.href = href;
+  node.rel = 'noopener';
+  return node;
+}
+
+// Each cell is a list of nodes or strings.
+function table(headings, rows) {
+  const node = document.createElement('table');
+  node.className = 'info-table';
+  const head = document.createElement('tr');
+  head.append(...headings.map((heading) => element('th', heading)));
+  node.createTHead().append(head);
+  const body = node.createTBody();
+  for (const cells of rows) {
+    const row = body.insertRow();
+    for (const cell of cells) row.insertCell().append(...cell);
+  }
+  return node;
+}
+
+// Packs from the same source share rights holder and license, so they share one row.
+function groupBySource(packs) {
+  const groups = new Map();
+  for (const pack of packs) {
+    const key = `${pack.rightsHolder}|${pack.license}`;
+    if (!groups.has(key)) groups.set(key, { rightsHolder: pack.rightsHolder, license: pack.license, packs: [] });
+    groups.get(key).packs.push(pack);
+  }
+  return [...groups.values()];
+}
+
+function packRow(group) {
+  // "Basisspiel 1 – Minions mit Genitalherpes" is listed as "Basisspiel 1"; the link leads to the full set.
+  const sets = group.packs.flatMap((pack, i) => [...(i ? [', '] : []), link(pack.title.split(' – ')[0], pack.sourceUrl)]);
+  const url = licenseUrls[group.license];
+  return [sets, [group.rightsHolder], [url ? link(group.license, url) : group.license]];
+}
+
 async function licenses() {
   const parts = [element('p', copy.packsHeading, 'eyebrow')];
   try {
     const { packs } = await (await fetch('/api/packs', { cache: 'no-store' })).json();
-    const list = document.createElement('ul');
-    list.className = 'info-list';
-    for (const pack of packs) {
-      const item = element('li', fill(copy.packLine, pack.title, pack.license, pack.rightsHolder) + ' ');
-      const source = element('a', pack.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]);
-      source.href = pack.sourceUrl;
-      source.rel = 'noopener';
-      item.append(source);
-      list.append(item);
-    }
-    parts.push(list, element('p', copy.packsNote));
+    parts.push(table(copy.packsColumns, groupBySource(packs).map(packRow)),
+               ...copy.packsNotes.map((note) => element('p', note)));
   } catch {
     parts.push(element('p', copy.packsMissing));
   }
-  parts.push(element('p', copy.codeHeading, 'eyebrow'), ...copy.codeLines.map((line) => element('p', line)));
+  const codeRows = copy.codeRows.map(([part, license], i) =>
+    [[part], [i === 0 ? link(license, codeLicenseUrl) : license]]);
+  parts.push(element('p', copy.codeHeading, 'eyebrow'), table(copy.codeColumns, codeRows), element('p', copy.codeNote));
   return parts;
 }
 

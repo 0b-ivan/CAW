@@ -16,17 +16,26 @@ export const texts = {
       'Browser-Kennung in der Adresse an GitHub; öffentlich wird erst, was du dort abschickst. ' +
       'Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
     packsHeading: 'KARTEN',
-    packLine: '{0} – {1}, Rechteinhaber: {2}',
-    packsNote: 'Die Karten stehen unter ihrer eigenen Lizenz, unabhängig vom Programmcode. ' +
-      'CC BY-NC-SA 2.0 erlaubt keine kommerzielle Nutzung.',
+    packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
+    packsNotes: [
+      'Alle Karten gehen auf Cards Against Humanity zurück. Sie stehen unter eigener Lizenz, nicht unter der von CAW.',
+      'NC: keine kommerzielle Nutzung, auch nicht über Werbung oder Bezahlfunktionen. ' +
+        'SA: Wer aus den Karten eigene Sets ableitet, muss sie ebenfalls unter CC BY-NC-SA 2.0 weitergeben.',
+      'NSFW: Prior99 nennt GPL-3.0-or-later, weil es das Original für GPL hält. Das stimmt nicht; ' +
+        'es gilt CC BY-NC-SA 2.0 von Cards Against Humanity.',
+    ],
     packsMissing: 'Die Liste der Packs ist gerade nicht erreichbar.',
     codeHeading: 'PROGRAMM',
-    codeLines: [
-      'Spielregeln: portiert aus der CrossPlay-X4-Firmware (MIT-Lizenz).',
-      'uWebSockets und redis-plus-plus: Apache-2.0. nlohmann/json und doctest: MIT. ' +
-        'libpqxx und hiredis: BSD. Die Lizenztexte liegen im Server-Image unter /usr/share/doc/caw.',
-      'CAW selbst steht unter der MIT-Lizenz (Datei LICENSE im Quellcode); sie gilt nicht für die Karten.',
+    codeColumns: ['TEIL', 'LIZENZ'],
+    // The first row is CAW itself; its license links to the LICENSE file.
+    codeRows: [
+      ['CAW (ohne Karten)', 'MIT'],
+      ['Spielregeln aus der CrossPlay-X4-Firmware', 'MIT'],
+      ['uWebSockets, redis-plus-plus', 'Apache-2.0'],
+      ['nlohmann/json, doctest', 'MIT'],
+      ['libpqxx, hiredis', 'BSD'],
     ],
+    codeNote: 'Die Lizenztexte der Bibliotheken liegen im Server-Image unter /usr/share/doc/caw.',
     privacyParagraphs: [
       'Diese Seite braucht kein Konto und setzt keine Cookies. Es gibt kein Tracking und keine Werbung.',
       'Im Browser (localStorage) liegen: eine zufällige Geräte-ID für die Statistik, dein Sitz-Ticket und ' +
@@ -62,17 +71,26 @@ export const texts = {
       'browser in the address to GitHub; only what you submit there becomes public. ' +
       'Do not enter names, session codes or contact details.',
     packsHeading: 'CARDS',
-    packLine: '{0} – {1}, rights holder: {2}',
-    packsNote: 'The cards have their own license, separate from the program code. ' +
-      'CC BY-NC-SA 2.0 does not allow commercial use.',
+    packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
+    packsNotes: [
+      'All cards go back to Cards Against Humanity. They have their own license, not the one of CAW.',
+      'NC: no commercial use, not even through ads or paid features. ' +
+        'SA: anyone who derives their own sets from these cards must share them under CC BY-NC-SA 2.0 as well.',
+      'NSFW: Prior99 says GPL-3.0-or-later because it takes the original for GPL. That is wrong; ' +
+        'CC BY-NC-SA 2.0 by Cards Against Humanity applies.',
+    ],
     packsMissing: 'The list of packs cannot be reached right now.',
     codeHeading: 'PROGRAM',
-    codeLines: [
-      'Game rules: ported from the CrossPlay X4 firmware (MIT license).',
-      'uWebSockets and redis-plus-plus: Apache-2.0. nlohmann/json and doctest: MIT. ' +
-        'libpqxx and hiredis: BSD. The license texts are in the server image under /usr/share/doc/caw.',
-      'CAW itself is under the MIT license (LICENSE in the source); it does not cover the cards.',
+    codeColumns: ['PART', 'LICENSE'],
+    // The first row is CAW itself; its license links to the LICENSE file.
+    codeRows: [
+      ['CAW (without the cards)', 'MIT'],
+      ['Game rules from the CrossPlay X4 firmware', 'MIT'],
+      ['uWebSockets, redis-plus-plus', 'Apache-2.0'],
+      ['nlohmann/json, doctest', 'MIT'],
+      ['libpqxx, hiredis', 'BSD'],
     ],
+    codeNote: 'The license texts of the libraries are in the server image under /usr/share/doc/caw.',
     privacyParagraphs: [
       'This site needs no account and sets no cookies. There is no tracking and no advertising.',
       'Your browser (localStorage) keeps: a random device id for the statistics, your seat ticket and, if ' +
