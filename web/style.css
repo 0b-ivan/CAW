@@ -30,20 +30,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
 .eyebrow { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
 
 .landing {
+  --landing-pad-y: 12px;
+  --landing-pad-x: 16px;
   width: min(100%, 720px);
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 12px 16px;
+  /* viewport-fit=cover: keep clear of the notch, the home bar and rounded corners. */
+  padding:
+    max(var(--landing-pad-y), env(safe-area-inset-top))
+    max(var(--landing-pad-x), env(safe-area-inset-right))
+    max(var(--landing-pad-y), env(safe-area-inset-bottom))
+    max(var(--landing-pad-x), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
 }
+/* The logo takes the free height above the actions, so the actions sit in one
+   block right above the footer, within thumb reach, instead of floating. */
 .landing-header {
   display: flex;
   align-items: center;
-  flex: none;
+  flex: 1 0 auto;
   padding-bottom: 12px;
-  border-bottom: var(--line);
 }
 .brand-trigger {
   display: inline-flex;
@@ -140,48 +148,77 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
 .cut-deck--small .cut-card--w::after { right: 3px; }
 
 .landing-content {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  padding-bottom: 16px;
 }
 .landing-content section {
   border-bottom: var(--line);
   padding: 16px 0;
 }
-.landing-content .create-section { border-top: 0; }
-.create-section button { width: 100%; }
-.create-actions { display: flex; align-items: stretch; gap: 8px; }
-.create-actions #new-session { flex: 1 1 auto; min-width: 0; width: auto; }
-.create-actions #open-guide {
-  flex: none;
-  width: auto;
-  padding-inline: 9px;
-  font-size: clamp(12px, 3.4vw, 15px);
+.landing-content .create-section { border-top: var(--line); }
+/* All four start controls share one type size and weight; only fill and
+   border say which action comes first. */
+.create-section button,
+.join-row button,
+.join-row input {
+  font-size: 16px;
+  font-weight: 700;
 }
+.create-actions { display: flex; align-items: stretch; gap: 8px; }
+.create-actions #new-session { flex: 1 1 auto; min-width: 0; }
+.create-actions #open-guide { flex: none; padding-inline: 12px; }
 label { display: block; margin-bottom: 9px; }
 .join-row { display: flex; gap: 8px; }
 .join-row input {
-  width: 100%;
+  flex: 1 1 auto;
   min-width: 0;
+  padding-inline: 12px;
   letter-spacing: .15em;
   text-transform: uppercase;
 }
-.join-row button { flex-shrink: 0; }
+/* The example code reads as a hint, not as a code already typed in. */
+.join-row input::placeholder {
+  color: var(--ink);
+  opacity: .5;
+  font-weight: 400;
+  letter-spacing: .05em;
+  text-transform: none;
+}
+.join-row button { flex: none; padding-inline: 12px; }
 #status { padding-top: 12px; margin: 0; font-size: 12px; }
-footer {
+.landing-footer {
   border-top: var(--line);
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  padding-top: 10px;
+  flex-direction: column;
+  padding-top: 4px;
   font-size: 12px;
+  letter-spacing: .04em;
 }
-nav { display: flex; align-items: center; gap: 6px; }
-nav button { min-width: 48px; }
+.footer-links { display: flex; flex-wrap: wrap; column-gap: 18px; }
+.footer-meta { display: flex; align-items: center; gap: 12px; }
+/* Language switch at footer scale: the 48px touch target stays, the visible
+   box is only as tall as the text, like a pressed key in a terminal row. */
+.language-switch { display: flex; align-items: center; gap: 2px; }
+.language-switch button {
+  position: relative;
+  isolation: isolate;
+  min-width: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+}
+.language-switch button::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0;
+  z-index: -1;
+  border: var(--line);
+}
+.language-switch button[aria-pressed="true"] { background: transparent; color: var(--paper); }
+.language-switch button[aria-pressed="true"]::before { background: var(--ink); }
 
 /* The guide is an accessible modal, not a new page that takes space from
    the phone's start actions. Text can scroll inside without page scrolling. */
@@ -263,16 +300,25 @@ nav button { min-width: 48px; }
 
 /* Keep all landing controls visible without a vertical scroll at target sizes. */
 @media (max-width: 400px) {
-  .landing { padding: 8px 12px; }
+  .landing { --landing-pad-y: 8px; --landing-pad-x: 12px; }
   .landing-header { padding-bottom: 8px; }
   .brand-trigger { gap: 7px; }
   .brand-wordmark strong { font-size: 25px; }
   .brand-wordmark > span { font-size: 8px; }
   .brand-slash { height: 42px; }
   .landing-content section { padding: 12px 0; }
-  .join-row button { padding-inline: 6px; }
+  .landing-content { padding-bottom: 8px; }
+  .create-actions #open-guide,
+  .join-row button { padding-inline: 8px; }
   #status { font-size: 11px; padding-top: 10px; }
-  footer { font-size: 11px; }
+  .landing-footer { font-size: 11px; }
+  .footer-links { column-gap: 14px; }
+}
+/* Below 360px both labels no longer fit side by side at the shared size:
+   stack them instead of shrinking one or breaking it over two lines. */
+@media (max-width: 359px) {
+  .create-actions { flex-direction: column; }
+  .join-row input::placeholder { font-size: 13px; letter-spacing: 0; }
 }
 @media (max-width: 540px) {
   .cut-deck--intro { --card-width: 39px; --card-height: 54px; --card-step: 35px; }
@@ -580,6 +626,30 @@ div.choice { min-height: 48px; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .credits { font-size: 11px; letter-spacing: .03em; overflow-wrap: anywhere; }
 .credits:empty { display: none; }
+/* Card sources fold behind a small "?": one tap shows them and the license link. */
+.credits-toggle { font-size: 11px; }
+.credits-toggle summary {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+}
+.credits-toggle summary::-webkit-details-marker { display: none; }
+.credits-toggle summary span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: var(--line);
+  font-size: 13px;
+  font-weight: 700;
+}
+.credits-toggle[open] summary span { background: var(--ink); color: var(--paper); }
+.credits-toggle summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.credits-toggle .credits { margin: 0 0 8px; }
+.credits-toggle a { text-decoration: underline; }
 .flash { padding: 8px 0; border-block: var(--line); text-align: center; font-weight: 700; }
 .flash.flash-on { animation: win-flash 1.2s steps(1) 2; }
 @keyframes win-flash { 0% { background: var(--ink); color: var(--paper); } 50% { background: var(--paper); color: var(--ink); } }
@@ -1640,3 +1710,9 @@ mark.answer-tape.answer-tape--joker {
 }
 .feedback-similar .info-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .feedback-vote { min-height: 48px; }
+
+/* Phone in landscape: wide but short, so the footer goes back to one row. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .landing-footer { flex-direction: row; align-items: center; column-gap: 18px; }
+  .footer-meta { flex: 1; }
+}

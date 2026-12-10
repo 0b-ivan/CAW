@@ -78,7 +78,11 @@
         </div>
         <p class="eyebrow" id="lobby-count"></p>
         <ul id="lobby-players" class="roster"></ul>
-        <p class="credits" id="lobby-credits"></p>
+        <details class="credits-toggle" id="lobby-credits-box" hidden>
+          <summary data-label="creditsToggle"><span aria-hidden="true">?</span></summary>
+          <p class="credits"><span id="lobby-credits"></span>
+            · <a href="/lizenzen.html" target="_blank" rel="noopener" data-text="creditsLicenses"></a></p>
+        </details>
         <form id="host-join" class="inline-form" hidden>
           <label class="visually-hidden" for="host-name" data-text="hostName"></label>
           <input id="host-name" type="text" maxlength="23" required autocomplete="nickname"
@@ -151,7 +155,11 @@
         <ol id="finished-bars" class="bars" data-label="standingsLabel"></ol>
         <p class="eyebrow" id="finished-lines-title" data-text="matchLines" hidden></p>
         <ol id="finished-lines" class="lines"></ol>
-        <p class="credits" id="finished-credits"></p>
+        <details class="credits-toggle" id="finished-credits-box" hidden>
+          <summary data-label="creditsToggle"><span aria-hidden="true">?</span></summary>
+          <p class="credits"><span id="finished-credits"></span>
+            · <a href="/lizenzen.html" target="_blank" rel="noopener" data-text="creditsLicenses"></a></p>
+        </details>
         <div class="bar"><span id="finished-votes"></span>
           <button id="again-button" type="button" hidden data-text="again"></button>
           <button id="rematch-button" type="button" hidden data-text="rematch"></button></div>

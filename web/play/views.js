@@ -33,6 +33,13 @@ export function nameWithWord(player) {
   return player.word ? `${player.name}·${player.word}` : player.name;
 }
 
+// The play page keeps the credits behind a "?" (they stay one tap away, as CC BY-NC-SA asks).
+function renderCredits(id, packs) {
+  const text = creditsText(packs);
+  $(id).textContent = text;
+  $(`${id}-box`).hidden = text === '';
+}
+
 export function creditsText(packs) {
   const credits = [...new Set(packs.map((pack) => `${pack.rightsHolder} · ${pack.license}`))];
   return credits.length ? t('credits', credits.join(' / ')) : '';
@@ -107,7 +114,7 @@ function renderLobby(app) {
   if (app.isHost) renderShare(app);
   $('lobby-count').textContent = t('players', players.length);
   $('lobby-players').replaceChildren(...rosterItems(app));
-  $('lobby-credits').textContent = creditsText(frame.packs);
+  renderCredits('lobby-credits', frame.packs);
   $('host-join').hidden = !app.isHost || isSeated(app);
   $('start-button').hidden = !app.isHost;
   $('start-button').disabled = players.length < 3;
@@ -353,7 +360,7 @@ function renderFinished(app) {
   $('finished-winner').textContent = `${winners.join(' / ')} ${t(winners.length > 1 ? 'winTie' : 'wins')}`;
   $('finished-bars').replaceChildren(...ranked.map((p) => barItem(p, best)));
   $('finished-votes').textContent = t('votes', frame.votes, frame.players.length);
-  $('finished-credits').textContent = creditsText(frame.packs);
+  renderCredits('finished-credits', frame.packs);
   $('finished-lines-title').hidden = frame.lines.length === 0;
   $('finished-lines').replaceChildren(...frame.lines.map((line) => listItem(`${line.name}: ${line.sentence}`)));
   const voter = isSeated(app) && !app.isHost;
