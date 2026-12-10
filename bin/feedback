@@ -9,9 +9,13 @@
 #   bin/feedback export          up to 20 released messages without an issue yet, one JSON object per line
 #   bin/feedback mark 17 123 ... note that message 17 became issue 123 (pairs of numbers)
 #   bin/feedback published       one JSON object: ticket -> issue, messages (+1 included) per issue,
-#                                and how many wait for release
+#                                how many have no issue yet and how many wait for release
+#   bin/feedback withdrawn       reports their senders took back, one JSON object per line
+#   bin/feedback forget 17 18    delete withdrawn messages 17 and 18 once their issue is emptied
 # Nothing goes public unread: whatever a visitor writes stays here until it is approved.
-# export, mark and published are for .github/workflows/feedback-issues.yml.
+# A sender withdraws with the status link (POST /api/feedback/withdraw): an unread report is
+# deleted at once, any other keeps only kind and issue until the workflow has emptied the issue.
+# export, mark, published, withdrawn and forget are for .github/workflows/feedback-issues.yml.
 # On Hetzner, in /opt/caw: COMPOSE_PROJECT_NAME=caw bin/feedback
 set -eu
 compose() { docker compose -f "${CAW_COMPOSE_FILE:-deploy/compose.yml}" "$@"; }
@@ -26,7 +30,7 @@ case "${1:-50}" in
     ;;
   pending)
     psql -x -c "SELECT id, created_at, kind, reason, card, version, browser, message, context
-                FROM feedback WHERE issue IS NULL AND NOT approved ORDER BY id"
+                FROM feedback WHERE issue IS NULL AND NOT approved AND NOT withdrawn ORDER BY id"
     ;;
   approve | reject)
     command="$1"
@@ -45,16 +49,34 @@ case "${1:-50}" in
     psql -tA -c "SELECT json_build_object('id', id, 'kind', kind, 'message', message,
                    'version', version, 'browser', browser, 'context', context,
                    'card', card, 'reason', reason, 'ticket', ticket)
-                 FROM feedback WHERE issue IS NULL AND approved ORDER BY id LIMIT 20"
+                 FROM feedback WHERE issue IS NULL AND approved AND NOT withdrawn
+                 ORDER BY id LIMIT 20"
     ;;
   published)
     psql -tA -c "SELECT json_build_object(
                    'tickets', (SELECT coalesce(json_object_agg(ticket, issue), '{}')
-                               FROM feedback WHERE issue IS NOT NULL AND ticket <> ''),
+                               FROM feedback WHERE issue IS NOT NULL AND ticket <> ''
+                                 AND NOT withdrawn),
                    'reports', (SELECT coalesce(json_object_agg(issue, n), '{}')
                                FROM (SELECT issue, count(*) AS n FROM feedback
-                                     WHERE issue IS NOT NULL GROUP BY issue) counted),
-                   'pending', (SELECT count(*) FROM feedback WHERE issue IS NULL))"
+                                     WHERE issue IS NOT NULL AND NOT withdrawn GROUP BY issue) counted),
+                   'pending', (SELECT count(*) FROM feedback WHERE issue IS NULL AND NOT withdrawn),
+                   'waiting', (SELECT count(*) FROM feedback
+                               WHERE issue IS NULL AND NOT approved AND NOT withdrawn))"
+    ;;
+  withdrawn)
+    # others: reports of the same issue that stay, so the issue is emptied but kept open.
+    psql -tA -c "SELECT json_build_object('id', id, 'kind', kind, 'issue', issue,
+                   'others', (SELECT count(*) FROM feedback other
+                              WHERE other.issue = withdrawn.issue AND NOT other.withdrawn))
+                 FROM feedback withdrawn WHERE withdrawn ORDER BY id LIMIT 20"
+    ;;
+  forget)
+    shift
+    for id in "$@"; do
+      number "$id"
+      psql -q -c "DELETE FROM feedback WHERE id = $id AND withdrawn"
+    done
     ;;
   mark)
     shift
@@ -66,7 +88,7 @@ case "${1:-50}" in
     ;;
   *[!0-9]*)
     echo "usage: bin/feedback [count] | pending | approve <id> ... | reject <id> ... | delete <id>" \
-      "| export | mark <id> <issue> ... | published" >&2
+      "| export | mark <id> <issue> ... | published | withdrawn | forget <id> ..." >&2
     exit 2
     ;;
   *)

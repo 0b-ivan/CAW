@@ -212,9 +212,50 @@ jobs:
           test -z "$(./bin/feedback export)"
           $compose exec -T postgres psql -U caw -d caw -tAc \
             "SELECT issue FROM feedback WHERE message LIKE 'CI-Feedback%'" | grep -qx 4242
+          # Withdrawing with the status ticket: unread reports go at once, a +1 waits for the workflow.
+          sql() { $compose exec -T postgres psql -U caw -d caw -tAc "$1"; }
+          ticket_of() {
+            curl --silent -H 'Content-Type: application/json' --data-binary "$1" http://localhost:8080/api/feedback |
+              python3 -c 'import json, sys; print(json.load(sys.stdin)["ticket"])'
+          }
+          withdraw() {
+            curl --silent --output /dev/null --write-out '%{http_code}' \
+              -H 'Content-Type: application/json' --data-binary "{\"ticket\":\"$1\"}" \
+              http://localhost:8080/api/feedback/withdraw
+          }
+          unread="$(ticket_of '{"kind":"idea","text":"CI-Rueckzug: ungelesen","version":"ci","browser":"curl","website":""}')"
+          voted="$(ticket_of '{"kind":"vote","issue":"4242","text":"","version":"ci","browser":"curl","website":""}')"
+          for attempt in $(seq 1 30); do
+            if [[ "$(sql "SELECT count(*) FROM feedback WHERE ticket IN ('$unread', '$voted')")" == 2 ]]; then break; fi
+            sleep 0.2
+          done
+          test "$(withdraw "$unread")" = 202
+          test "$(withdraw "$voted")" = 202
+          test "$(withdraw 0123456789abcdef)" = 202  # an unknown ticket gets the same answer
+          test "$(withdraw nope)" = 400
+          for attempt in $(seq 1 30); do
+            if [[ "$(sql "SELECT count(*) FROM feedback WHERE withdrawn")" == 1 ]]; then break; fi
+            sleep 0.2
+          done
+          test "$(sql "SELECT count(*) FROM feedback WHERE message LIKE 'CI-Rueckzug%'")" = 0
+          test "$(sql "SELECT count(*) FROM feedback WHERE ticket IN ('$unread', '$voted')")" = 0
+          withdrawn="$(./bin/feedback withdrawn)"
+          echo "$withdrawn" | python3 -c '
+          import json, sys
+          rows = [json.loads(line) for line in sys.stdin if line.strip()]
+          assert len(rows) == 1 and rows[0]["kind"] == "vote" and rows[0]["issue"] == 4242, rows
+          assert rows[0]["others"] == 1, rows  # the CI-Feedback issue stays
+          print(rows[0]["id"])' > /tmp/withdrawn-id
+          ./bin/feedback published | python3 -c '
+          import json, sys
+          published = json.load(sys.stdin)
+          assert published["reports"] == {"4242": 1}, published
+          assert published["waiting"] == 0, published'
+          ./bin/feedback forget "$(cat /tmp/withdrawn-id)"
+          test "$(sql "SELECT count(*) FROM feedback WHERE withdrawn")" = 0
           # A room's own cards never go into a public report.
           test "$(post '{"kind":"card","card":"Keine Karte aus einem Pack","reason":"typo","text":"","version":"ci","browser":"curl","website":""}')" = 422
-          echo "PASS: feedback stored once, exported only after approval; honeypot, short text, missing field and private cards rejected or dropped"
+          echo "PASS: feedback stored once, exported only after approval, withdrawn by ticket; honeypot, short text, missing field and private cards rejected or dropped"
       # Node 22 brings a built-in WebSocket client; the bots need no npm packages.
       - uses: actions/setup-node@v4
         with:

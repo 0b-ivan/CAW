@@ -408,7 +408,7 @@ Beim ersten Start und anschließend nach jedem erfolgreichen 24-Stunden-Zyklus
 wird über `redis-cli --rdb` ein konsistenter Snapshot erzeugt. Nach
 Fehlern folgt ein erneuter Versuch nach einer Stunde. Die veröffentlichten
 `/backups/redis/caw-*.rdb` sind privat (Dateimodus 0600) und werden nach
-14 Tagen entfernt. Das Redis-AOF bleibt unverändert aktiv.
+3 Tagen entfernt (Datenschutz-Audit, #84: sie enthalten Namen und raumeigene Karten). Das Redis-AOF bleibt unverändert aktiv.
 
 Der automatische GitHub-Deploy installiert den Worker mit
 `docker compose ... up --no-deps ... redis-backup`, **ohne** den

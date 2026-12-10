@@ -45,6 +45,11 @@ export const texts = {
     ticketPending: 'eingegangen, wartet auf Freigabe',
     reportedPending: '{0} Meldung(en) warten auf Freigabe.',
     ownHeading: 'DEINE MELDUNGEN',
+    withdraw: '[ ZURÜCKZIEHEN ]',
+    withdrawConfirm: '[ WIRKLICH ZURÜCKZIEHEN ]',
+    withdrawDone: 'Zurückgezogen. Noch nicht veröffentlicht ist die Meldung jetzt gelöscht; ein Issue leert und schließt der nächste Lauf in einigen Minuten.',
+    withdrawFailed: 'fehlgeschlagen, später noch einmal',
+    withdrawNote: 'Wer den Status-Link hat, kann die Meldung zurückziehen. Gib ihn nicht weiter.',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
     packsNotes: [
@@ -101,7 +106,7 @@ export const texts = {
       '# SPIELEN',
       'Während einer Session hält der Server den Spielstand mit deinem Namen und den Karten der Runde in ' +
         'Redis. Er wird 24 Stunden nach der letzten Aktivität gelöscht; tägliche Sicherungskopien werden ' +
-        'nach höchstens 14 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, ohne diese Daten ' +
+        'nach höchstens 3 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, ohne diese Daten ' +
         'gibt es kein Spiel.',
       '# RUHMESHALLE',
       'Nur wer beim Beitreten das Häkchen „In die Ruhmeshalle“ setzt oder sich im Menü aufnehmen lässt, ' +
@@ -122,15 +127,18 @@ export const texts = {
         'Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem Spiel dazu Phase, Runde, ' +
         'Spielerzahl, die Packs und die Art der letzten Skriptfehler der Seite. Was mitgeht, steht ' +
         'vor dem Absenden auf der Seite. Ein +1 speichert nur die Issue-Nummer. Zu jeder Meldung gehört ' +
-        'eine Zufallsnummer für den Status-Link; sie steht in der öffentlichen Statusliste, verrät aber ' +
-        'nichts über dich. Keine IP-Adresse, keine Geräte-ID, kein Session-Code. Nach 180 Tagen wird die ' +
+        'eine Zufallsnummer für den Status-Link. Die öffentliche Statusliste enthält nur ihren Hashwert, ' +
+        'denn mit dem Link kannst du die Meldung zurückziehen. Keine IP-Adresse, keine Geräte-ID, kein Session-Code. Nach 180 Tagen wird die ' +
         'Meldung gelöscht, Sicherungskopien nach höchstens 14 weiteren Tagen.',
       'Der Betreiber liest jede Meldung, bevor sie veröffentlicht wird, und gibt sie frei oder löscht sie. ' +
         'Freigegeben werden Text, Karte, Anmerkung, der mitgeschickte Kontext, Version sowie Browser und ' +
         'System ohne Details (etwa „Chrome 158 / macOS“) als öffentliches Issue im GitHub-Repository von CAW ' +
         'veröffentlicht. Gemeldet werden können nur Karten aus öffentlichen Packs, nie die eigenen Karten einer Runde. Empfänger ist GitHub, Inc. (USA), ' +
-        'zertifiziert unter dem EU-US Data Privacy Framework. Das Issue bleibt, bis wir es löschen. ' +
-        'Schreib uns mit dem Status-Link, dann löschen wir Meldung und Issue. ' +
+        'zertifiziert unter dem EU-US Data Privacy Framework. 30 Tage nachdem das Issue geschlossen ist, ' +
+        'entfernen wir Kontext, Version und Browser daraus. Auf der Feedback-Seite ziehst du eine Meldung ' +
+        'mit ihrem Status-Link jederzeit zurück: Unveröffentlicht wird sie sofort gelöscht, sonst leeren und ' +
+        'schließen wir das Issue innerhalb weniger Minuten und löschen es danach von Hand, weil GitHub den ' +
+        'Bearbeitungsverlauf aufbewahrt. ' +
         'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO, unser Interesse, Fehler zu finden und das Spiel ' +
         'nachvollziehbar zu verbessern.',
       '# DEINE RECHTE',
@@ -188,6 +196,11 @@ export const texts = {
     ticketPending: 'received, waiting for release',
     reportedPending: '{0} report(s) waiting for release.',
     ownHeading: 'YOUR REPORTS',
+    withdraw: '[ WITHDRAW ]',
+    withdrawConfirm: '[ REALLY WITHDRAW ]',
+    withdrawDone: 'Withdrawn. If it was not published yet, the report is deleted now; an issue is emptied and closed by the next run within a few minutes.',
+    withdrawFailed: 'failed, try again later',
+    withdrawNote: 'Whoever has the status link can withdraw the report. Do not pass it on.',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
     packsNotes: [
@@ -241,7 +254,7 @@ export const texts = {
         'for the device id your consent under § 25(1) TDDDG.',
       '# PLAYING',
       'During a session the server keeps the game state with your name and the round\'s cards in Redis. ' +
-        'It is deleted 24 hours after the last activity; daily backups are deleted after 14 days at most. ' +
+        'It is deleted 24 hours after the last activity; daily backups are deleted after 3 days at most. ' +
         'Legal basis: Art. 6(1)(b) GDPR, there is no game without this data.',
       '# WALL OF FAME',
       'Only those who tick “Wall of Fame” when joining or add themselves in the menu are in it. Then the ' +
@@ -260,14 +273,16 @@ export const texts = {
         'build, browser, screen size and language; from the game also phase, round, number of players, the ' +
         'packs and the kind of the page\'s last script errors. What goes along is shown on the page before ' +
         'sending. A +1 stores only the issue number. Each report gets a random number for its status link; ' +
-        'it is in the public status list but says nothing about you. No IP address, no device id, no ' +
+        'the public status list only holds its hash, because the link withdraws the report. No IP address, no device id, no ' +
         'session code. The report is deleted after 180 days, backups after at most 14 more days.',
       'The operator reads every report before it is published and releases or deletes it. Once released, ' +
         'text, card, note, the context sent along, version and the browser and system without details ' +
         '(such as “Chrome 158 / macOS”) are published as a public issue in the CAW repository on GitHub. ' +
         'Only cards from public packs can be reported, never a room\'s own cards. The recipient is GitHub, Inc. (USA), certified under the EU-US Data ' +
-        'Privacy Framework. The issue stays until we delete it. Write to us with the status link and we ' +
-        'delete the report and the issue. Legal basis: Art. 6(1)(f) GDPR, our interest in finding bugs and ' +
+        'Privacy Framework. 30 days after the issue is closed, we remove context, version and browser from ' +
+        'it. On the feedback page you can withdraw a report with its status link at any time: unpublished, ' +
+        'it is deleted at once; otherwise we empty and close the issue within minutes and then delete it by ' +
+        'hand, because GitHub keeps the edit history. Legal basis: Art. 6(1)(f) GDPR, our interest in finding bugs and ' +
         'improving the game in the open.',
       '# YOUR RIGHTS',
       'You have the right of access, rectification, erasure, restriction and data portability (Art. 15 to ' +

@@ -76,7 +76,30 @@ export async function postFeedbackForTicket(body) {
   }
 }
 
+// Takes a report back: unread it is deleted at once, an issue is emptied by the next workflow run.
+// 202 accepted (also for an unknown ticket), 429 too many, 503 not stored, 0 no answer.
+export async function withdrawFeedback(ticket) {
+  try {
+    const response = await fetch('/api/feedback/withdraw', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticket }),
+    });
+    return response.status;
+  } catch {
+    return 0;
+  }
+}
+
 // --- What was reported: the list the issue workflow writes every few minutes ---
+
+// The list names tickets by their SHA-256 only, because a ticket withdraws its report.
+// Null without crypto.subtle (plain http off localhost): the report then shows as waiting.
+export async function ticketKey(ticket) {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ticket));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export async function loadReported() {
   try {
@@ -138,6 +161,7 @@ function store(key, values) {
 export const isTicket = (value) => typeof value === 'string' && /^[0-9a-f]{16}$/.test(value);
 export const ownTickets = () => stored(TICKETS).filter(isTicket);
 export const rememberTicket = (ticket) => isTicket(ticket) && store(TICKETS, [...ownTickets().filter((t) => t !== ticket), ticket]);
+export const forgetTicket = (ticket) => store(TICKETS, ownTickets().filter((t) => t !== ticket));
 export const votedIssues = () => stored(VOTES).filter(Number.isInteger);
 export const rememberVote = (issue) => store(VOTES, [...votedIssues().filter((n) => n !== issue), issue]);
 export const statusUrl = (ticket) => `${location.origin}/feedback.html?t=${ticket}`;

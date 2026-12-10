@@ -13,3 +13,9 @@ assert.equal(errorKind('Script error.'), 'Script error.');
 assert.equal(errorKind('"Lea"'), 'error');
 assert.equal(errorKind(undefined), 'undefined');
 console.log('PASS feedback: script errors lose everything from the first quote on');
+
+// The status list names tickets by SHA-256 (bin/feedback-issues.py ticket_key); the page must match.
+const { ticketKey } = await import('../feedback.js');
+assert.equal(await ticketKey('0123456789abcdef'),
+  (await import('node:crypto')).createHash('sha256').update('0123456789abcdef').digest('hex'));
+console.log('PASS feedback: the page hashes its tickets like the status list');

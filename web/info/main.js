@@ -3,8 +3,9 @@
 import { texts } from './text.js';
 import { fetchBuild, loadChangelog, loadCurrentVersion } from '../changelog.js';
 import {
-  characters, feedbackMax, feedbackMin, helpToggle, honeypotField, isTicket, loadReported, ownTickets, pageContext,
-  postFeedbackForTicket, rememberTicket, rememberVote, similarOpen, statusUrl, votedIssues,
+  characters, feedbackMax, feedbackMin, forgetTicket, helpToggle, honeypotField, isTicket, loadReported, ownTickets,
+  pageContext, postFeedbackForTicket, rememberTicket, rememberVote, similarOpen, statusUrl, ticketKey, votedIssues,
+  withdrawFeedback,
 } from '../feedback.js';
 
 const page = document.body.dataset.page;
@@ -235,20 +236,43 @@ async function sendFeedback(form, version, status, submit) {
   }
 }
 
+// Two clicks, so a stray tap takes nothing back. The ticket is the only proof there is.
+function withdrawButton(ticket, row) {
+  const button = element('button', copy.withdraw, 'feedback-withdraw');
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    if (!button.dataset.armed) {
+      button.dataset.armed = 'true';
+      button.textContent = copy.withdrawConfirm;
+      return;
+    }
+    button.disabled = true;
+    const status = await withdrawFeedback(ticket);
+    if (status === 202) {
+      forgetTicket(ticket);
+      row.replaceChildren(copy.withdrawDone);
+      return;
+    }
+    button.disabled = false;
+    button.textContent = status === 429 ? copy.voteTooMany : copy.withdrawFailed;
+  });
+  return button;
+}
+
 // The reports this browser sent, and the one in ?t= when someone opens a status link.
-function ownReports(reported) {
+async function ownReports(reported) {
   const asked = new URLSearchParams(location.search).get('t');
   const tickets = [...new Set([...(isTicket(asked) ? [asked] : []), ...ownTickets().reverse()])];
   if (!tickets.length) return [];
   const byNumber = new Map(reported.items.map((item) => [item.number, item]));
-  const rows = tickets.map((ticket) => {
-    const item = byNumber.get(reported.tickets[ticket]);
-    if (item) return itemRow(item, ` · ${stateName(item)}`);
-    const row = document.createElement('li');
-    row.append(`${copy.ticketPending} · `, ticketLink(ticket));
+  const rows = await Promise.all(tickets.map(async (ticket) => {
+    const item = byNumber.get(reported.tickets[await ticketKey(ticket)]);
+    const row = item ? itemRow(item, ` · ${stateName(item)}`) : document.createElement('li');
+    if (!item) row.append(`${copy.ticketPending} · `, ticketLink(ticket));
+    row.append(' ', withdrawButton(ticket, row));
     return row;
-  });
-  return [element('p', copy.ownHeading, 'eyebrow'), list(rows)];
+  }));
+  return [element('p', copy.ownHeading, 'eyebrow'), list(rows), element('p', copy.withdrawNote)];
 }
 
 // Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
@@ -314,7 +338,7 @@ async function feedback() {
   });
   form.append(kinds, label, text, counter, honeypotField());
   form.append(similarBox(reported.items, version, form), noteFold(version), submit, status);
-  return [...ownReports(reported), element('p', copy.feedbackIntro), form,
+  return [...await ownReports(reported), element('p', copy.feedbackIntro), form,
           ...reportedList(reported.items, reported.pending)];
 }
 

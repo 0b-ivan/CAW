@@ -134,6 +134,7 @@ bool Server::allowedFor(RateLimiter& limiter, const std::string& key,
 void Server::registerRoutes(uWS::App& app) {
   registerQuiesceRoute(app);
   registerFeedbackRoute(app);
+  registerWithdrawRoute(app);
   registerSessionRoutes(app);
   // Register the exact probe route before the session-code wildcard.
   registerProbeSocket(app);
@@ -216,6 +217,35 @@ void Server::registerFeedbackRoute(uWS::App& app) {
         return;
       }
       jsonReply(response, "201 Created", Messages::feedbackAccepted(ticket));
+    });
+  });
+}
+
+// Taking a report back needs only its ticket: whoever has the status link sent it. The answer
+// is the same whether the ticket exists or not, so nobody can probe for tickets.
+void Server::registerWithdrawRoute(uWS::App& app) {
+  app.post("/api/feedback/withdraw", [this](auto* response, auto* request) {
+    if (!admitted(createLimit_, response, request)) return;
+    auto body = std::make_shared<RequestBody>();
+    response->onAborted([body]() { body->content.clear(); });
+    response->onData([this, response, body](std::string_view chunk, bool final) {
+      if (body->content.size() + chunk.size() > 256) body->tooLarge = true;
+      if (!body->tooLarge) body->content.append(chunk);
+      if (!final) return;
+      const auto ticket = body->tooLarge ? std::nullopt : Messages::readTicket(body->content);
+      if (!ticket) {
+        jsonReply(response, "400 Bad Request", Messages::errorResponse("invalid_ticket"));
+        return;
+      }
+      Feedback withdrawal;
+      withdrawal.kind = "withdraw";
+      withdrawal.ticket = *ticket;
+      if (!persist_.pushFeedback(std::move(withdrawal))) {
+        jsonReply(response, "503 Service Unavailable",
+                  Messages::errorResponse("feedback_unavailable"));
+        return;
+      }
+      jsonReply(response, "202 Accepted", R"({"ok":true})");
     });
   });
 }

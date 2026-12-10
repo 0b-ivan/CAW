@@ -1,5 +1,6 @@
 #!/bin/sh
-# Consistent daily Redis snapshots; leave AOF and the live Redis volume alone.
+# Consistent daily Redis snapshots, kept 3 days (names and room cards: keep them short);
+# leave AOF and the live Redis volume alone.
 set -eu
 umask 077
 
@@ -26,7 +27,7 @@ snapshot() {
   fi
 
   mv -f "$partial" "$target"
-  find "$directory" -maxdepth 1 -type f -name 'caw-*.rdb' -mtime +13 -delete
+  find "$directory" -maxdepth 1 -type f -name 'caw-*.rdb' -mtime +2 -delete
   find "$directory" -maxdepth 1 -type f -name 'caw-*.rdb.part.*' -mtime +1 -delete
   echo "PASS: Redis snapshot saved to $target"
 }

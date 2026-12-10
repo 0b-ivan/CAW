@@ -23,7 +23,7 @@ class RedisBackupTests(unittest.TestCase):
         self.assertIn("redis-cli -h redis --rdb", script)
         self.assertIn('if ! timeout 180 redis-cli', script)
         self.assertIn('mv -f "$partial" "$target"', script)
-        self.assertIn("-mtime +13 -delete", script)
+        self.assertIn("-mtime +2 -delete", script)
         self.assertIn("sleep 86400", script)
         self.assertIn("sleep 3600", script)
         self.assertNotIn("redis-cli SAVE", script)

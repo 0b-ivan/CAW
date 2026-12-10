@@ -71,6 +71,8 @@ class Messages {
   static std::optional<FeedbackRequest> readFeedback(std::string_view body);
   // {"player": "<16 hex>"}: the device id that leaves the Wall of Fame.
   static std::optional<std::string> readPlayerId(std::string_view body);
+  // {"ticket": "<16 hex>"}: the status ticket of a report its sender withdraws.
+  static std::optional<std::string> readTicket(std::string_view body);
   // {"ok":true,"ticket":"..."}: the sender keeps the ticket to look up the status.
   static std::string feedbackAccepted(std::string_view ticket);
   static std::string proposalQueue(const std::vector<CardProposal>& proposals);

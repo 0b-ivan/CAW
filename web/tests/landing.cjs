@@ -1,6 +1,7 @@
 // Browser regression tests for the landing page and the one-shot CUT DECK intro.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 
 const target = process.env.CAW_SMOKE_URL || 'http://localhost:8080';
@@ -278,7 +279,8 @@ async function checkInfoPages(browser) {
       body: JSON.stringify({
         items: [{ number: 58, kind: 'idea', title: 'Testidee Kartenstapel', state: 'open', reports: 3,
                   url: 'https://github.com/0b-ivan/CAW/issues/58' }],
-        tickets: { [ticket]: 58 },
+        // The list names tickets by SHA-256 only: a ticket withdraws its report.
+        tickets: { [crypto.createHash('sha256').update(ticket).digest('hex')]: 58 },
       }),
     }));
     await page.goto(`${target}/feedback.html?t=${ticket}`);
@@ -297,6 +299,20 @@ async function checkInfoPages(browser) {
     assert.deepEqual([voteBody.kind, voteBody.issue, voteBody.text], ['vote', '58', '']);
     await page.getByRole('button', { name: '+1 gezählt' }).waitFor();
     await page.unroute('**/api/feedback');
+
+    // Withdrawing takes two clicks and sends nothing but the ticket.
+    await page.route('**/api/feedback/withdraw', (route) => route.fulfill({
+      status: 202, contentType: 'application/json', body: '{"ok":true}',
+    }));
+    const withdraw = page.getByRole('button', { name: '[ ZURÜCKZIEHEN ]' }).first();
+    assert.ok((await withdraw.boundingBox()).height >= 48);
+    await withdraw.click();
+    const withdrawn = page.waitForRequest((request) => request.url().endsWith('/api/feedback/withdraw'));
+    await page.getByRole('button', { name: '[ WIRKLICH ZURÜCKZIEHEN ]' }).click();
+    assert.deepEqual(JSON.parse((await withdrawn).postData()), { ticket });
+    await page.getByText(/^Zurückgezogen\./).waitFor();
+    assert.equal(await page.evaluate((own) => localStorage.getItem('caw.feedbackTickets').includes(own), ticket), false);
+    await page.unroute('**/api/feedback/withdraw');
     await page.unroute('**/feedback-status.json');
 
     // A stalled version lookup must not keep the form from appearing.

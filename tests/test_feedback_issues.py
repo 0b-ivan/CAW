@@ -1,4 +1,6 @@
 """Feedback issues keep anonymous text inert and the workflow stays narrow."""
+import datetime
+import hashlib
 import importlib.util
 import unittest
 from pathlib import Path
@@ -90,7 +92,10 @@ class FeedbackIssueTests(unittest.TestCase):
                      "tickets": {"0123456789abcdef": 56, "fedcba9876543210": 12, "not-a-ticket": 56}}
         status = feedback_issues.status_list(issues, published)
         self.assertEqual(status["items"][0]["reports"], 4)
-        self.assertEqual(status["tickets"], {"0123456789abcdef": 56})
+        # The ticket withdraws the report, so the public list holds only its hash.
+        key = hashlib.sha256(b"0123456789abcdef").hexdigest()
+        self.assertEqual(status["tickets"], {key: 56})
+        self.assertNotIn("0123456789abcdef", str(status))
         self.assertEqual(feedback_issues.status_list(issues)["tickets"], {})
 
     def test_a_card_with_an_open_issue_becomes_a_comment(self):
@@ -135,6 +140,106 @@ class FeedbackIssueTests(unittest.TestCase):
         self.assertEqual(feedback_issues.status_list([], {"pending": 3})["pending"], 3)
         self.assertEqual(feedback_issues.status_list([])["pending"], 0)
 
+    def test_closed_withdrawn_issues_leave_the_list(self):
+        def issue(number, state, labels):
+            return {"number": number, "title": "x", "state": state, "labels": [{"name": n} for n in labels],
+                    "html_url": f"https://github.com/0b-ivan/CAW/issues/{number}"}
+        listed = feedback_issues.status_list([
+            issue(60, "closed", ("feedback", "zurückgezogen")),
+            issue(61, "open", ("feedback", "card", "zurückgezogen")),  # others reported it too
+            issue(62, "closed", ("feedback",)),
+        ])["items"]
+        self.assertEqual([item["number"] for item in listed], [61, 62])
+
+    def test_old_closed_issues_lose_context_and_browser(self):
+        body = feedback_issues.issue_for(message(context="viewport: 390x844"))["body"]
+        trimmed = feedback_issues.without_details(body)
+        self.assertIn("Karten flackern", trimmed)
+        self.assertNotIn("viewport", trimmed)
+        self.assertNotIn("Mozilla", trimmed)
+        self.assertNotIn("1.3.0", trimmed)
+        self.assertIsNone(feedback_issues.without_details(trimmed))
+        without_context = feedback_issues.without_details(feedback_issues.issue_for(message())["body"])
+        self.assertNotIn("anderer Browser", without_context)
+        now = datetime.datetime(2027, 2, 1, tzinfo=datetime.timezone.utc)
+        self.assertTrue(feedback_issues.closed_long_ago({"closed_at": "2026-12-31T23:00:00Z"}, now))
+        self.assertFalse(feedback_issues.closed_long_ago({"closed_at": "2027-01-15T00:00:00Z"}, now))
+        self.assertFalse(feedback_issues.closed_long_ago({"closed_at": None}, now))
+
+    def test_withdrawing_empties_the_issue_or_deletes_the_comment(self):
+        calls = []
+        comments = {61: [{"id": 5, "body": "+1 aus dem Spiel (Feedback #9), Grund: Typo", "user": {"type": "Bot"}},
+                         {"id": 6, "body": "+1 aus dem Spiel (Feedback #8), Grund: Typo\n\n"
+                                           "```text\n+1 aus dem Spiel (Feedback #7),\n```",
+                          "user": {"type": "Bot"}}],
+                    62: []}
+
+        def github(method, path, payload=None):
+            calls.append((method, path, payload))
+            if method == "GET":
+                return comments[int(path.split("/")[2])]
+            return {}
+
+        original, feedback_issues.github = feedback_issues.github, github
+        try:
+            feedback_issues.withdraw_one({"id": 9, "kind": "card", "issue": 61, "others": 1})
+            feedback_issues.withdraw_one({"id": 7, "kind": "card", "issue": 61, "others": 1})
+            feedback_issues.withdraw_one({"id": 4, "kind": "bug", "issue": 62, "others": 0})
+            feedback_issues.withdraw_one({"id": 3, "kind": "vote", "issue": 62, "others": 2})
+            feedback_issues.withdraw_one({"id": 2, "kind": "bug", "issue": None, "others": 0})
+        finally:
+            feedback_issues.github = original
+        writes = [call for call in calls if call[0] != "GET"]
+        self.assertEqual(writes[0], ("DELETE", "/issues/comments/5", None))
+        # #7 is quoted in a visitor's note only; it is the issue's own report: emptied, kept open.
+        self.assertEqual(writes[1], ("PATCH", "/issues/61", {"body": feedback_issues.WITHDRAWN_BODY}))
+        self.assertEqual(writes[2], ("POST", "/issues/61/labels", {"labels": ["zurückgezogen"]}))
+        self.assertEqual(writes[3], ("PATCH", "/issues/62", {"body": feedback_issues.WITHDRAWN_BODY,
+                                                              "state": "closed", "state_reason": "not_planned"}))
+        self.assertEqual(len(writes), 5)
+
+    def test_operator_issue_holds_counts_only(self):
+        self.assertIsNone(feedback_issues.operations_body(0, []))
+        body = feedback_issues.operations_body(3, [61, 64])
+        self.assertIn("<!-- waiting: 3 -->", body)
+        self.assertIn("3 Meldung(en) warten auf Freigabe", body)
+        self.assertIn("bin/feedback pending", body)
+        self.assertIn("#61, #64", body)
+        self.assertNotIn("Freigabe", feedback_issues.operations_body(0, [61]))
+
+    def test_operator_is_notified_when_more_wait(self):
+        def run(waiting, current):
+            calls = []
+
+            def github(method, path, payload=None):
+                calls.append((method, path, payload))
+                if path.startswith("/issues?labels=betrieb"):
+                    return [current] if current else []
+                if path.startswith("/issues?labels="):
+                    return []
+                return {}
+
+            original, feedback_issues.github = feedback_issues.github, github
+            read, feedback_issues.read_lines = feedback_issues.read_lines, lambda _: [{"waiting": waiting}]
+            try:
+                feedback_issues.notify("published.json")
+            finally:
+                feedback_issues.github, feedback_issues.read_lines = original, read
+            return [call for call in calls if call[0] != "GET"]
+
+        import os
+        os.environ.setdefault("GITHUB_REPOSITORY_OWNER", "0b-ivan")
+        opened = run(2, None)
+        self.assertEqual(opened[-1][1], "/issues")
+        self.assertEqual(opened[-1][2]["assignees"], ["0b-ivan"])
+        self.assertEqual(opened[-1][2]["labels"], ["betrieb"])
+        current = {"number": 90, "body": feedback_issues.operations_body(2, [])}
+        self.assertEqual(run(2, current), [])
+        more = run(3, current)
+        self.assertEqual([call[1] for call in more], ["/issues/90", "/issues/90/comments"])
+        self.assertEqual(run(1, current), [("PATCH", "/issues/90", {"body": feedback_issues.operations_body(1, [])})])
+        self.assertEqual(run(0, current)[0][2], {"state": "closed", "state_reason": "completed"})
+
     def test_workflow_is_scheduled_narrow_and_marks_after_creating(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("schedule:", workflow)
@@ -148,6 +253,10 @@ class FeedbackIssueTests(unittest.TestCase):
         self.assertIn("feedback-issues.py open", workflow)
         self.assertIn("feedback-issues.py status", workflow)
         self.assertIn("bin/feedback published", workflow)
+        self.assertLess(workflow.index("bin/feedback mark"), workflow.index("bin/feedback withdrawn"))
+        self.assertLess(workflow.index("feedback-issues.py withdraw"), workflow.index("bin/feedback forget"))
+        self.assertIn("feedback-issues.py expire", workflow)
+        self.assertIn("feedback-issues.py notify", workflow)
         self.assertIn("web/feedback-status.json", (ROOT / ".gitignore").read_text(encoding="utf-8"))
 
 

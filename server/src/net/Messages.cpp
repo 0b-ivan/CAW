@@ -358,21 +358,34 @@ std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
   }
 }
 
-std::optional<std::string> Messages::readPlayerId(std::string_view body) {
+namespace {
+
+// {"<field>": "<16 hex>"} and nothing else. Same form as Codes::validPlayerId: 16 hex digits,
+// not all zero. Device ids and feedback tickets both come from Codes::playerId().
+std::optional<std::string> readHexId(std::string_view body, const char* field) {
   try {
     const json request = json::parse(body);
-    if (!request.is_object() || request.size() != 1 || !request.contains("player") ||
-        !request.at("player").is_string())
+    if (!request.is_object() || request.size() != 1 || !request.contains(field) ||
+        !request.at(field).is_string())
       return std::nullopt;
-    const std::string player = request.at("player").get<std::string>();
-    // Same form as Codes::validPlayerId: 16 hex digits, not all zero.
+    const std::string id = request.at(field).get<std::string>();
     const bool hex =
-        player.size() == 16 && player.find_first_not_of("0123456789abcdef") == std::string::npos;
-    if (!hex || player == "0000000000000000") return std::nullopt;
-    return player;
+        id.size() == 16 && id.find_first_not_of("0123456789abcdef") == std::string::npos;
+    if (!hex || id == "0000000000000000") return std::nullopt;
+    return id;
   } catch (const json::exception&) {
     return std::nullopt;
   }
+}
+
+}  // namespace
+
+std::optional<std::string> Messages::readPlayerId(std::string_view body) {
+  return readHexId(body, "player");
+}
+
+std::optional<std::string> Messages::readTicket(std::string_view body) {
+  return readHexId(body, "ticket");
 }
 
 std::string Messages::feedbackAccepted(std::string_view ticket) {
