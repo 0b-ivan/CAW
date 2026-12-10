@@ -19,11 +19,17 @@ export const texts = {
     feedbackSending: 'Wird gesendet …',
     feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es meist innerhalb einer halben Stunde.',
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
-    feedbackTooMany: 'Gerade zu viele Nachrichten. Versuch es in ein paar Minuten noch einmal.',
+    feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0} und die Browser-Kennung. ' +
       'Alles drei erscheint öffentlich als Issue im GitHub-Repository von CAW, ohne Namen und ohne ' +
       'IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
+    reportedOpen: 'OFFEN ({0})',
+    reportedClosed: 'ERLEDIGT ({0})',
+    reportedNone: 'Nichts.',
+    reportedBug: 'FEHLER',
+    reportedIdea: 'IDEE',
+    reportedDeclined: 'abgelehnt',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
     packsNotes: [
@@ -84,11 +90,17 @@ export const texts = {
     feedbackSending: 'Sending …',
     feedbackThanks: 'Thanks, it arrived. It usually shows up as an issue on GitHub within half an hour.',
     feedbackLength: 'Please write {0} to {1} characters.',
-    feedbackTooMany: 'Too many messages right now. Try again in a few minutes.',
+    feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
     feedbackNote: 'Only your text, version {0} and your browser are sent. ' +
       'All three appear publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
       'address. Do not enter names, session codes or contact details.',
+    reportedOpen: 'OPEN ({0})',
+    reportedClosed: 'DONE ({0})',
+    reportedNone: 'Nothing.',
+    reportedBug: 'BUG',
+    reportedIdea: 'IDEA',
+    reportedDeclined: 'declined',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
     packsNotes: [

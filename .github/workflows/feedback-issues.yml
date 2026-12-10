@@ -5,6 +5,8 @@ name: Feedback to GitHub issues
 # late) this workflow fetches the new ones over SSH,
 # opens one public issue each (label feedback) and notes the issue number on
 # the host, so no message is opened twice. No GitHub token lives on the server.
+# Last, it copies the list of feedback issues (titles and state only) to the
+# host as web/feedback-status.json, which the feedback page shows.
 on:
   schedule:
     - cron: '2-57/5 * * * *'
@@ -57,7 +59,7 @@ jobs:
       - name: Open one issue per message
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 bin/feedback-issues.py "$RUNNER_TEMP/feedback.jsonl" "$RUNNER_TEMP/opened.txt"
+        run: python3 bin/feedback-issues.py open "$RUNNER_TEMP/feedback.jsonl" "$RUNNER_TEMP/opened.txt"
       # Also after a failure halfway: every issue already opened is noted on the host.
       - name: Note the issue numbers on the host
         if: always()
@@ -73,3 +75,15 @@ jobs:
             -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$CAW_SSH_USER@$CAW_SSH_HOST" \
             "cd /opt/caw && COMPOSE_PROJECT_NAME=caw bin/feedback mark $pairs"
+      # web/ is served read-only by Caddy; the file is untracked (.gitignore), like operator.json.
+      - name: Publish the open and closed feedback list on the website
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 bin/feedback-issues.py status "$RUNNER_TEMP/feedback-status.json"
+          ssh -T -i "$HOME/.ssh/caw_deploy" \
+            -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$CAW_SSH_USER@$CAW_SSH_HOST" \
+            "cd /opt/caw/web && umask 022 && cat > .feedback-status.json.tmp && mv .feedback-status.json.tmp feedback-status.json" \
+            < "$RUNNER_TEMP/feedback-status.json"

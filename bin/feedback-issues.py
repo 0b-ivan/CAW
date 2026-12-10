@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Open one public GitHub issue per feedback message (see .github/workflows/feedback-issues.yml).
+"""Feedback messages and GitHub issues (see .github/workflows/feedback-issues.yml).
 
-Usage: feedback-issues.py EXPORT_FILE MAPPING_FILE
-EXPORT_FILE holds the lines of `bin/feedback export`. For every issue opened, the line
+Usage: feedback-issues.py open EXPORT_FILE MAPPING_FILE
+       feedback-issues.py status OUTPUT_FILE
+
+open: one public issue per message. EXPORT_FILE holds the lines of `bin/feedback export`. For every issue opened, the line
 "<message id> <issue number>" is appended to MAPPING_FILE at once, so a crash halfway
 through still lets the workflow mark the messages that already have an issue.
 
 The text comes from anonymous visitors. It never goes into the title, and the body puts
 it in code blocks, so mentions, links, images and HTML in it stay inert.
+
+status: the list the feedback page shows, open and closed issues with the label
+feedback. Only the issue title is shown, never the visitor's text: it stays
+"Feedback #n von der Website" until the operator renames the issue on GitHub.
 """
 import json
 import os
@@ -45,10 +51,10 @@ def issue_for(message):
     return {"title": title, "body": body, "labels": [label, LABEL]}
 
 
-def github(method, path, payload):
+def github(method, path, payload=None):
     request = urllib.request.Request(
         f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}{path}",
-        data=json.dumps(payload).encode(),
+        data=None if payload is None else json.dumps(payload).encode(),
         method=method,
         headers={
             "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
@@ -69,7 +75,43 @@ def ensure_label():
             raise
 
 
-def main(export_file, mapping_file):
+# "[Fehler] Kartenstapel flackert" shows as "Kartenstapel flackert"; the kind has its own column.
+TITLE_PREFIX = re.compile(r"^\[(Fehler|Idee)\]\s*")
+
+
+def status_entry(issue):
+    """One row of the public list; None for pull requests."""
+    if "pull_request" in issue:
+        return None
+    labels = {label["name"] for label in issue.get("labels", [])}
+    if issue["state"] == "open":
+        state = "open"
+    elif issue.get("state_reason") == "not_planned":
+        state = "declined"
+    else:
+        state = "done"
+    return {
+        "number": issue["number"],
+        "kind": "bug" if "bug" in labels else "idea",
+        "title": TITLE_PREFIX.sub("", issue["title"])[:200],
+        "state": state,
+        "url": issue["html_url"],
+    }
+
+
+def status_list(issues):
+    entries = [entry for entry in map(status_entry, issues) if entry]
+    return {"items": entries[:100]}
+
+
+def write_status(output_file):
+    issues = github("GET", f"/issues?labels={LABEL}&state=all&sort=created&direction=desc&per_page=100")
+    with open(output_file, "w", encoding="utf-8") as output:
+        json.dump(status_list(issues), output, ensure_ascii=False)
+    print(f"{len(issues)} feedback issue(s) listed")
+
+
+def open_issues(export_file, mapping_file):
     with open(export_file, encoding="utf-8") as lines:
         messages = [json.loads(line) for line in lines if line.strip()]
     if not messages:
@@ -88,4 +130,9 @@ def main(export_file, mapping_file):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if sys.argv[1:2] == ["open"] and len(sys.argv) == 4:
+        open_issues(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ["status"] and len(sys.argv) == 3:
+        write_status(sys.argv[2])
+    else:
+        sys.exit(__doc__)
