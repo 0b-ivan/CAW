@@ -101,7 +101,8 @@ void Session::assignIdentity(std::uint8_t seat, const std::string& requested) {
         inUse = true;
     if (inUse) word = static_cast<std::uint8_t>((word + 1) % kPlayerWords);
   }
-  identities_[seat] = {id, word};
+  // Without an id of its own the device did not choose the Wall of Fame.
+  identities_[seat] = {id, word, !requested.empty()};
 }
 
 void Session::resume(ConnectionId connection, const Command& command, std::uint32_t now) {
@@ -344,6 +345,17 @@ void Session::restoreExtras(const std::vector<Identity>& identities, std::vector
   matchLines_ = std::move(lines);
 }
 
+bool Session::forgetFame(const std::string& playerId) {
+  bool found = false;
+  for (Identity& identity : identities_) {
+    if (identity.playerId != playerId || !identity.fame) continue;
+    identity.fame = false;
+    found = true;
+  }
+  if (found) changed_ = true;
+  return found;
+}
+
 std::vector<HistoryEvent> Session::takeHistory() {
   std::vector<HistoryEvent> events;
   events.swap(history_);
@@ -381,7 +393,8 @@ void Session::roundWon(const PublicView& view) {
       std::any_of(packIds_.begin(), packIds_.end(),
                   [this](const std::string& id) { return id.starts_with(customPrefix_); }))
     return;
-  if (!seated || identities_[view.winner].playerId.empty()) return;
+  if (!seated || identities_[view.winner].playerId.empty() || !identities_[view.winner].fame)
+    return;
   const Identity& winner = identities_[view.winner];
   history_.push_back({HistoryEvent::Kind::RoundWon, winner.playerId, playerName(view.winner),
                       winner.word, false, sentence});
@@ -393,7 +406,7 @@ void Session::matchEnded(const PublicView& view) {
     if (player.seated && player.points > best) best = player.points;
   for (std::uint8_t seat = 0; seat < kPlayers; ++seat) {
     const Identity& identity = identities_[seat];
-    if (!view.players[seat].seated || identity.playerId.empty()) continue;
+    if (!view.players[seat].seated || identity.playerId.empty() || !identity.fame) continue;
     const bool won = best > 0 && view.players[seat].points == best;
     history_.push_back({HistoryEvent::Kind::MatchPlayed, identity.playerId, playerName(seat),
                         identity.word, won, ""});

@@ -2,10 +2,15 @@
 # Reads the messages from the feedback page (web/feedback.html) on the server.
 #   bin/feedback                 the 50 newest messages
 #   bin/feedback 200             the 200 newest
+#   bin/feedback pending         messages waiting for release, with everything that would go public
+#   bin/feedback approve 17 18   release messages 17 and 18: the next workflow run makes them issues
+#   bin/feedback reject 17 18    delete messages 17 and 18 without publishing them
 #   bin/feedback delete 17       delete message 17
-#   bin/feedback export          up to 20 messages without an issue yet, one JSON object per line
+#   bin/feedback export          up to 20 released messages without an issue yet, one JSON object per line
 #   bin/feedback mark 17 123 ... note that message 17 became issue 123 (pairs of numbers)
-#   bin/feedback published       one JSON object: ticket -> issue, and messages (+1 included) per issue
+#   bin/feedback published       one JSON object: ticket -> issue, messages (+1 included) per issue,
+#                                and how many wait for release
+# Nothing goes public unread: whatever a visitor writes stays here until it is approved.
 # export, mark and published are for .github/workflows/feedback-issues.yml.
 # On Hetzner, in /opt/caw: COMPOSE_PROJECT_NAME=caw bin/feedback
 set -eu
@@ -19,11 +24,28 @@ case "${1:-50}" in
     number "${2:-}"
     psql -c "DELETE FROM feedback WHERE id = $2"
     ;;
+  pending)
+    psql -x -c "SELECT id, created_at, kind, reason, card, version, browser, message, context
+                FROM feedback WHERE issue IS NULL AND NOT approved ORDER BY id"
+    ;;
+  approve | reject)
+    command="$1"
+    shift
+    [ $# -ge 1 ] || { echo "usage: bin/feedback $command <id> ..." >&2; exit 2; }
+    for id in "$@"; do
+      number "$id"
+      if [ "$command" = approve ]; then
+        psql -q -c "UPDATE feedback SET approved = true WHERE id = $id AND issue IS NULL"
+      else
+        psql -q -c "DELETE FROM feedback WHERE id = $id AND issue IS NULL"
+      fi
+    done
+    ;;
   export)
     psql -tA -c "SELECT json_build_object('id', id, 'kind', kind, 'message', message,
                    'version', version, 'browser', browser, 'context', context,
                    'card', card, 'reason', reason, 'ticket', ticket)
-                 FROM feedback WHERE issue IS NULL ORDER BY id LIMIT 20"
+                 FROM feedback WHERE issue IS NULL AND approved ORDER BY id LIMIT 20"
     ;;
   published)
     psql -tA -c "SELECT json_build_object(
@@ -31,7 +53,8 @@ case "${1:-50}" in
                                FROM feedback WHERE issue IS NOT NULL AND ticket <> ''),
                    'reports', (SELECT coalesce(json_object_agg(issue, n), '{}')
                                FROM (SELECT issue, count(*) AS n FROM feedback
-                                     WHERE issue IS NOT NULL GROUP BY issue) counted))"
+                                     WHERE issue IS NOT NULL GROUP BY issue) counted),
+                   'pending', (SELECT count(*) FROM feedback WHERE issue IS NULL))"
     ;;
   mark)
     shift
@@ -42,11 +65,12 @@ case "${1:-50}" in
     done
     ;;
   *[!0-9]*)
-    echo "usage: bin/feedback [count] | delete <id> | export | mark <id> <issue> ... | published" >&2
+    echo "usage: bin/feedback [count] | pending | approve <id> ... | reject <id> ... | delete <id>" \
+      "| export | mark <id> <issue> ... | published" >&2
     exit 2
     ;;
   *)
-    psql -x -c "SELECT id, created_at, kind, reason, card, issue, version, browser, message, context
+    psql -x -c "SELECT id, created_at, kind, reason, card, approved, issue, version, browser, message, context
                 FROM feedback ORDER BY id DESC LIMIT $1"
     ;;
 esac
