@@ -34,12 +34,13 @@ export function sentenceText(prompt, answers) {
 }
 
 // Keep the original inputs so labels can be reflowed after screen resizing.
-export function fillSentence(element, prompt, answers) {
-  rendered.set(element, { prompt, answers: [...answers] });
-  drawSentence(element, prompt, answers);
+// `jokers` holds one flag per answer; a joker answer gets the gold frame.
+export function fillSentence(element, prompt, answers, jokers = []) {
+  rendered.set(element, { prompt, answers: [...answers], jokers: [...jokers] });
+  drawSentence(element, prompt, answers, jokers);
 }
 
-function drawSentence(element, prompt, answers) {
+function drawSentence(element, prompt, answers, jokers) {
   element.replaceChildren();
   let answerIndex = 0;
   for (const part of sentenceParts(prompt, answers)) {
@@ -47,7 +48,9 @@ function drawSentence(element, prompt, answers) {
       element.append(document.createTextNode(part.text));
       continue;
     }
+    const joker = jokers[answerIndex] === true;
     const tape = createTape(part.text, answerIndex++);
+    tape.classList.toggle('answer-tape--joker', joker);
     tape.classList.add('answer-tape--measuring');
     element.append(tape);
     splitTape(tape);
@@ -119,6 +122,7 @@ function splitTape(tape) {
     }
     const strip = createTape(line, variant + i);
     strip.classList.add('answer-tape--strip');
+    strip.classList.toggle('answer-tape--joker', tape.classList.contains('answer-tape--joker'));
     pieces.append(strip);
   });
   tape.replaceWith(pieces);
@@ -131,7 +135,7 @@ export function layoutTapeLines() {
       rendered.delete(element);
       continue;
     }
-    if (element.getClientRects().length) drawSentence(element, state.prompt, state.answers);
+    if (element.getClientRects().length) drawSentence(element, state.prompt, state.answers, state.jokers);
   }
 }
 

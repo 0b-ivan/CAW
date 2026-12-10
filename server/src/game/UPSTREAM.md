@@ -36,3 +36,7 @@ die tatsächlichen Ausgaben liegen unter `docs/validation/`.
   als getrennt. Die alten Verbindungs-IDs im Redis-Snapshot gehören zu
   Sockets, die es nicht mehr gibt; die Handys holen ihren Sitz per Ticket
   zurück (`resume`). Getestet in `tests/session/test_session.cpp`.
+- `Answer::joker` und `kJokerBonus` (10.12.2026): CAW-eigene Regel, nicht aus
+  der Firmware. `Game::judge()` gibt für eine Gewinnerantwort mit mindestens
+  einem Joker `1 + kJokerBonus` Punkte statt 1. Ohne Joker im Deck verhält
+  sich der Kern wie die Firmware. Getestet in `tests/game/test_joker.cpp`.

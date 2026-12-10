@@ -86,6 +86,13 @@ statt es neu zu erfinden.
 - Fehlt ein benötigter Spieler 15 s: Tisch wartet, Host entscheidet
   „ohne ihn weiter“.
 - Kick (darf in der nächsten Lobby zurück), Ende für alle, „nochmal“-Stimmen.
+- **Joker (CAW-Erweiterung, nicht aus der Firmware, 10.12.2026):** Besonders
+  gute weiße Karten sind Joker. Gewinnt eine Antwort mit mindestens einem
+  Joker, bekommt der Gewinner `kJokerBonus` = 1 Punkt zusätzlich, also 2 statt
+  1, auch bei Pick 2/3 höchstens ein Bonus. Ein Joker, der nicht gewinnt,
+  zählt nichts: Der Juror entscheidet weiter über den Witz, nicht das
+  Kartenglück. Darum sieht der Juror beim Bewerten keine Joker-Markierung;
+  sichtbar ist sie nur auf der eigenen Hand und bei der Auflösung.
 - Kategorien (Erwachsene standardmäßig aus), bis zu 8 Packs gemischt,
   höchstens 16 Kategorien und 4096 Karten je Art.
 - Wall of Fame: Spiele, Siege, Runden, letzte Siegersätze pro Spieler-ID.
@@ -270,7 +277,14 @@ Eine Tabelle für Packs folgt erst mit hochgeladenen Packs (Abschnitt 8).
   Server lädt beim Start alle Packs aus `PACKS_DIR` (im Image
   `assets/cardpacks`), prüft Format, Platzhalter, Längen und Lizenzfelder und
   überspringt kaputte Packs mit Log. Die UI zeigt Rechteinhaber und Lizenz der
-  aktiven Packs. Begründung, warum nicht gleich PostgreSQL: Solange alle Packs
+  aktiven Packs. Optional nennt ein Eintrag mit `"jokers": "jokers.txt"` eine
+  Joker-Liste neben der CSV: eine weiße Karte pro Zeile, Wort für Wort wie in
+  der CSV, Leerzeilen und `#`-Kommentare erlaubt. Die CSV selbst bleibt bei
+  `typ,text`, alte Packs und vendorte Dateien mit Prüfsummen bleiben unberührt.
+  Steht in der Liste eine Zeile, die keine weiße Karte des Packs ist, wird das
+  ganze Pack übersprungen, damit ein umformulierter Joker nicht still
+  verschwindet. Ist eine Karte in einem von mehreren gemischten Packs Joker,
+  ist sie es im ganzen Deck. Begründung, warum nicht gleich PostgreSQL: Solange alle Packs
   als geprüfte Dateien im Image liegen, wäre die Datenbank nur eine Kopie; sie
   kommt mit eigenen, hochgeladenen Packs (frühestens M6).
 - Packs kommen per Import ins System: vorhandenes `XCAWPK2`-Format von der

@@ -42,6 +42,7 @@ const texts = {
     playsLabel: 'Anonyme Antworten',
 
     revealTitle: 'AUFLÖSUNG · RUNDE {0}/{1}', winner: 'GEWINNER: {0}',
+    joker: 'JOKER', jokerBonus: 'JOKER +{0}',
     youWon: 'DU HAST DIE RUNDE GEWONNEN', roundAborted: 'RUNDE ABGEBROCHEN',
     nextRound: '[ NÄCHSTE RUNDE ]', toResult: '[ ZUM ENDSTAND ]',
     nextIn: 'NÄCHSTE RUNDE IN {0}', hostContinues: 'DER HOST MACHT WEITER',
@@ -168,6 +169,7 @@ const texts = {
     playsLabel: 'Anonymous answers',
 
     revealTitle: 'REVEAL · ROUND {0}/{1}', winner: 'WINNER: {0}',
+    joker: 'JOKER', jokerBonus: 'JOKER +{0}',
     youWon: 'YOU WON THE ROUND', roundAborted: 'ROUND ABORTED',
     nextRound: '[ NEXT ROUND ]', toResult: '[ FINAL SCORES ]',
     nextIn: 'NEXT ROUND IN {0}', hostContinues: 'THE HOST CONTINUES',

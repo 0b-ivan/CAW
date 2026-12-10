@@ -1,5 +1,5 @@
 # Keep firmware suites separate because their fixture names overlap.
-foreach(suite cardparty shuffle deck_set sessions full_match disconnect_progress sd_pack catalog table history sentence host_role)
+foreach(suite cardparty shuffle deck_set sessions full_match disconnect_progress sd_pack catalog table history sentence host_role joker)
   add_executable(test_${suite} game/test_${suite}.cpp)
   target_include_directories(test_${suite} PRIVATE fixtures)
   target_compile_definitions(test_${suite} PRIVATE DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN)

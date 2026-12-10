@@ -12,6 +12,8 @@ namespace cardparty {
 constexpr uint8_t kPlayers = 8, kHandMax = 12, kPickMax = 3, kPileMax = 8;
 constexpr uint8_t kNone = 255, kRando = 254;
 constexpr uint16_t kNoCard = 65535;
+// Extra points when the winning play holds at least one joker card.
+constexpr uint16_t kJokerBonus = 1;
 enum class Phase : uint8_t { Lobby, Playing, Judging, Reveal, Finished };
 struct Prompt {
   const char* text;
@@ -19,6 +21,7 @@ struct Prompt {
 };
 struct Answer {
   const char* text;
+  bool joker = false;  // an especially good card: winning with it scores kJokerBonus more
 };
 struct Deck {
   const Prompt* prompts = nullptr;
@@ -216,7 +219,7 @@ class Game {
       return false;
     selected_ = selected;
     winner_ = pile_[selected].author;
-    if (winner_ < kPlayers) ++players_[winner_].points;
+    if (winner_ < kPlayers) players_[winner_].points += 1 + bonus(pile_[selected]);
     phase_ = Phase::Reveal;
     return true;
   }
@@ -489,6 +492,12 @@ class Game {
     uint16_t cards[kPickMax] = {kNoCard, kNoCard, kNoCard};
   };
   bool valid(uint8_t seat) const { return seat < kPlayers && players_[seat].seated; }
+  // One bonus per winning play, however many of its cards are jokers.
+  uint16_t bonus(const Play& play) const {
+    for (uint16_t card : play.cards)
+      if (card < deck_->answersCount && deck_->answers[card].joker) return kJokerBonus;
+    return 0;
+  }
   uint8_t active() const {
     uint8_t n = 0;
     for (const auto& p : players_)
