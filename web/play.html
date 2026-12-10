@@ -10,9 +10,7 @@
 <body>
   <div class="shell" id="shell">
     <header class="mast">
-      <a class="mast-brand" href="/">C/A/W<span id="aws-brand" class="aws-brand" hidden>S<svg class="aws-smile" viewBox="0 0 100 20"
-          preserveAspectRatio="none" aria-hidden="true"><path d="M1 2C26 17 64 19 87 7l2 4.5C63 25 23 22 1 2Z"/><path
-          d="M78 4.5 99 1l-2.5 17-3-9.5Z"/></svg></span></a>
+      <a class="mast-brand" href="/">C/A/W<span id="aws-brand" class="aws-brand" hidden>S<span class="aws-smile" aria-hidden="true"></span></span></a>
       <span id="connection" class="mast-status" role="status" data-text="connecting"></span>
       <span id="host-badge" class="host-badge" hidden></span>
       <span class="mast-tools">
@@ -30,6 +28,7 @@
     <main class="views">
       <section id="view-connecting" class="view">
         <h1 data-text="connectingTitle"></h1>
+        <span class="aws-spinner" aria-hidden="true"></span>
       </section>
 
       <section id="view-missing" class="view" hidden>

@@ -572,14 +572,27 @@ Spielregel und kein Client-/Server-Protokoll.
   prüfen bei einer vollen Hand auch scrollbaren Zugriff auf die letzte Karte,
   Auswahl aus dem unteren Teil der Hand und feste Hauptaktion.
 
-## 12. AWS-Modus-Marke (2026-12-10)
+## 12. AWS-Modus (2026-12-10)
 
-Ausnahme zu Abschnitt 1: Ist der AWS-Modus aktiv, heißt die Marke im
-Handy-Kopf und auf dem Big Screen `C/A/WS`, mit einem orangefarbenen Pfeil-Smile
-unter dem ganzen Schriftzug. Smile als Inline-SVG (`.aws-smile`), skaliert mit
-der Schriftgröße, Farbe `#F90`. Kein weiteres Orange im Seitenrahmen. Kein Bild, kein
-Holzschild. Im Pack-Menü gibt es dazu einen Schalter AWS-MODUS und eine Liste
-„Schwarze Karten untermischen“ (siehe [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md)).
+Ausnahme zu Abschnitt 1: Im AWS-Modus trägt `body` die Klasse `aws-mode`, und
+ein orangefarbener Pfeil-Smile (`#F90`, `web/assets/aws/smile.svg`) ist der
+einzige Farbakzent. Er erscheint an genau diesen Stellen, Handy und Big Screen:
+
+- **Marke:** `C/A/WS`, Smile unter dem ganzen Schriftzug.
+- **Fragekarte:** kleiner Smile unten rechts auf der schwarzen Karte und den
+  Kartenrücken dahinter.
+- **Juror:** Krone mit Smile (`juror-crown.svg`) vor „DU BIST JUROR“,
+  „JUROR … ENTSCHEIDET“ und der Rundenzeile des Big Screens.
+- **Laden:** Beim Verbinden dreht sich ein einzelner Smile; bei reduzierter
+  Bewegung steht er still.
+- **Rundensieg:** Banner `won-de.webp` statt der Textzeile „DU HAST DIE RUNDE
+  GEWONNEN“ und auf dem Big Screen über dem Gewinner. Das Wort ist Teil des
+  Bildes, deshalb nur auf Deutsch; Englisch behält den Text. Screenreader lesen
+  weiter den Text.
+
+Der Goldrahmen der Joker (Abschnitt 13) bleibt unverändert. Im Pack-Menü gibt
+es einen Schalter AWS-MODUS und eine Liste „Schwarze Karten untermischen“
+(siehe [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md)).
 
 ## 13. Joker-Karten (Entscheidung Ivan, 10.12.2026)
 

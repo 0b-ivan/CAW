@@ -43,7 +43,7 @@ const texts = {
 
     revealTitle: 'AUFLÖSUNG · RUNDE {0}/{1}', winner: 'GEWINNER: {0}',
     joker: 'JOKER', jokerBonus: 'JOKER +{0}',
-    youWon: 'DU HAST DIE RUNDE GEWONNEN', roundAborted: 'RUNDE ABGEBROCHEN',
+    youWon: 'DU HAST DIE RUNDE GEWONNEN', wonBanner: 'GEWONNEN', roundAborted: 'RUNDE ABGEBROCHEN',
     nextRound: '[ NÄCHSTE RUNDE ]', toResult: '[ ZUM ENDSTAND ]',
     nextIn: 'NÄCHSTE RUNDE IN {0}', hostContinues: 'DER HOST MACHT WEITER',
     scoresLabel: 'Punktestand', points: '{0}',
@@ -170,7 +170,7 @@ const texts = {
 
     revealTitle: 'REVEAL · ROUND {0}/{1}', winner: 'WINNER: {0}',
     joker: 'JOKER', jokerBonus: 'JOKER +{0}',
-    youWon: 'YOU WON THE ROUND', roundAborted: 'ROUND ABORTED',
+    youWon: 'YOU WON THE ROUND', wonBanner: 'WON', roundAborted: 'ROUND ABORTED',
     nextRound: '[ NEXT ROUND ]', toResult: '[ FINAL SCORES ]',
     nextIn: 'NEXT ROUND IN {0}', hostContinues: 'THE HOST CONTINUES',
     scoresLabel: 'Scores', points: '{0}',

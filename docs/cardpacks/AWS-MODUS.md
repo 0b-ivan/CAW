@@ -36,9 +36,11 @@ nach Präposition („über Ein Code Review“), Popkultur-Setups ohne Anschluss
 Kaputt sind vor allem Karten mit einem einzelnen `_` statt `___` in `fan-2.csv`;
 der Filter schließt sie aus.
 
-## Marke
+## Aussehen
 
-Im Modus wird aus `C/A/W` `C/A/WS`, darunter ein orangefarbener Pfeil-Smile als
-SVG (`.aws-smile` in `web/style.css`, Pfad in `play.html` und `screen.html`).
-Er spielt auf das AWS-Logo an; Amazons Markenrichtlinien sehen solche
+Im Modus wird aus `C/A/W` `C/A/WS` mit Pfeil-Smile darunter. Derselbe Smile
+sitzt auf der Fragekarte, in der Juror-Krone, dreht sich beim Verbinden und
+steckt im GEWONNEN-Banner. Dateien in `web/assets/aws/`, Regeln in
+UI-KONZEPT Abschnitt 12. Der Smile ist nach Ivans Vorlage nachgezeichnet und
+spielt bewusst auf das Amazon-Logo an; Amazons Markenrichtlinien sehen solche
 Anspielungen nicht gern. Auf Ivans Wunsch so umgesetzt (10.12.2026).
