@@ -22,6 +22,7 @@ SOFTWARE.
 
 This license covers the CAW application code. It does not cover the card texts
 in assets/cardpacks/: they keep their own license (CC BY-NC-SA 2.0, see
-assets/cardpacks/cards-vs-humanity/ATTRIBUTION.md). The game rules in
+assets/cardpacks/cards-vs-humanity/ATTRIBUTION.md and
+assets/cardpacks/prior99-fullformat-german/ATTRIBUTION.md). The game rules in
 server/src/game/ come from the CrossPlay X4 firmware under the MIT license in
 server/src/game/LICENSE.upstream.
