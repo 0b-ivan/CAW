@@ -76,11 +76,33 @@ class FeedbackIssueTests(unittest.TestCase):
         self.assertEqual(listed[3]["kind"], "card")
         self.assertEqual(listed[3]["title"], "Zu krass: Feedback #3 aus dem Spiel")
         self.assertEqual(listed[0], {"number": 58, "kind": "idea", "title": "QR-Code in laufender Session",
-                                     "state": "open", "url": "https://github.com/0b-ivan/CAW/issues/58"})
+                                     "state": "open", "url": "https://github.com/0b-ivan/CAW/issues/58",
+                                     "reports": 1})
         self.assertEqual(listed[1]["title"], "Feedback #2 von der Website")
         self.assertEqual(listed[1]["state"], "done")
         self.assertEqual(listed[2]["state"], "declined")
         self.assertNotIn("secret visitor text", str(listed))
+
+    def test_status_list_counts_reports_and_keeps_only_listed_tickets(self):
+        issues = [{"number": 56, "title": "QR-Code", "state": "open", "labels": [{"name": "feedback"}],
+                   "html_url": "https://github.com/0b-ivan/CAW/issues/56"}]
+        published = {"reports": {"56": 4, "12": 9},
+                     "tickets": {"0123456789abcdef": 56, "fedcba9876543210": 12, "not-a-ticket": 56}}
+        status = feedback_issues.status_list(issues, published)
+        self.assertEqual(status["items"][0]["reports"], 4)
+        self.assertEqual(status["tickets"], {"0123456789abcdef": 56})
+        self.assertEqual(feedback_issues.status_list(issues)["tickets"], {})
+
+    def test_a_card_with_an_open_issue_becomes_a_comment(self):
+        reported = message(kind="card", reason="typo", card="Mein Katze", message="")
+        existing = {"number": 61, "body": feedback_issues.issue_for(reported)["body"]}
+        other = {"number": 62, "body": "```text\nAndere Karte\n```"}
+        again = message(id=9, kind="card", reason="grammar", card="Mein Katze", message="ich auch")
+        self.assertEqual(feedback_issues.card_duplicate(again, [other, existing]), 61)
+        self.assertIsNone(feedback_issues.card_duplicate(message(kind="card", card="Neu"), [existing]))
+        comment = feedback_issues.duplicate_comment(again)
+        self.assertTrue(comment.startswith("+1 aus dem Spiel (Feedback #9), Grund: Grammatik"))
+        self.assertIn("```text\nich auch\n```", comment)
 
     def test_workflow_is_scheduled_narrow_and_marks_after_creating(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -94,6 +116,7 @@ class FeedbackIssueTests(unittest.TestCase):
         self.assertIn("cancel-in-progress: false", workflow)
         self.assertIn("feedback-issues.py open", workflow)
         self.assertIn("feedback-issues.py status", workflow)
+        self.assertIn("bin/feedback published", workflow)
         self.assertIn("web/feedback-status.json", (ROOT / ".gitignore").read_text(encoding="utf-8"))
 
 

@@ -446,7 +446,16 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] ≡ → FEEDBACK und ≡ → KARTE MELDEN (Tippfehler, Grammatik, zu krass, anderes) im Spiel
 - [x] Issues: `[Karte] Grund: Feedback #n aus dem Spiel`, Label `card`; Kontext im Codeblock
 - [x] Playwright: Meldungen aus dem Spiel ohne Session-Code und Namen
-- [ ] Duplikat-Vorschläge mit +1 und anonymer Status-Link (eigener PR)
+- [x] Duplikat-Vorschläge mit +1 und anonymer Status-Link (eigener PR)
+
+## Feedback: +1 und Status-Link (10.12.2026)
+
+- [x] `kind: vote` mit `issue`; Antwort mit zufälligem Ticket, Spalte `ticket`
+- [x] `bin/feedback published`; Statusliste mit `reports` und `tickets`
+- [x] Feedback-Seite: ähnliche offene Einträge beim Tippen mit `[ +1 ]`, Status-Link, DEINE MELDUNGEN, `?t=`
+- [x] Im Spiel: `[ STATUS ANSEHEN ]` nach dem Senden
+- [x] Doppelte Kartenmeldung: Kommentar am offenen Issue statt neuem Issue
+- [x] Bewusst nicht: im Spiel keine +1-Vorschläge für Fehler/Ideen (bewusst: zu wenig Platz im Menü); nur auf der Website
 
 ## CI/CD: schnellere Pipeline (10.12.2026)
 

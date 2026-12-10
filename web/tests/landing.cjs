@@ -229,6 +229,13 @@ async function checkInfoPages(browser) {
     assert.equal(body.website, '');
     await status.filter({ hasText: /^Danke, ist angekommen\./ }).waitFor();
     assert.equal(await text.inputValue(), '');
+    // Each report gets a status link, remembered on this device only.
+    const ticketHref = await status.locator('a').getAttribute('href');
+    assert.match(ticketHref, /\/feedback\.html\?t=[0-9a-f]{16}$/);
+    const ticket = ticketHref.slice(-16);
+    await page.goto(`${target}/feedback.html`);
+    await page.getByText('DEINE MELDUNGEN', { exact: true }).waitFor();
+    assert.match(await page.locator('#content').textContent(), /eingegangen, Issue folgt/);
 
     // Without a list from the issue workflow, both sections are empty.
     await page.route('**/feedback-status.json', (route) => route.fulfill({ status: 404, body: '' }));
@@ -250,6 +257,33 @@ async function checkInfoPages(browser) {
     assert.equal(await page.getByRole('link', { name: 'Testidee' }).getAttribute('href'),
       'https://github.com/0b-ivan/CAW/issues/58');
     assert.match(await page.locator('#content').textContent(), /FEHLER · <b>Spam<\/b> · abgelehnt/);
+
+    // Once the workflow published it, the ticket resolves to its issue, here and via the link.
+    // Typing something already open suggests a +1 instead of a new issue.
+    await page.route('**/feedback-status.json', (route) => route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [{ number: 58, kind: 'idea', title: 'Testidee Kartenstapel', state: 'open', reports: 3,
+                  url: 'https://github.com/0b-ivan/CAW/issues/58' }],
+        tickets: { [ticket]: 58 },
+      }),
+    }));
+    await page.goto(`${target}/feedback.html?t=${ticket}`);
+    await page.getByText('DEINE MELDUNGEN', { exact: true }).waitFor();
+    assert.match(await page.locator('#content').textContent(), /IDEE · Testidee Kartenstapel · \+3 · offen/);
+    await page.getByLabel('Was ist passiert, oder was wünschst du dir?').fill('Der Kartenstapel ist leer');
+    const vote = page.getByRole('button', { name: '[ +1 ]' });
+    await vote.waitFor();
+    assert.ok((await vote.boundingBox()).height >= 48);
+    await page.route('**/api/feedback', (route) => route.fulfill({
+      status: 201, contentType: 'application/json', body: '{"ok":true,"ticket":"0123456789abcdef"}',
+    }));
+    const voted = page.waitForRequest((request) => request.url().endsWith('/api/feedback'));
+    await vote.click();
+    const voteBody = JSON.parse((await voted).postData());
+    assert.deepEqual([voteBody.kind, voteBody.issue, voteBody.text], ['vote', '58', '']);
+    await page.getByRole('button', { name: '+1 gezählt' }).waitFor();
+    await page.unroute('**/api/feedback');
     await page.unroute('**/feedback-status.json');
 
     // A stalled version lookup must not keep the form from appearing.

@@ -2,6 +2,7 @@
 #include "Messages.h"
 
 #include <algorithm>
+#include <charconv>
 #include <iterator>
 #include <nlohmann/json.hpp>
 #include <set>
@@ -300,8 +301,8 @@ std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
     const json request = json::parse(body);
     if (!request.is_object()) return std::nullopt;
     for (const auto& [field, value] : request.items()) {
-      static const std::set<std::string> known = {"kind",    "text",    "version", "browser",
-                                                  "website", "context", "card",    "reason"};
+      static const std::set<std::string> known = {
+          "kind", "text", "version", "browser", "website", "context", "card", "reason", "issue"};
       if (!known.contains(field) || !value.is_string()) return std::nullopt;
     }
     for (const char* field : {"kind", "text", "version", "browser", "website"})
@@ -321,10 +322,22 @@ std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
     result.honeypotFilled = !field("website").empty();
 
     const bool card = message.kind == "card";
-    if (!card && message.kind != "bug" && message.kind != "idea") return std::nullopt;
+    const bool vote = message.kind == "vote";
+    if (!card && !vote && message.kind != "bug" && message.kind != "idea") return std::nullopt;
+    // A +1 names an issue and nothing else.
+    if (vote) {
+      const std::string issue = field("issue");
+      const auto [end, error] =
+          std::from_chars(issue.data(), issue.data() + issue.size(), message.vote);
+      if (error != std::errc{} || end != issue.data() + issue.size() || message.vote == 0 ||
+          !message.text.empty() || request.contains("card") || request.contains("reason"))
+        return std::nullopt;
+    } else if (request.contains("issue")) {
+      return std::nullopt;
+    }
     // A card report says enough with card and reason; a note is optional.
     const std::size_t length = characters(message.text);
-    if ((!card && length < kFeedbackMinCharacters) || length > kFeedbackMaxCharacters ||
+    if ((!card && !vote && length < kFeedbackMinCharacters) || length > kFeedbackMaxCharacters ||
         !plainText(message.text, true))
       return std::nullopt;
     if (characters(message.context) > kFeedbackMaxContext || !plainText(message.context, true))
@@ -334,7 +347,7 @@ std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
       if (message.card.empty() || characters(message.card) > kFeedbackMaxCard ||
           !plainText(message.card, false) || !reasons.contains(message.reason))
         return std::nullopt;
-    } else if (request.contains("card") || request.contains("reason")) {
+    } else if (!vote && (request.contains("card") || request.contains("reason"))) {
       return std::nullopt;
     }
     if (message.version.size() > 64 || !plainText(message.version, false)) return std::nullopt;
@@ -343,6 +356,10 @@ std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
   } catch (const json::exception&) {
     return std::nullopt;
   }
+}
+
+std::string Messages::feedbackAccepted(std::string_view ticket) {
+  return json{{"ok", true}, {"ticket", std::string(ticket)}}.dump();
 }
 
 std::string Messages::proposalQueue(const std::vector<CardProposal>& proposals) {

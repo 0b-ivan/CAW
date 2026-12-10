@@ -2,7 +2,10 @@
 // changelog and feedback. Which one is shown comes from <body data-page>.
 import { texts } from './text.js';
 import { changelog, currentVersion, fetchBuild } from '../changelog.js';
-import { characters, feedbackMax, feedbackMin, honeypotField, pageContext, postFeedback } from '../feedback.js';
+import {
+  characters, feedbackMax, feedbackMin, honeypotField, isTicket, loadReported, ownTickets, pageContext,
+  postFeedbackForTicket, rememberTicket, rememberVote, similarOpen, statusUrl, votedIssues,
+} from '../feedback.js';
 
 const page = document.body.dataset.page;
 const content = document.getElementById('content');
@@ -130,6 +133,73 @@ function kindButton(kind, text, form) {
   return button;
 }
 
+function kindName(kind) {
+  return { bug: copy.reportedBug, idea: copy.reportedIdea, card: copy.reportedCard }[kind] ?? copy.reportedIdea;
+}
+
+function stateName(item) {
+  return { open: copy.stateOpen, done: copy.stateDone, declined: copy.reportedDeclined }[item.state] ?? '';
+}
+
+// "FEHLER · title · +2": the title the operator chose, and how many reported it too.
+function itemRow(item, ...extra) {
+  const row = document.createElement('li');
+  row.append(`${kindName(item.kind)} · `, link(item.title, item.url));
+  if ((item.reports ?? 1) > 1) row.append(` · ${fill(copy.reportedCount, item.reports)}`);
+  row.append(...extra);
+  return row;
+}
+
+function list(rows) {
+  const node = document.createElement('ul');
+  node.className = 'info-list';
+  node.append(...rows);
+  return node;
+}
+
+// A +1 is counted on the existing issue instead of opening a new one.
+function voteButton(item, version, website) {
+  const voted = votedIssues().includes(item.number);
+  const button = element('button', voted ? copy.voteCounted : copy.voteSend);
+  button.type = 'button';
+  button.disabled = voted;
+  button.className = 'feedback-vote';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const answer = await postFeedbackForTicket({
+      kind: 'vote', issue: String(item.number), text: '', version, website: website.value,
+    });
+    if (answer.status === 201) rememberVote(item.number);
+    const labels = { 201: copy.voteCounted, 429: copy.voteTooMany };
+    button.textContent = labels[answer.status] ?? copy.voteFailed;
+    button.disabled = answer.status === 201;
+  });
+  return button;
+}
+
+function similarBox(items, version, form) {
+  const box = document.createElement('div');
+  box.className = 'feedback-similar';
+  box.setAttribute('aria-live', 'polite');
+  const update = () => {
+    const similar = similarOpen(form.elements.text.value, items);
+    if (!similar.length) return box.replaceChildren();
+    box.replaceChildren(element('p', copy.similarHeading, 'eyebrow'),
+      list(similar.map((item) => itemRow(item, ' ', voteButton(item, version, form.elements.website)))));
+  };
+  let timer = 0;
+  form.elements.text.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(update, 300);
+  });
+  return box;
+}
+
+function ticketLink(ticket) {
+  const url = statusUrl(ticket);
+  return link(url, url);
+}
+
 async function sendFeedback(form, version, status, submit) {
   const text = form.elements.text.value;
   if (characters(text) < feedbackMin || characters(text) > feedbackMax) {
@@ -138,7 +208,7 @@ async function sendFeedback(form, version, status, submit) {
   }
   submit.disabled = true;
   status.textContent = copy.feedbackSending;
-  const answer = await postFeedback({
+  const answer = await postFeedbackForTicket({
     kind: form.querySelector('[aria-pressed="true"]').dataset.kind,
     text,
     version,
@@ -146,45 +216,49 @@ async function sendFeedback(form, version, status, submit) {
     website: form.elements.website.value,
   });
   submit.disabled = false;
-  if (answer === 201) {
+  if (answer.status === 201) {
     form.elements.text.value = '';
     form.elements.text.dispatchEvent(new Event('input'));
   }
   const messages = { 201: copy.feedbackThanks, 400: fill(copy.feedbackLength, feedbackMin, feedbackMax),
                      429: copy.feedbackTooMany };
-  status.textContent = messages[answer] ?? copy.feedbackFailed;
+  status.replaceChildren(messages[answer.status] ?? copy.feedbackFailed);
+  if (answer.ticket) {
+    rememberTicket(answer.ticket);
+    status.append(' ', copy.ticketSaved, ' ', ticketLink(answer.ticket));
+  }
+}
+
+// The reports this browser sent, and the one in ?t= when someone opens a status link.
+function ownReports(reported) {
+  const asked = new URLSearchParams(location.search).get('t');
+  const tickets = [...new Set([...(isTicket(asked) ? [asked] : []), ...ownTickets().reverse()])];
+  if (!tickets.length) return [];
+  const byNumber = new Map(reported.items.map((item) => [item.number, item]));
+  const rows = tickets.map((ticket) => {
+    const item = byNumber.get(reported.tickets[ticket]);
+    if (item) return itemRow(item, ` · ${stateName(item)}`);
+    const row = document.createElement('li');
+    row.append(`${copy.ticketPending} · `, ticketLink(ticket));
+    return row;
+  });
+  return [element('p', copy.ownHeading, 'eyebrow'), list(rows)];
 }
 
 // Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
-async function reportedList() {
-  let items = [];
-  try {
-    const response = await fetch('/feedback-status.json', { cache: 'no-store' });
-    if (response.ok) items = (await response.json()).items ?? [];
-  } catch {
-    // No list yet: show it as empty.
-  }
+function reportedList(items) {
   const section = (heading, entries) => {
     const parts = [element('p', fill(heading, entries.length), 'eyebrow')];
     if (!entries.length) return [...parts, element('p', copy.reportedNone)];
-    const list = document.createElement('ul');
-    list.className = 'info-list';
-    for (const item of entries) {
-      const row = document.createElement('li');
-      const state = item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '';
-      const kind = { bug: copy.reportedBug, idea: copy.reportedIdea, card: copy.reportedCard }[item.kind];
-      row.append(`${kind ?? copy.reportedIdea} · `,
-                 link(item.title, item.url), state);
-      list.append(row);
-    }
-    return [...parts, list];
+    return [...parts, list(entries.map((item) =>
+      itemRow(item, item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '')))];
   };
   return [...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
           ...section(copy.reportedClosed, items.filter((item) => item.state !== 'open'))];
 }
 
 async function feedback() {
-  const build = await fetchBuild();
+  const [build, reported] = await Promise.all([fetchBuild(), loadReported()]);
   const version = build ? `${currentVersion} (build ${build})` : currentVersion;
   const form = document.createElement('form');
   form.className = 'feedback-form';
@@ -217,9 +291,10 @@ async function feedback() {
     event.preventDefault();
     sendFeedback(form, version, status, submit);
   });
-  form.append(kinds, label, text, counter, honeypotField(), submit, status);
-  return [element('p', copy.feedbackIntro), form, element('p', fill(copy.feedbackNote, version)),
-          ...(await reportedList())];
+  form.append(kinds, label, text, counter, honeypotField());
+  form.append(similarBox(reported.items, version, form), submit, status);
+  return [...ownReports(reported), element('p', copy.feedbackIntro), form,
+          element('p', fill(copy.feedbackNote, version)), ...reportedList(reported.items)];
 }
 
 async function start() {
