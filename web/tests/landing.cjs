@@ -229,6 +229,28 @@ async function checkInfoPages(browser) {
     await status.filter({ hasText: /^Danke, ist angekommen\./ }).waitFor();
     assert.equal(await text.inputValue(), '');
 
+    // Without a list from the issue workflow, both sections are empty.
+    await page.route('**/feedback-status.json', (route) => route.fulfill({ status: 404, body: '' }));
+    await page.goto(`${target}/feedback.html`);
+    await page.getByText('OFFEN (0)', { exact: true }).waitFor();
+    await page.getByText('ERLEDIGT (0)', { exact: true }).waitFor();
+    // The list shows issue titles and state, linked to GitHub, open first.
+    await page.route('**/feedback-status.json', (route) => route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [
+        { number: 58, kind: 'idea', title: 'Testidee', state: 'open', url: 'https://github.com/0b-ivan/CAW/issues/58' },
+        { number: 57, kind: 'bug', title: 'Testfehler', state: 'done', url: 'https://github.com/0b-ivan/CAW/issues/57' },
+        { number: 56, kind: 'bug', title: '<b>Spam</b>', state: 'declined', url: 'https://github.com/0b-ivan/CAW/issues/56' },
+      ] }),
+    }));
+    await page.goto(`${target}/feedback.html`);
+    await page.getByText('OFFEN (1)', { exact: true }).waitFor();
+    await page.getByText('ERLEDIGT (2)', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Testidee' }).getAttribute('href'),
+      'https://github.com/0b-ivan/CAW/issues/58');
+    assert.match(await page.locator('#content').textContent(), /FEHLER · <b>Spam<\/b> · abgelehnt/);
+    await page.unroute('**/feedback-status.json');
+
     // A stalled version lookup must not keep the form from appearing.
     await page.route('**/api/version', () => {});
     await page.goto(`${target}/feedback.html`);

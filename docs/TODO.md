@@ -434,6 +434,12 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Nach dem Rollout: Testnachricht kam als Issue #56 an (Verzögerung lag am Cron-Intervall)
 - [x] Postgres-Ausfall: fehlgeschlagenes Feedback wird wiederholt, neue Nachrichten bekommen 503 statt „Danke“
 
+## Feedback: Liste und Limit pro Anschluss (10.12.2026)
+
+- [x] Workflow schreibt Titel und Status der Feedback-Issues nach `web/feedback-status.json`; Feedback-Seite zeigt OFFEN/ERLEDIGT
+- [x] Limit pro Adresse 3 pro Stunde (vorher etwa 18), globale Obergrenze bleibt 60/h
+- [ ] Nach dem Rollout: Liste auf caw.obivan.org/feedback.html prüfen, Issue #56 sinnvoll umbenennen
+
 ## CI/CD: schnellere Pipeline (10.12.2026)
 
 Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.

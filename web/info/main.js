@@ -183,6 +183,33 @@ async function sendFeedback(form, version, status, submit) {
   }
 }
 
+// Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
+async function reportedList() {
+  let items = [];
+  try {
+    const response = await fetch('/feedback-status.json', { cache: 'no-store' });
+    if (response.ok) items = (await response.json()).items ?? [];
+  } catch {
+    // No list yet: show it as empty.
+  }
+  const section = (heading, entries) => {
+    const parts = [element('p', fill(heading, entries.length), 'eyebrow')];
+    if (!entries.length) return [...parts, element('p', copy.reportedNone)];
+    const list = document.createElement('ul');
+    list.className = 'info-list';
+    for (const item of entries) {
+      const row = document.createElement('li');
+      const state = item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '';
+      row.append(`${item.kind === 'bug' ? copy.reportedBug : copy.reportedIdea} · `,
+                 link(item.title, item.url), state);
+      list.append(row);
+    }
+    return [...parts, list];
+  };
+  return [...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
+          ...section(copy.reportedClosed, items.filter((item) => item.state !== 'open'))];
+}
+
 async function feedback() {
   const build = await fetchBuild();
   const version = build ? `${currentVersion} (build ${build})` : currentVersion;
@@ -218,7 +245,8 @@ async function feedback() {
     sendFeedback(form, version, status, submit);
   });
   form.append(kinds, label, text, counter, honeypot(), submit, status);
-  return [element('p', copy.feedbackIntro), form, element('p', fill(copy.feedbackNote, version))];
+  return [element('p', copy.feedbackIntro), form, element('p', fill(copy.feedbackNote, version)),
+          ...(await reportedList())];
 }
 
 async function start() {

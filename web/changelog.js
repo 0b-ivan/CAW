@@ -3,6 +3,18 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.4.0',
+    date: '2026-12-10',
+    de: [
+      'FEEDBACK zeigt, was gemeldet wurde: offen, erledigt oder abgelehnt.',
+      'Höchstens 3 Feedback-Nachrichten pro Stunde und Anschluss.',
+    ],
+    en: [
+      'FEEDBACK shows what has been reported: open, done or declined.',
+      'At most 3 feedback messages per hour and connection.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-10',
     de: [
