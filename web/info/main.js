@@ -26,8 +26,11 @@ function element(tag, text, className) {
   return node;
 }
 
-// CC BY-NC-SA asks for a link to the license text wherever the cards are passed on.
-const licenseUrls = { 'CC BY-NC-SA 2.0': 'https://creativecommons.org/licenses/by-nc-sa/2.0/' };
+// CC BY-NC-SA and CC BY ask for a link to the license text wherever the cards are passed on.
+const licenseUrls = {
+  'CC BY-NC-SA 2.0': 'https://creativecommons.org/licenses/by-nc-sa/2.0/',
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+};
 const codeLicenseUrl = 'https://github.com/0b-ivan/CAW/blob/main/LICENSE';
 
 function link(text, href) {

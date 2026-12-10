@@ -35,11 +35,14 @@ export const texts = {
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
     packsNotes: [
-      'Alle Karten gehen auf Cards Against Humanity zurück. Sie stehen unter eigener Lizenz, nicht unter der von CAW.',
+      'Die Karten stehen unter eigener Lizenz, nicht unter der von CAW. Fast alle gehen auf Cards Against Humanity zurück.',
       'NC: keine kommerzielle Nutzung, auch nicht über Werbung oder Bezahlfunktionen. ' +
         'SA: Wer aus den Karten eigene Sets ableitet, muss sie ebenfalls unter CC BY-NC-SA 2.0 weitergeben.',
       'NSFW: Prior99 nennt GPL-3.0-or-later auf einer falschen Prämisse; das CAH-Original steht unter CC BY-NC-SA 2.0. ' +
         'Die Rechte an Übersetzungen und Fanbeiträgen sind weiterhin nicht abschließend geklärt.',
+      'CLOUD EDITION: Bearbeitung von „Cards Against the Cloud“ von Geisersoft (CC BY 4.0), von CAW frei ' +
+        'auf Deutsch neu geschrieben und um eigene Karten ergänzt (weiße Karten 451–528). Dieselbe Lizenz, ' +
+        'keine Verbindung zu Geisersoft.',
     ],
     packsMissing: 'Die Liste der Packs ist gerade nicht erreichbar.',
     codeHeading: 'PROGRAMM',
@@ -110,11 +113,14 @@ export const texts = {
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
     packsNotes: [
-      'All cards go back to Cards Against Humanity. They have their own license, not the one of CAW.',
+      'The cards have their own license, not the one of CAW. Almost all of them go back to Cards Against Humanity.',
       'NC: no commercial use, not even through ads or paid features. ' +
         'SA: anyone who derives their own sets from these cards must share them under CC BY-NC-SA 2.0 as well.',
       'NSFW: Prior99 says GPL-3.0-or-later because it takes the original for GPL. That is wrong; ' +
         'CC BY-NC-SA 2.0 by Cards Against Humanity applies.',
+      'CLOUD EDITION: adapted from “Cards Against the Cloud” by Geisersoft (CC BY 4.0), freely rewritten ' +
+        'in German by CAW and extended with own cards (white cards 451–528). Same license, ' +
+        'not affiliated with Geisersoft.',
     ],
     packsMissing: 'The list of packs cannot be reached right now.',
     codeHeading: 'PROGRAM',
