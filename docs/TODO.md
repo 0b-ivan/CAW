@@ -443,3 +443,13 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] `FREEZE_TIMEOUT_SECONDS` (Standard 60), CI nutzt 15 s; Freeze-Clock-Test wartet Timeout + 5 s statt fest 65 s
 - [x] Deploy baut das Image parallel zum CI-Gate, Push nach GHCR erst nach grüner CI
 - [ ] Vorher/Nachher-Zeiten aus der PR-CI und dem ersten `main`-Deploy eintragen
+
+## AWS-Modus (10.12.2026)
+
+- [x] Manifest-Feld `awsMode`, Deck nur aus diesen Packs, Schalter im Pack-Menü
+- [x] Schwarze Karten aus anderen Packs untermischen (`mix-<id>`, Filter, max. 25 %), doctest
+- [x] Modus-Logo im Kopf und auf dem Big Screen, austauschbar über eine Datei
+- [x] Mischtest von Hand, Ergebnis in `docs/cardpacks/AWS-MODUS.md`
+- [ ] Cloud-Edition-Pack mit `"awsMode": true` ins Repo (eigener PR)
+- [ ] Playwright-Fall für den Schalter, sobald das Cloud-Pack im Repo liegt
+
