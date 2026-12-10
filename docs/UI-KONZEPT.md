@@ -479,7 +479,7 @@ davon gewünscht wird, kommt es zuerst ins Konzept.
 
 Als **einzige neue Akzentfarbe** ist für die Host-Krone ein gedämpftes Gold
 (`#D7AE4A`) freigegeben. Sie markiert eine Rolle, nicht einen Spielgewinn:
-Kein Gold für andere Elemente, keine Glows, Animationen, Emojis oder
+Kein Gold für andere Elemente außer dem Joker-Rahmen (Abschnitt 12), keine Glows, Animationen, Emojis oder
 zusätzlichen Ressourcen. Das Symbol ist eine kleine, flache SVG-Krone und
 steht immer gemeinsam mit der sichtbaren Beschriftung `HOST`; allein die
 Farbe darf die Rolle nicht vermitteln.
@@ -569,3 +569,20 @@ Spielregel und kein Client-/Server-Protokoll.
   390×844, 1280×800, Big Screen 1920×1080 und 1024×768. Die Browser-Tests
   prüfen bei einer vollen Hand auch scrollbaren Zugriff auf die letzte Karte,
   Auswahl aus dem unteren Teil der Hand und feste Hauptaktion.
+
+## 12. Joker-Karten (Entscheidung Ivan, 10.12.2026)
+
+Zweite und letzte Ausnahme von der Monochrom-Regel: Joker-Karten bekommen
+einen flachen Rahmen im Gold der Host-Krone (`#D7AE4A`). Ivan wollte die
+Markierung ausdrücklich in Gold; die Krone bleibt dadurch trotzdem eindeutig,
+weil der Joker-Rahmen nur an Karten vorkommt, die Krone nur an Namen.
+
+- **Hand:** 3 px goldener Innenrahmen um die Karte, darüber die Zeile
+  `JOKER`. Gewählt bleibt die Karte invertiert, der Goldrahmen bleibt.
+  Screenreader lesen „JOKER: …“ vor dem Kartentext.
+- **Vorschau und Auflösung (Handy und Big Screen):** Der Prägestreifen einer
+  Joker-Antwort erhält eine goldene Kontur. Die Gewinnerzeile ergänzt
+  `· JOKER +1`, sodass der Bonus auch ohne Farbe lesbar ist.
+- **Juror-Ansicht und Big Screen beim Bewerten:** keine Markierung, der
+  Server schickt dort keine Joker-Information.
+- Keine Glows, Verläufe, Animationen oder Konfetti.

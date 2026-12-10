@@ -443,3 +443,12 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] `FREEZE_TIMEOUT_SECONDS` (Standard 60), CI nutzt 15 s; Freeze-Clock-Test wartet Timeout + 5 s statt fest 65 s
 - [x] Deploy baut das Image parallel zum CI-Gate, Push nach GHCR erst nach grüner CI
 - [ ] Vorher/Nachher-Zeiten aus der PR-CI und dem ersten `main`-Deploy eintragen
+
+## Joker-Karten (10.12.2026)
+
+- [x] Joker-Liste pro Pack als optionale Datei (`"jokers"` in `packs.json`), CSV bleibt `typ,text`
+- [x] Regel: Gewinn mit Joker = 1 + `kJokerBonus` (1) Punkte, ein Bonus pro Runde; doctest im Kern, in der Pack-Bibliothek und in der Session
+- [x] Frame-Protokoll: `me.jokers` (pro Handkarte), `plays[].jokers` und `jokerBonus` nur bei der Auflösung
+- [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 12), Anleitung DE/EN
+- [ ] Joker-Liste für die Cloud Edition, sobald das Pack im Repo liegt
+- [ ] PR-CI vollständig grün (Compose, Playwright)
