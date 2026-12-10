@@ -179,13 +179,17 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
   dazu höchstens 60 Nachrichten pro Stunde über alle Besucher. Gespeichert
   über die Persistenz-Warteschlange in Postgres (`feedback`), ohne IP und
   Geräte-ID, 180 Tage. Kein GitHub-Token auf dem Server; der Betreiber liest
-  mit `bin/feedback`. Der Workflow `feedback-issues.yml` holt alle 15 Minuten
+  mit `bin/feedback`. Der Workflow `feedback-issues.yml` holt alle 5 Minuten (GitHub verzögert
+  geplante Läufe oft um 10–20 Minuten)
   per SSH (`bin/feedback export`) neue Nachrichten, öffnet je ein **öffentliches**
   Issue (Label `bug`/`enhancement` und `feedback`) mit dem `GITHUB_TOKEN` der
   Action und schreibt die Issue-Nummer zurück (`bin/feedback mark`). Der Titel
   enthält keinen Besuchertext; Text, Version und Browser stehen in Codeblöcken,
-  damit Erwähnungen, Links und HTML wirkungslos bleiben. Fällt Postgres aus, gehen Nachrichten verloren wie
-  Statistik-Ereignisse; der Besucher sieht trotzdem 201.
+  damit Erwähnungen, Links und HTML wirkungslos bleiben. Schlägt das Schreiben in Postgres fehl, hält die Warteschlange die
+  Nachricht im Speicher und versucht es jede Sekunde wieder; bis das klappt,
+  antwortet der Endpoint mit 503 `feedback_unavailable`, damit niemand ein
+  falsches „Danke“ sieht. Ein Neustart während des Ausfalls verliert die
+  wartenden Nachrichten (höchstens 100).
 - `GET  /healthz` → 200, wenn Redis und Postgres erreichbar sind
 - `POST /internal/quiesce` → 200, sobald alle Räume eingefroren und von Redis
   bestätigt sind; 503 sonst. Nur von Loopback, Caddy leitet `/internal` nicht weiter

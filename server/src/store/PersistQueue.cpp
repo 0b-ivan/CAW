@@ -1,8 +1,9 @@
-// The state shared between threads is `waiting_`, `events_`, `feedback_` and `saving_`, always
-// under `mutex_`.
+// The state shared between threads is `waiting_`, `events_`, `feedback_`, `feedbackFailing_`
+// and `saving_`, always under `mutex_`.
 #include "PersistQueue.h"
 
 #include <chrono>
+#include <iterator>
 #include <utility>
 
 #include "log.h"
@@ -34,12 +35,14 @@ void PersistQueue::pushHistory(std::vector<HistoryEvent> events) {
   wake_.notify_one();
 }
 
-void PersistQueue::pushFeedback(Feedback message) {
+bool PersistQueue::pushFeedback(Feedback message) {
   {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (feedbackFailing_ || feedback_.size() >= kMaxWaitingFeedback) return false;
     feedback_.push_back(std::move(message));
   }
   wake_.notify_one();
+  return true;
 }
 
 bool PersistQueue::flush(std::chrono::milliseconds timeout) {
@@ -85,10 +88,17 @@ void PersistQueue::run() {
       waiting_.try_emplace(code, snapshot);
     }
     if (!events.empty()) history_.record(events);
-    if (!feedback.empty()) history_.saveFeedback(feedback);
+    const bool feedbackSaved = feedback.empty() || history_.saveFeedback(feedback);
     {
       std::lock_guard<std::mutex> lock(mutex_);
       saving_ = false;
+      feedbackFailing_ = !feedbackSaved;
+      // The page has already thanked for these: keep them, oldest first, until Postgres is back.
+      if (!feedbackSaved) {
+        failed = true;
+        feedback_.insert(feedback_.begin(), std::make_move_iterator(feedback.begin()),
+                         std::make_move_iterator(feedback.end()));
+      }
     }
     saved_.notify_all();
     if (!failed) {
@@ -100,12 +110,16 @@ void PersistQueue::run() {
     if (stopping_) {
       // A permanently down Redis must not hold shutdown forever.
       if (++shutdownFailures >= 5) {
-        log::error("Room snapshots remain unsaved after shutdown retries");
+        if (!waiting_.empty()) {
+          log::error("Room snapshots remain unsaved after shutdown retries");
+          dropped_ = true;
+        }
+        if (!feedback_.empty()) log::error("Feedback remains unsaved after shutdown retries");
         waiting_.clear();
-        dropped_ = true;
+        feedback_.clear();
       }
     } else {
-      // Retry after an outage, but never spin at full speed while Redis is down.
+      // Retry after an outage, but never spin at full speed while Redis or Postgres is down.
       wake_.wait_for(lock, std::chrono::seconds(1), [this] { return stopping_; });
     }
   }

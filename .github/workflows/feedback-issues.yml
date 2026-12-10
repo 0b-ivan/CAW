@@ -1,12 +1,13 @@
 name: Feedback to GitHub issues
 
 # Anonymous messages from caw.obivan.org/feedback.html wait in Postgres on the
-# Hetzner host. Every 15 minutes this workflow fetches the new ones over SSH,
+# Hetzner host. Every 5 minutes (GitHub often starts scheduled runs 10-20 minutes
+# late) this workflow fetches the new ones over SSH,
 # opens one public issue each (label feedback) and notes the issue number on
 # the host, so no message is opened twice. No GitHub token lives on the server.
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '2-57/5 * * * *'
   workflow_dispatch:
 
 permissions:

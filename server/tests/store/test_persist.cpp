@@ -8,6 +8,7 @@
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <thread>
 
 #include "TestPacks.h"
 #include "net/Messages.h"
@@ -102,7 +103,53 @@ struct FakeHistory final : caw::HistoryStore {
     return true;
   }
 };
+// Postgres is down for the first feedback write, then back.
+struct FlakyFeedback final : caw::HistoryStore {
+  std::mutex mutex;
+  std::condition_variable failedWake;
+  bool failedOnce = false;
+  std::vector<caw::Feedback> feedback;
+  bool record(const std::vector<caw::HistoryEvent>&) override { return true; }
+  bool saveFeedback(const std::vector<caw::Feedback>& messages) override {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!failedOnce) {
+      failedOnce = true;
+      failedWake.notify_one();
+      return false;
+    }
+    feedback.insert(feedback.end(), messages.begin(), messages.end());
+    return true;
+  }
+};
 }  // namespace
+
+TEST_CASE("feedback survives a Postgres outage and new feedback is refused meanwhile") {
+  FakeStore store;
+  FlakyFeedback history;
+  PersistQueue queue(store, history);
+  REQUIRE(queue.pushFeedback({"bug", "Erste Nachricht", "1.3.0", "Mozilla/5.0"}));
+  {
+    std::unique_lock<std::mutex> lock(history.mutex);
+    history.failedWake.wait(lock, [&history] { return history.failedOnce; });
+  }
+  // The failed write is retried after a second; until then nobody is thanked falsely.
+  bool refused = false;
+  for (int i = 0; i < 50 && !refused; ++i) {
+    refused = !queue.pushFeedback({"idea", "Waehrend des Ausfalls", "1.3.0", "Mozilla/5.0"});
+    if (!refused) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  CHECK(refused);
+  for (int i = 0; i < 300; ++i) {
+    {
+      std::lock_guard<std::mutex> lock(history.mutex);
+      if (!history.feedback.empty()) break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  queue.stop();
+  REQUIRE_FALSE(history.feedback.empty());
+  CHECK(history.feedback.front().text == "Erste Nachricht");
+}
 
 TEST_CASE("statistics are appended, never replaced, and all written on stop") {
   FakeStore store;
