@@ -36,6 +36,12 @@ const app = {
   editor: null, // room-only custom cards, editable only in the lobby
   editorLoading: false,
   editorSaving: false,
+  proposalDraft: { type: 'prompt', text: '', status: '' },
+  proposalSending: false,
+  proposals: null,
+  proposalLoading: false,
+  proposalReviewing: false,
+  proposalStatus: '',
   fame: null, // the Wall of Fame, loaded when the menu page opens
   famePage: 0,
   flashedRound: 0,
@@ -185,7 +191,8 @@ const actions = {
   refresh() {
     update();
   },
-  loadCards() {
+  // With a draft, the host's unsaved cards stay on top of the reloaded pack and its new ID.
+  loadCards(draft = null) {
     const token = secrets.hostToken(code);
     if (!token || app.editorLoading) return;
     app.editorLoading = true;
@@ -195,7 +202,10 @@ const actions = {
       if (!response.ok) throw new Error('Custom cards unavailable');
       return response.json();
     }).then((cards) => {
-      app.editor = { ...cards, dirty: false, status: '' };
+      app.editor = draft
+        ? { ...cards, prompts: draft.prompts, answers: draft.answers, dirty: true,
+          status: t('proposalKeptDraft') }
+        : { ...cards, dirty: false, status: '' };
     }).catch(() => {
       app.editor = { prompts: [], answers: [], dirty: false, status: t('customLoadFailed') };
     }).finally(() => {
@@ -262,6 +272,85 @@ const actions = {
     }
     update();
   },
+  async submitProposal() {
+    if (app.proposalSending || app.frame?.phase !== 'lobby') return;
+    const text = app.proposalDraft.text.trim();
+    if (!text || new TextEncoder().encode(text).length > 300 || /[\r\n]/.test(text)) {
+      app.proposalDraft.status = t('proposalInvalid');
+      update();
+      return;
+    }
+    app.proposalSending = true;
+    try {
+      const response = await fetch('/api/sessions/' + code + '/proposals', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + secrets.ticket(code),
+          'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: app.proposalDraft.type, text }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      // The field stays editable while sending: keep a newer draft the player already started.
+      if (app.proposalDraft.text.trim() === text) app.proposalDraft.text = '';
+      app.proposalDraft.status = t('proposalSent');
+    } catch (error) {
+      app.proposalDraft.status = error.message === '409'
+        ? t('proposalUnavailable') : t('proposalFailed');
+    } finally {
+      app.proposalSending = false;
+      update();
+    }
+  },
+  async loadProposals() {
+    if (!app.isHost || app.proposalLoading) return;
+    app.proposalLoading = true;
+    try {
+      const response = await fetch('/api/sessions/' + code + '/proposals', {
+        headers: { Authorization: 'Bearer ' + secrets.hostToken(code) }, cache: 'no-store',
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      app.proposals = (await response.json()).proposals;
+      app.proposalStatus = '';
+    } catch {
+      app.proposals = [];
+      app.proposalStatus = t('proposalLoadFailed');
+    } finally {
+      app.proposalLoading = false;
+      update();
+    }
+  },
+  async reviewProposal(id, approve) {
+    if (app.proposalReviewing || app.frame?.phase !== 'lobby') return;
+    const proposal = app.proposals?.find((item) => item.id === id);
+    app.proposalReviewing = true;
+    try {
+      const response = await fetch('/api/sessions/' + code + '/proposals/review', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + secrets.hostToken(code),
+          'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, approve }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      app.proposals = (await response.json()).proposals;
+      app.proposalStatus = t(approve ? 'proposalAccepted' : 'proposalRejected');
+      if (approve) {
+        // The private pack has a new immutable ID, so the editor reloads it. Unsaved edits
+        // are kept and get the approved card too; saving them later then keeps both.
+        const draft = app.editor?.dirty ? app.editor : null;
+        if (draft && proposal) {
+          const cards = proposal.type === 'prompt' ? draft.prompts : draft.answers;
+          if (cards.length < 100) cards.push(proposal.text);
+        }
+        app.editor = null;
+        app.catalog = null;
+        if (draft) actions.loadCards(draft);
+      }
+    } catch {
+      app.proposalStatus = t('proposalReviewFailed');
+    } finally {
+      app.proposalReviewing = false;
+      update();
+    }
+  },
   loadFame() {
     fetch('/api/fame', { cache: 'no-store' })
       .then((response) => response.json())
@@ -308,6 +397,10 @@ const actions = {
     update();
   },
   openMenuPage(page) {
+    if (page === 'proposals') {
+      app.proposals = null;
+      app.proposalStatus = '';
+    }
     if (page === 'fame') {
       app.fame = null;
       app.famePage = 0;

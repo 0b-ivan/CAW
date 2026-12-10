@@ -153,6 +153,12 @@ jobs:
           $compose exec -T server curl -fsS -X POST http://127.0.0.1:8080/internal/quiesce |
             grep -qx '{"status":"saved"}'
           test "$(create)" = 503
+          # Card proposals and their review change a room too, so the freeze refuses them.
+          for path in proposals proposals/review; do
+            test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              -H 'Content-Type: application/json' -d '{}' \
+              "http://localhost:8080/api/sessions/ABCDEF/$path")" = 503
+          done
           $compose restart server
           $compose up --detach --wait --wait-timeout 90 server
           test "$(create)" = 201
