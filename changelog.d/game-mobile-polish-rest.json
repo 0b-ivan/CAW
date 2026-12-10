@@ -1,0 +1,15 @@
+{
+  "type": "fix",
+  "de": [
+    "FEEDBACK und KARTE MELDEN: Senden-Knopf und „? WAS MITGESCHICKT WIRD“ stehen unten im Daumenbereich.",
+    "Endstand: Der Punktestand bleibt immer ganz sichtbar, das „?“ zu den Kartenquellen sitzt neben SPIELENDE.",
+    "Kürzeres Menü: STARTSEITE, DATENSCHUTZ und IMPRESSUM stehen in einer Zeile, der Host sieht KOPIEREN und TEILEN in der Lobby nicht doppelt.",
+    "Big Screen: Der Session-Code steht in der Lobby nur noch einmal."
+  ],
+  "en": [
+    "FEEDBACK and REPORT A CARD: the send button and “? WHAT IS SENT ALONG” sit at the bottom within thumb reach.",
+    "Final standings: the scores always stay fully visible, and the card sources “?” sits next to GAME OVER.",
+    "Shorter menu: START PAGE, PRIVACY and IMPRINT share one line, and the host no longer sees COPY and SHARE twice in the lobby.",
+    "Big screen: the session code shows only once in the lobby."
+  ]
+}
