@@ -63,17 +63,27 @@ function sendButton(text, draft, disabled, onClick) {
   return send;
 }
 
-// Everything below the back row, in one column that stays readable on wide screens.
+// The form, in one column that stays readable on wide screens.
 function panel(...children) {
   const item = node('div', 'feedback-panel');
   item.append(...children);
   return item;
 }
 
+// What is sent and the send button sit together at the bottom, in thumb reach.
+function sendArea(...children) {
+  const item = node('div', 'feedback-panel menu-actions');
+  item.append(...children);
+  return item;
+}
+
 // Behind a "?": where it goes public, then exactly what is sent along. Never a code or a name.
 function aboutSending(publicKey, context) {
-  return helpToggle(t('feedbackContext'), node('p', 'menu-note', t(publicKey)),
+  const toggle = helpToggle(t('feedbackContext'), node('p', 'menu-note', t(publicKey)),
     node('p', 'eyebrow', t('feedbackContext')), node('pre', 'feedback-sent', context));
+  // Next to the send button the "?" carries its label, so it never stands alone.
+  toggle.querySelector('summary').append(node('span', 'help-label', t('feedbackContext')));
+  return toggle;
 }
 
 export function feedbackPage(app, actions) {
@@ -85,8 +95,8 @@ export function feedbackPage(app, actions) {
     kinds.append(choice(t(kind === 'bug' ? 'feedbackBug' : 'feedbackIdea'), draft.kind === kind,
       () => actions.setFeedbackDraft({ kind })));
   return [panel(node('p', 'eyebrow feedback-label', t('feedbackKind')), kinds,
-    ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax), honeypotField(),
-    aboutSending('feedbackPublic', actions.feedbackContext()),
+    ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax), honeypotField()),
+  sendArea(aboutSending('feedbackPublic', actions.feedbackContext()),
     sendButton(t('feedbackSend'), draft, false, actions.sendFeedback), status(draft))];
 }
 
@@ -126,9 +136,9 @@ export function flagPage(app, actions) {
   other.addEventListener('click', () => actions.setFlagDraft({ card: null, reason: null, status: '', ticket: null }));
   rows.push(panel(node('p', 'proposal-content', draft.card), other,
     node('p', 'eyebrow feedback-label', t('flagReason')), reasons,
-    ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField(),
-    aboutSending('flagPublic', actions.feedbackContext()),
-    sendButton(t('flagSend'), draft, draft.reason === null, actions.sendCardReport), status(draft)));
+    ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField()),
+    sendArea(aboutSending('flagPublic', actions.feedbackContext()),
+      sendButton(t('flagSend'), draft, draft.reason === null, actions.sendCardReport), status(draft)));
   return rows;
 }
 

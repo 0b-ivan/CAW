@@ -1136,7 +1136,7 @@ footer a { display: inline-flex; align-items: center; min-height: 48px; text-dec
   overflow-wrap: anywhere;
 }
 .roster li::before { content: "○  "; font-weight: 900; }
-#view-lobby:not(.has-host) .lobby-head { margin-top: min(7dvh, 50px); }
+#view-lobby:not(.has-host) .view-head { margin-top: min(7dvh, 50px); }
 #view-lobby:not(.has-host) .roster { margin-top: 16px; }
 .share {
   flex: none;
@@ -1382,7 +1382,7 @@ footer a { display: inline-flex; align-items: center; min-height: 48px; text-dec
     grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #view-lobby.has-host .lobby-head {
+  #view-lobby.has-host .view-head {
     grid-column: 2;
     grid-row: 1;
     margin-top: 12px;
@@ -1715,17 +1715,17 @@ mark.answer-tape.answer-tape--joker {
 /* Disabled means "not yet": dashed and dimmed, so it never reads as a live button. */
 .shell :is(button, .button):not(.menu-row, .card, .choice):disabled { border-style: dashed; opacity: .5; }
 
-/* Lobby: the players heading carries the card sources "?" on its right;
+/* Lobby and final standings: the heading carries the card sources "?" on its right;
    opened, the sources lie over the top of the list instead of pushing it down. */
-.lobby-head {
+.view-head {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.lobby-head .help-toggle summary { justify-content: flex-end; }
-.lobby-head .help-toggle[open] .credits {
+.view-head .help-toggle summary { justify-content: flex-end; }
+.view-head .help-toggle[open] .credits {
   position: absolute;
   left: 0;
   right: 0;
@@ -1752,3 +1752,25 @@ mark.answer-tape.answer-tape--joker {
 /* Big screen page: QR and address centred, buttons at the bottom. */
 .menu-screen-qr { align-self: center; width: min(70%, 260px); margin: 16px 0 4px; }
 .menu-screen-url { align-self: center; text-align: center; min-height: 0; }
+
+/* The "?" toggles carry their label in plain text next to the box. */
+.help-toggle summary .help-label {
+  display: inline;
+  width: auto;
+  height: auto;
+  margin-left: 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .05em;
+}
+.help-toggle[open] summary .help-label { background: none; color: var(--ink); }
+
+/* Menu end: start page and legal pages as one footer line instead of three rows. */
+.menu-links { display: flex; flex-wrap: wrap; column-gap: 18px; padding-top: 4px; font-size: 12px; letter-spacing: .04em; }
+.menu-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
+
+/* Final standings: the scores stay whole; the winning lines give way and scroll first. */
+#view-finished .bars { flex-shrink: 0; max-height: 45dvh; }
