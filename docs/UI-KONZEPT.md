@@ -152,7 +152,7 @@ bleibt sie statisch. `prefers-reduced-motion` deaktiviert das Blinken.
 CODE EINGEBEN
 [ z. B. K7M2QX ]     [ BEITRETEN ]
 ────────────────────────────────
-3–8 Handys · ein Code · kein Konto
+3–12 Handys · ein Code · kein Konto
 ────────────────────────────────
 LIZENZEN DATENSCHUTZ IMPRESSUM FEEDBACK
 DE / EN                     v1.x.y
@@ -182,7 +182,7 @@ Hilfedialog (de/en), gegliedert in zwei Bereiche:
   Mitspieler öffnen den Einladungslink, scannen den QR-Code oder geben
   den sechsstelligen Code ein; optional wird BIG SCREEN auf einem anderen
   Bildschirm geöffnet. Der Host kann ab drei Spielern starten.
-- **SPIELREGELN:** 3–8 Spieler, sieben Handkarten als Standard (3–10 vor
+- **SPIELREGELN:** 3–12 Spieler, sieben Handkarten als Standard (3–10 vor
   Spielstart einstellbar), rotierender Juror, Pick 1–3 und gelegentlich
   Draw 2, anonyme Abgabe, Juror bestimmt Rundensieger mit einem Punkt,
   Handauffüllung, einmaliger Kartentausch pro Runde, Spielende und
@@ -251,6 +251,12 @@ Teilen-Dialog hat), darunter `[ MITSPIELEN ]`, in der Fußleiste `[ START ]`
 Menü; gesperrt zeigt die Fußleiste „LOBBY GESPERRT“, Neue sehen „LOBBY
 GESPERRT · FRAG DEN HOST“.
 
+Ab neun Spielern werden Spielerliste, Punktetabelle und Endstand am Handy
+dichter: zwei Spalten, 13 px, eine Zeile pro Name, zu lange Namen enden auf
+„…“. So passen zwölf Namen ohne Scrollen auf 320 × 568. Ausnahmen, in denen
+die Liste in sich scrollt: die Host-Lobby auf 320 px (Einladung braucht den
+Platz) und die Punktetabelle der Auflösung auf 320 px (Siegersatz zuerst).
+
 ### 4.5 Antworten
 
 Die weißen Handkarten zeigen ihre Antworttexte ohne Prägeband oder
@@ -307,6 +313,9 @@ mit Sekunden. „DU WURDEST ENTFERNT“ mit `[ NÄCHSTE LOBBY ]`.
 
 **Keine Krone.** Große Sieger-Typografie und Endstand als Balken aus Zeichen
 (`████████  7`), `[ NOCHMAL ]` (Stimme), Zähler „3 VON 5 WOLLEN NOCHMAL“.
+Teilen sich mehr als drei den Sieg (mit zwölf am Tisch können alle bei null
+enden), steht statt der Namen „12 TEILEN DEN SIEG“. Ab neun Spielern ist der
+Balken drei statt zehn Zeichen lang.
 Host: `[ REMATCH ]`; zurück zur Startseite über das Menü. Darunter die
 Siegersätze der Partie („ADA: …“), die Liste scrollt in sich.
 
@@ -371,8 +380,12 @@ nur bei „WARTET AUF …“ der Name, wie am Handy.
 
 Der Countdown bleibt oben rechts sichtbar, auch wenn der Juror wählt.
 Die Frage mit **jeder Antwort eingesetzt**, als nummerierte ganze Sätze
-untereinander; bei mehr Sätzen zweispaltig. Eingesetzte Teile als geprägte
+untereinander; ab fünf Sätzen zweispaltig. Eingesetzte Teile als geprägte
 schwarze Prägebänder.
+Ab neun Antworten (bis zu elf plus Rando) wären ganze Sätze aus 4 m nicht
+mehr lesbar, auf 4:3 passen sie selbst bei 16 px nicht. Dann steht die Frage
+nur oben, darunter dreispaltig nur die Antworten als Prägebänder
+(`[3] ANTWORT A / ANTWORT B`), wie am Handy des Jurors (Issue #65).
 Kopfzeile: „JUROR ADA ENTSCHEIDET“.
 
 ### Auflösung
@@ -382,7 +395,8 @@ und eine schmale Punktetabelle.
 
 ### Ende
 
-Zeremonie ohne Krone: Sieger-Typografie, Balken-Endstand, darunter alle 6 s
+Zeremonie ohne Krone: Sieger-Typografie, Balken-Endstand (ab neun Spielern
+zweispaltig), darunter alle 6 s
 der nächste Siegersatz der Partie, „x VON y WOLLEN NOCHMAL“ und in der
 Fußzeile Rechteinhaber und Lizenz der Packs.
 
