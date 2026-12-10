@@ -123,18 +123,19 @@ TEST_CASE("opt-in card packs remain available without joining the default deck")
      "defaultSelected":"false"}]})"));
 }
 
-TEST_CASE("at most eight packs play together, like on the X4") {
+TEST_CASE("every pack of the catalog can play together, up to kMaxPacks") {
   PackLibrary library;
   std::vector<std::string> ids;
-  for (int i = 0; i < 9; ++i) {
+  for (std::size_t i = 0; i <= PackLibrary::kMaxPacks; ++i) {
     const std::string id = "p" + std::to_string(i);
     library.add(pack(id, "de", "typ,text\nb,F" + id + " ___.\nw,A" + id + "\n"));
     ids.push_back(id);
   }
   CHECK(library.deck(ids) == nullptr);
   ids.pop_back();
+  CHECK(ids.size() > 9);  // more than the 6 + 3 packs the server ships today
   CHECK(library.deck(ids) != nullptr);
-  CHECK(library.defaultSelection("de").size() == 8);
+  CHECK(library.defaultSelection("de").size() == PackLibrary::kMaxPacks);
 }
 
 TEST_CASE("manifests need every credit and stay in their own folder") {

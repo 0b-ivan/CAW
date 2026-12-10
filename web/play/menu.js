@@ -232,7 +232,7 @@ function screenPage(app, actions) {
 // --- Packs: a toggle per pack, in the lobby only ---
 
 const MIX = 'mix-';
-const MAX_PACKS = 8;
+const MAX_PACKS = 16; // PackLibrary::kMaxPacks on the server
 
 function packsPage(app, actions) {
   const rows = [backRow(actions)];
