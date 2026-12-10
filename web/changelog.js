@@ -5,20 +5,6 @@
 // This list is the history from before fragments; it stays as it is.
 const history = [
   {
-    version: '1.14.1',
-    date: '2026-12-10',
-    de: [
-      'Startseite auf dem Handy aufgeräumt: Logo oben, alle Aktionen als ein Block im Daumenbereich, einheitliche Schrift auf allen Knöpfen.',
-      'Das Code-Feld zeigt ein Beispiel („z. B. K7M2QX“), die Sprachwahl ist so groß wie die übrigen Fußzeilen-Links.',
-      'Die Kartenquellen in Lobby und Endstand liegen hinter einem „?“: antippen zeigt Quelle, Lizenz und den Link zu LIZENZEN.',
-    ],
-    en: [
-      'Tidier start page on phones: logo on top, all actions in one block within thumb reach, the same type on every button.',
-      'The code field shows an example (“e.g. K7M2QX”), and the language switch matches the other footer links.',
-      'Card sources in the lobby and final standings sit behind a “?”: tap it for source, license and a link to LICENSES.',
-    ],
-  },
-  {
     version: '1.13.0',
     date: '2026-12-10',
     de: [
