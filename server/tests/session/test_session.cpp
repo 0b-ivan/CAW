@@ -213,6 +213,49 @@ TEST_CASE("a full round: answers, anonymous judging, reveal with author and poin
   CHECK(points == 1);
 }
 
+TEST_CASE("jokers: gold in the own hand and at the reveal, hidden while judging, two points") {
+  caw::PackLibrary library;
+  caw::CardPack jokers = caw::syntheticPack();
+  for (const std::string& answer : jokers.answers) jokers.jokers.insert(answer);
+  REQUIRE(library.add(std::move(jokers)));
+  Table table(library, {"test"}, "");
+  table.join(1, "Ada");
+  table.join(2, "Bert");
+  table.join(3, "Cyra");
+  table.claimHost(9);
+  Command noRando;
+  noRando.type = Command::Type::Settings;
+  noRando.settings.rando = false;
+  table.send(9, noRando);
+  table.host(9, Command::Type::Start);
+  const ConnectionId juror = table.juror();
+  REQUIRE(juror != 0);
+  const json hand = table.lastState(1).at("me");
+  REQUIRE(hand.at("jokers").size() == hand.at("hand").size());
+  for (const json& flag : hand.at("jokers")) CHECK(flag == true);
+  for (ConnectionId c : {1u, 2u, 3u})
+    if (c != juror) table.submit(c);
+  json state = table.lastState(juror);
+  REQUIRE(state.at("phase") == "judging");
+  for (const json& play : state.at("plays")) CHECK(play.contains("jokers") == false);
+  CHECK(state.contains("jokerBonus") == false);
+  table.judge(juror, 0);
+  state = table.lastState(1);
+  REQUIRE(state.at("phase") == "reveal");
+  const json& winning = state.at("plays").at(state.at("selected").get<int>());
+  for (const json& flag : winning.at("jokers")) CHECK(flag == true);
+  CHECK(state.at("jokerBonus") == cardparty::kJokerBonus);
+  int points = 0;
+  for (const json& player : state.at("players")) points += player.at("points").get<int>();
+  CHECK(points == 1 + cardparty::kJokerBonus);
+}
+
+TEST_CASE("without a joker list every card is plain") {
+  Table table;
+  table.startThree();
+  for (const json& flag : table.lastState(1).at("me").at("jokers")) CHECK(flag == false);
+}
+
 TEST_CASE("a big screen follows the table without ever seeing a hand") {
   Table table;
   table.session.addScreen(50, table.now);
