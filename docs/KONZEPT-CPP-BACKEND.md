@@ -175,7 +175,8 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
   Text 10–4000 Zeichen (getrimmt, UTF-8, nur Zeilenumbruch und Tab als
   Steuerzeichen), Version ≤ 64, Browser ≤ 512 Byte, Body ≤ 24 KiB.
   `website` ist ein Honeypot: gefüllt → gleiche 201-Antwort, nichts gespeichert.
-  Rate-Limit pro Adresse `RATE_LIMIT_PER_MINUTE`/200 pro Minute (Burst 3),
+  Rate-Limit pro Adresse `RATE_LIMIT_PER_MINUTE`/1200 pro Minute (Burst 3,
+  in Produktion also 3 pro Stunde),
   dazu höchstens 60 Nachrichten pro Stunde über alle Besucher. Gespeichert
   über die Persistenz-Warteschlange in Postgres (`feedback`), ohne IP und
   Geräte-ID, 180 Tage. Kein GitHub-Token auf dem Server; der Betreiber liest
@@ -185,7 +186,18 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
   Issue (Label `bug`/`enhancement` und `feedback`) mit dem `GITHUB_TOKEN` der
   Action und schreibt die Issue-Nummer zurück (`bin/feedback mark`). Der Titel
   enthält keinen Besuchertext; Text, Version und Browser stehen in Codeblöcken,
-  damit Erwähnungen, Links und HTML wirkungslos bleiben. Schlägt das Schreiben in Postgres fehl, hält die Warteschlange die
+  damit Erwähnungen, Links und HTML wirkungslos bleiben.
+  Danach schreibt der Workflow die Liste der Feedback-Issues (Nummer, Art,
+  Titel, offen/erledigt/abgelehnt) per SSH nach `web/feedback-status.json`
+  (nicht versioniert, wie `operator.json`); die Feedback-Seite zeigt sie.
+  Besuchertext erscheint dort nie: Der Titel bleibt „Feedback #n von der
+  Website“, bis der Betreiber das Issue umbenennt.
+  Grenzen des Limits ohne Konto: Es zählt pro IP-Adresse im Arbeitsspeicher
+  (nie gespeichert, weg nach Neustart). Wer die Adresse wechselt (VPN,
+  Mobilfunk neu verbinden), bekommt neue Versuche; Nutzer hinter derselben
+  Adresse (CGNAT, WLAN) teilen sich das Limit. Die globale Obergrenze von
+  60 pro Stunde begrenzt den Schaden in jedem Fall.
+  Schlägt das Schreiben in Postgres fehl, hält die Warteschlange die
   Nachricht im Speicher und versucht es jede Sekunde wieder; bis das klappt,
   antwortet der Endpoint mit 503 `feedback_unavailable`, damit niemand ein
   falsches „Danke“ sieht. Ein Neustart während des Ausfalls verliert die

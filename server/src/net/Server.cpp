@@ -100,8 +100,8 @@ Server::Server(SessionRegistry& sessions, const PackLibrary& packs, const FameCa
       // Keep the production burst at five; a raised test limit must also raise capacity.
       createLimit_(requestsPerMinute / 10, std::max(5.0, requestsPerMinute / 60)),
       roomLimit_(requestsPerMinute, requestsPerMinute / 2),
-      // In production three messages at once, then one every three minutes or so.
-      feedbackLimit_(requestsPerMinute / 200, std::max(3.0, requestsPerMinute / 600)),
+      // In production three messages at once, then one every 20 minutes: 3 per hour.
+      feedbackLimit_(requestsPerMinute / 1200, std::max(3.0, requestsPerMinute / 600)),
       // All visitors together: a flood from many addresses cannot fill the database.
       feedbackTotal_(kFeedbackPerHour / 60.0, kFeedbackPerHour / 3.0),
       stop_(stop),

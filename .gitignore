@@ -16,3 +16,6 @@ __pycache__/
 # Operator details for the imprint; copy web/operator.example.json and fill it in.
 web/operator.json
 
+
+# Written by .github/workflows/feedback-issues.yml on the server: titles and state of feedback issues.
+web/feedback-status.json
