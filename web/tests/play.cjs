@@ -190,10 +190,14 @@ async function waitView(page, view) {
   }
 }
 
-async function joinAs(browser, code, name, mobile = null) {
+async function joinAs(browser, code, name, mobile = null, fame = false) {
   const page = await openPhone(browser, 'de-DE', mobile);
   await page.goto(`${target}/s/${code}`);
   await page.getByLabel('DEIN NAME').fill(name);
+  // The Wall of Fame is opt-in: nobody is in it without ticking the box.
+  const fameBox = page.locator('#join-fame');
+  assert.equal(await fameBox.isChecked(), false);
+  if (fame) await fameBox.check();
   // Whoever arrives by QR code types their name here, so the privacy notice must be one tap away.
   assert.equal(await page.locator('#view-join .legal-links a').first().getAttribute('href'), '/datenschutz.html');
   const join = page.getByRole('button', { name: '[ BEITRETEN ]' });
@@ -482,7 +486,7 @@ async function run(browser) {
 
   // While a menu row has focus, remote players joining still trigger renders.
   // Those renders must not throw the keyboard or VoiceOver focus to <body>.
-  const firstMobilePlayer = await joinAs(browser, code, 'BrowserAda', 'android');
+  const firstMobilePlayer = await joinAs(browser, code, 'BrowserAda', 'android', true);
   await host.locator('#lobby-players li', { hasText: 'BrowserAda' }).waitFor();
   assert.equal(await host.evaluate(() => document.activeElement?.textContent), menuFocusText,
     'live state updates preserve the focused menu row');
@@ -773,6 +777,21 @@ async function run(browser) {
     }
     assert.ok(found, 'the browser player is reachable through Fame pagination');
     await checkFit(players[0], 'menu-fame', '#menu-close');
+
+    // Leaving deletes the entry; two taps, like every row that cannot be undone.
+    const leave = players[0].locator('#menu-body .menu-row', { hasText: 'MICH AUSTRAGEN' });
+    await leave.click();
+    await leave.click();
+    await players[0].locator('#menu-body', { hasText: 'AUSGETRAGEN.' }).waitFor();
+    assert.equal(await players[0].evaluate(() => localStorage.getItem('caw.player')), null);
+    let gone = false;
+    for (let attempt = 0; attempt < 30 && !gone; attempt++) {
+      const fame = await players[0].evaluate(async () =>
+        (await (await fetch('/api/fame', { cache: 'no-store' })).json()).players);
+      gone = !fame.some((player) => player.name === 'BrowserAda');
+      if (!gone) await players[0].waitForTimeout(500);
+    }
+    assert.ok(gone, 'leaving the Wall of Fame deletes the entry');
   }
   await players[0].locator('#menu-close').click();
 

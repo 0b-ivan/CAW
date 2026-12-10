@@ -50,6 +50,7 @@ const app = {
   lastPacks: [], // pack ids of the newest lobby or end frame; running frames omit them
   fame: null, // the Wall of Fame, loaded when the menu page opens
   famePage: 0,
+  fameNote: '', // what joining or leaving the Wall of Fame just did
   flashedRound: 0,
   clock: { left: 0, at: 0, frozen: true },
 };
@@ -170,7 +171,7 @@ function sendJoin(input) {
   if (!name) return;
   if (new TextEncoder().encode(name).length > NAME_BYTES) {
     app.joinError = t('nameTooLong');
-  } else if (!connection?.send({ type: 'join', name, player: secrets.playerId() })) {
+  } else if (!connection?.send({ type: 'join', name, ...(secrets.fame() ? { player: secrets.playerId() } : {}) })) {
     app.joinError = t('offline');
   } else {
     app.joinError = '';
@@ -387,6 +388,35 @@ const actions = {
       })
       .catch(() => showNotice(t('offline')));
   },
+  fameChosen: () => secrets.fame(),
+  joinFame() {
+    secrets.setFame(true);
+    app.fameNote = t('fameFromNextJoin');
+    update();
+  },
+  // Deletes everything kept under this device's id, and stops the running match counting it.
+  async leaveFame() {
+    secrets.setFame(false);
+    const player = secrets.savedPlayerId();
+    let ok = true;
+    if (player) {
+      try {
+        const response = await fetch('/api/fame/forget', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player }),
+        });
+        ok = response.ok;
+      } catch {
+        ok = false;
+      }
+    }
+    // On failure the id stays, so another try can still name what to delete.
+    if (ok) secrets.forgetPlayerId();
+    app.fameNote = t(ok ? 'fameForgotten' : 'fameForgetFailed');
+    app.fame = null;
+    update();
+  },
   turnFamePage(page) {
     app.famePage = page;
     update();
@@ -478,6 +508,7 @@ const actions = {
     if (page === 'fame') {
       app.fame = null;
       app.famePage = 0;
+      app.fameNote = '';
     }
     app.menu.page = page;
     app.armed = null;
@@ -562,8 +593,10 @@ function tickClock() {
 
 function bindButtons() {
   const on = (id, handler) => $(id).addEventListener('click', handler);
+  $('join-fame').checked = secrets.fame();
   $('join-form').addEventListener('submit', (event) => {
     event.preventDefault();
+    secrets.setFame($('join-fame').checked);
     sendJoin($('join-name'));
   });
   $('host-join').addEventListener('submit', (event) => {

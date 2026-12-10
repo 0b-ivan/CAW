@@ -87,21 +87,25 @@ export const texts = {
       'Im Speicher deines Browsers (localStorage) liegt nur, was die Seite für dich braucht: dein Sitz-Ticket ' +
         'und ggf. der Host-Schlüssel je Session, damit du nach einem Verbindungsabbruch an deinen Platz ' +
         'zurückkommst; die Einladungsadresse je Session; deine Sprachwahl; die Status-Links deiner Meldungen ' +
-        'und die Nummern der Issues, die du mit +1 unterstützt hast; und eine zufällige Geräte-ID, mit der ' +
-        'die Ruhmeshalle deine Spiele zählt. Nichts davon verlässt den Browser, außer wenn du die jeweilige ' +
-        'Funktion nutzt. Du kannst alles über die Browser-Einstellungen löschen. ' +
-        'Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG.',
+        'und die Nummern der Issues, die du mit +1 unterstützt hast; deine Wahl zur Ruhmeshalle; und nur wenn ' +
+        'du die Ruhmeshalle gewählt hast, eine zufällige Geräte-ID, mit der sie deine Spiele zählt. Nichts ' +
+        'davon verlässt den Browser, außer wenn du die jeweilige Funktion nutzt. Du kannst alles über die ' +
+        'Browser-Einstellungen löschen. Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG, für die Geräte-ID deine ' +
+        'Einwilligung nach § 25 Abs. 1 TDDDG.',
       '# SPIELEN',
       'Während einer Session hält der Server den Spielstand mit deinem Namen und den Karten der Runde in ' +
         'Redis. Er wird 24 Stunden nach der letzten Aktivität gelöscht; tägliche Sicherungskopien werden ' +
         'nach höchstens 14 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, ohne diese Daten ' +
         'gibt es kein Spiel.',
       '# RUHMESHALLE',
-      'Der Server speichert in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege und Runden sowie ' +
-        'Siegersätze. Name, Wort, Zahlen und Siegersätze sind öffentlich abrufbar, die Geräte-ID nie. ' +
-        'Spieler, die 180 Tage nicht gespielt haben, werden gelöscht; es bleiben höchstens die 500 neuesten ' +
-        'Siegersätze. Sicherungskopien werden nach höchstens 14 Tagen gelöscht. ' +
-        'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.',
+      'Nur wer beim Beitreten das Häkchen „In die Ruhmeshalle“ setzt oder sich im Menü aufnehmen lässt, ' +
+        'kommt hinein. Dann speichert der Server in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege ' +
+        'und Runden sowie Siegersätze. Name, Wort, Zahlen und Siegersätze sind öffentlich abrufbar, die ' +
+        'Geräte-ID nie. Runden mit eigenen Karten zählen nie. Über ≡ → RUHMESHALLE → MICH AUSTRAGEN ' +
+        'löschst du jederzeit alles zu deinem Gerät. Sonst werden Spieler, die 180 Tage nicht gespielt ' +
+        'haben, gelöscht; es bleiben höchstens die 500 neuesten Siegersätze. Sicherungskopien werden nach ' +
+        'höchstens 14 Tagen gelöscht. Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), ' +
+        'die du mit dem Austragen widerrufst.',
       '# SCHUTZ VOR MISSBRAUCH',
       'Damit niemand die Seite mit Anfragen flutet, zählt der Server Anfragen je IP-Adresse. Die Adresse ' +
         'liegt dafür nur im Arbeitsspeicher und wird vergessen, sobald ihr Kontingent wieder voll ist, ' +
@@ -219,18 +223,22 @@ export const texts = {
       'Your browser\'s storage (localStorage) only holds what the site needs for you: your seat ticket and, ' +
         'if you host, the host key per session, so you get your seat back after losing the connection; the ' +
         'invite address per session; your language; the status links of your reports and the numbers of ' +
-        'the issues you gave a +1; and a random device id the Wall of Fame counts your games with. None of ' +
-        'it leaves the browser unless you use that feature. You can delete all of it in your browser ' +
-        'settings. Legal basis: § 25(2) no. 2 TDDDG.',
+        'the issues you gave a +1; your Wall of Fame choice; and, only if you chose the Wall of Fame, a ' +
+        'random device id it counts your games with. None of it leaves the browser unless you use that ' +
+        'feature. You can delete all of it in your browser settings. Legal basis: § 25(2) no. 2 TDDDG, ' +
+        'for the device id your consent under § 25(1) TDDDG.',
       '# PLAYING',
       'During a session the server keeps the game state with your name and the round\'s cards in Redis. ' +
         'It is deleted 24 hours after the last activity; daily backups are deleted after 14 days at most. ' +
         'Legal basis: Art. 6(1)(b) GDPR, there is no game without this data.',
       '# WALL OF FAME',
-      'The server stores in Postgres: device id, name, word, number of games, wins and rounds, and winning ' +
-        'sentences. Name, word, numbers and winning sentences are public; the device id never is. Players ' +
-        'who have not played for 180 days are deleted; at most the 500 newest winning sentences are kept. ' +
-        'Backups are deleted after 14 days at most. Legal basis: Art. 6(1)(f) GDPR.',
+      'Only those who tick “Wall of Fame” when joining or add themselves in the menu are in it. Then the ' +
+        'server stores in Postgres: device id, name, word, number of games, wins and rounds, and winning ' +
+        'sentences. Name, word, numbers and winning sentences are public; the device id never is. Rounds ' +
+        'with a room\'s own cards never count. ≡ → WALL OF FAME → REMOVE ME deletes everything about your ' +
+        'device at any time. Otherwise players who have not played for 180 days are deleted; at most the ' +
+        '500 newest winning sentences are kept. Backups are deleted after 14 days at most. Legal basis: ' +
+        'your consent (Art. 6(1)(a) GDPR), which you withdraw by removing yourself.',
       '# PROTECTION FROM ABUSE',
       'So nobody can flood the site, the server counts requests per IP address. The address is only kept ' +
         'in memory for this and forgotten once its allowance is full again, after a little over an hour at ' +
