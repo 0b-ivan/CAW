@@ -70,8 +70,8 @@ Weitergabe von Bearbeitungen unter gleichen Bedingungen.
 
 Die Rechte der einzelnen deutschen Übersetzer und Fanbeiträge sowie
 die Lizenzkompatibilität sind **nicht abschließend geklärt**.
-Die Angabe im Manifest nennt beide Quellenhinweise und ist
-**keine rechtliche Freigabe**. Der Nutzer hat den Import trotz dieser
+Das Manifest nennt nur CC BY-NC-SA 2.0, weil die GPL-Angabe auf der
+falschen Prämisse beruht. Das ist **keine rechtliche Freigabe**. Der Nutzer hat den Import trotz dieser
 offenen Fragen ausdrücklich verlangt. Vor öffentlichem Betrieb und
 kommerzieller Nutzung muss die Rechtefrage geprüft werden.
 Die MIT-Lizenz von CAW erstreckt sich nicht auf die Kartentexte.

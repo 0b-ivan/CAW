@@ -42,8 +42,8 @@ class Prior99PackTests(unittest.TestCase):
         self.assertIs(pack["defaultSelected"], False)
         self.assertIn(SOURCE_REVISION, pack["sourceUrl"])
         self.assertIn("Prior99", pack["rightsHolder"])
-        self.assertIn("CC BY-NC-SA 2.0", pack["license"])
-        self.assertIn("GPL-3.0-or-later", pack["license"])
+        # The GPL label rests on a wrong premise (see ATTRIBUTION.md); only the CAH license is shown.
+        self.assertEqual(pack["license"], "CC BY-NC-SA 2.0")
         attribution = (PACK / "ATTRIBUTION.md").read_text(encoding="utf-8")
         self.assertIn(SOURCE_REVISION, attribution)
         self.assertIn("Cards Against Humanity", attribution)

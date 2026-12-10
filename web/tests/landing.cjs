@@ -165,8 +165,16 @@ async function checkInfoPages(browser) {
   const page = await browser.newPage({ locale: 'de-DE' });
   try {
     await page.goto(`${target}/lizenzen.html`);
-    await page.locator('.info-list li').first().waitFor();
-    assert.match(await page.locator('.info-list').textContent(), /CC BY-NC-SA 2\.0/);
+    // One row per card source, not per pack, and the CC license links to its text.
+    const packTable = page.locator('.info-table').first();
+    await packTable.locator('tbody tr').first().waitFor();
+    const { packs } = await (await page.request.get(`${target}/api/packs`)).json();
+    const sources = new Set(packs.map((pack) => `${pack.rightsHolder}|${pack.license}`));
+    assert.equal(await packTable.locator('tbody tr').count(), sources.size);
+    const ccLink = packTable.getByRole('link', { name: 'CC BY-NC-SA 2.0' }).first();
+    assert.equal(await ccLink.getAttribute('href'), 'https://creativecommons.org/licenses/by-nc-sa/2.0/');
+    assert.doesNotMatch(await page.locator('#content').textContent(), /GPL-3\.0-or-later \(Prior99 claim\)/);
+    assert.match(await page.locator('.info-table').nth(1).textContent(), /Apache-2\.0/);
     await page.goto(`${target}/datenschutz.html`);
     await page.locator('#content p').nth(4).waitFor();
     assert.match(await page.locator('#content').textContent(), /keine Cookies/);
