@@ -40,6 +40,21 @@ TEST_CASE("valid commands are read with their fields") {
   CHECK_FALSE(Protocol::parse(R"({"type":"start","player":"0123456789abcdef"})"));
 }
 
+TEST_CASE("seen cards come as at most 80 hashes per message") {
+  auto recent = Protocol::parse(R"({"type":"recent","cards":[0,4294967295]})");
+  REQUIRE(recent);
+  CHECK(recent->type == Command::Type::Recent);
+  CHECK(recent->cards == std::vector<std::uint32_t>{0, 4294967295u});
+  std::string many = R"({"type":"recent","cards":[)";
+  for (int i = 0; i < 81; ++i) many += (i ? ",1" : "1");
+  CHECK_FALSE(Protocol::parse(many + "]}"));
+  CHECK_FALSE(Protocol::parse(R"({"type":"recent","cards":[]})"));
+  CHECK_FALSE(Protocol::parse(R"({"type":"recent","cards":[-1]})"));
+  CHECK_FALSE(Protocol::parse(R"({"type":"recent","cards":[4294967296]})"));
+  CHECK_FALSE(Protocol::parse(R"({"type":"recent","cards":["abc"]})"));
+  CHECK_FALSE(Protocol::parse(R"({"type":"recent"})"));
+}
+
 TEST_CASE("anything else is refused") {
   CHECK_FALSE(Protocol::parse(""));
   CHECK_FALSE(Protocol::parse("not json"));

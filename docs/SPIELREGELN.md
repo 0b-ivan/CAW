@@ -34,6 +34,23 @@ Unter `≡` → SPIELREGELN, Details in [UI-KONZEPT.md 4.10](UI-KONZEPT.md#410-h
 - Pause, 15 Sekunden Warten auf fehlende Spieler, Kick, „nochmal“-Abstimmung:
   [KONZEPT.md Abschnitt 4](KONZEPT.md#4-spielregeln-übernommen-aus-der-firmware).
 
+## Mischen und Wiederholungen
+
+- Jeder Raum mischt mit einem eigenen Zufalls-Seed (`/dev/urandom`). Innerhalb
+  eines Raums kommt keine Frage und keine weiße Karte doppelt, bis der Stapel
+  einmal durch ist; „nochmal“ und ein Server-Neustart behalten den Stapel.
+- Seit 1.11.0 merkt sich der **Browser des Hosts** die Fragen und gespielten
+  Antworten seiner letzten Räume (bis 600 Karten, nur Hashes der Kartentexte in
+  `localStorage`, `caw.recent`). Beim START schickt er sie mit; der Server legt
+  sie zurück, als wären sie schon gezogen. Höchstens die Hälfte jedes Stapels
+  wird zurückgelegt, die neuesten zuerst, damit genug frische Karten bleiben.
+- Warum: Der Zufall war nie das Problem (Messung 10.12.2026: Überlappung
+  zwischen Räumen genau wie bei echtem Zufall), sondern die Deckgröße. Mit der
+  Cloud Edition (100 Fragen) kannte eine feste Runde ohne das in der 5. Session
+  schon ein Drittel der Fragen.
+- Code: `session/RecentCards.cpp`, `web/play/recent.js`, `holdBackPrompt`/
+  `holdBackAnswer` in `CardPartyCore.h` (CAW-Erweiterung, nicht aus der Firmware).
+
 ## Joker
 
 CAW-Erweiterung, nicht aus der Firmware (seit 1.5.0).
