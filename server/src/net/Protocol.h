@@ -40,6 +40,7 @@ struct Command {
     Packs,     // host only, lobby only: packs
     Lock,      // host only: no new players
     Unlock,
+    Recent,  // host only, lobby only: cards = hashes of cards seen in earlier rooms
   };
   Type type = Type::Join;
   std::string name;
@@ -50,6 +51,7 @@ struct Command {
   cardparty::Settings settings;
   std::vector<std::string> packs;
   std::string player;
+  std::vector<std::uint32_t> cards;
 };
 
 // Everything one connection may see. The hand is filled only for that connection's own seat.
