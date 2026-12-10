@@ -3,6 +3,16 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.7.2',
+    date: '2026-12-10',
+    de: [
+      'Behoben: Nach einem Update blieb die Spielseite bei VERBINDE MIT DER SESSION hängen.',
+    ],
+    en: [
+      'Fixed: after an update the game page could hang at CONNECTING TO THE SESSION.',
+    ],
+  },
+  {
     version: '1.7.1',
     date: '2026-12-10',
     de: [
