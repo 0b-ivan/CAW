@@ -758,11 +758,18 @@ div.choice { min-height: 48px; }
 .feedback-panel .proposal-content { margin: 4px 0 0; }
 .feedback-panel .feedback-input { min-height: 120px; }
 .feedback-panel .feedback-counter { font-size: 12px; text-align: right; margin-top: -4px; }
-.feedback-panel .feedback-context { border-block: var(--line); padding: 0; }
-.feedback-panel .feedback-context summary { list-style: none; letter-spacing: .05em; }
-.feedback-panel .feedback-context summary::-webkit-details-marker { display: none; }
-.feedback-panel .feedback-context summary::before { content: '+'; width: 2ch; flex: none; }
-.feedback-panel .feedback-context[open] summary::before { content: '−'; }
+.feedback-panel .feedback-context, .feedback-fold { border-block: var(--line); padding: 0; }
+.feedback-fold summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
+.feedback-fold p { margin: 0 0 12px; padding-left: 2ch; }
+.feedback-fold .info-list { margin: 0 0 12px; }
+.feedback-lists { display: flex; flex-direction: column; }
+.feedback-fold + .feedback-fold { border-top: 0; }
+.info-content .feedback-fold p { margin: 0 0 12px; }
+.feedback-panel .feedback-context summary, .feedback-fold summary { list-style: none; letter-spacing: .05em; }
+.feedback-panel .feedback-context summary::-webkit-details-marker,
+.feedback-fold summary::-webkit-details-marker { display: none; }
+.feedback-panel .feedback-context summary::before, .feedback-fold summary::before { content: '+'; width: 2ch; flex: none; }
+.feedback-panel .feedback-context[open] summary::before, .feedback-fold[open] summary::before { content: '−'; }
 .feedback-panel .feedback-context pre { padding: 0 0 12px 2ch; }
 .feedback-panel .menu-note { padding: 0; }
 .feedback-send { width: 100%; min-height: 48px; margin-top: 4px; border: var(--line); }

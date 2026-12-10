@@ -21,6 +21,7 @@ export const texts = {
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
     feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
+    feedbackNoteTitle: 'Was mitgeschickt wird und wo es landet',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0}, Browser-Kennung, ' +
       'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Nach Freigabe durch ' +
       'den Betreiber erscheint alles öffentlich als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
@@ -55,6 +56,9 @@ export const texts = {
       'CLOUD EDITION: Bearbeitung von „Cards Against the Cloud“ von Geisersoft (CC BY 4.0), von CAW frei ' +
         'auf Deutsch neu geschrieben und um eigene Karten ergänzt (weiße Karten 451–528). Dieselbe Lizenz, ' +
         'keine Verbindung zu Geisersoft.',
+      'DOWNTIME: Bearbeitung von „Cards Against Downtime“ der Paessler AG (2017, heute Paessler GmbH). ' +
+        'Das Original hat keine Lizenz; die Nutzung erfolgt ohne ausdrückliche Zustimmung. ' +
+        'Die Zustimmung ist angefragt, bei einer Absage wird das Pack entfernt. Keine Verbindung zu Paessler.',
     ],
     packsMissing: 'Die Liste der Packs ist gerade nicht erreichbar.',
     codeHeading: 'PROGRAMM',
@@ -158,6 +162,7 @@ export const texts = {
     feedbackLength: 'Please write {0} to {1} characters.',
     feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
+    feedbackNoteTitle: 'What is sent and where it ends up',
     feedbackNote: 'Only your text, version {0}, browser, screen size, language and this page\'s last ' +
       'script errors are sent. Once the operator has released it, all of it appears publicly as an ' +
       'issue in the CAW repository on GitHub, without an IP address. Do not enter names, session codes or contact details. In the game, use ' +
@@ -192,6 +197,9 @@ export const texts = {
       'CLOUD EDITION: adapted from “Cards Against the Cloud” by Geisersoft (CC BY 4.0), freely rewritten ' +
         'in German by CAW and extended with own cards (white cards 451–528). Same license, ' +
         'not affiliated with Geisersoft.',
+      'DOWNTIME: adapted from “Cards Against Downtime” by Paessler AG (2017, now Paessler GmbH). ' +
+        'The original has no license; it is used without explicit consent. ' +
+        'Consent has been requested; if Paessler declines, the pack is removed. Not affiliated with Paessler.',
     ],
     packsMissing: 'The list of packs cannot be reached right now.',
     codeHeading: 'PROGRAM',

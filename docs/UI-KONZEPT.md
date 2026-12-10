@@ -93,6 +93,9 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
   Freigabe, dann `[ ABSCHICKEN ]` (während des Sendens „WIRD GESENDET …“) und
   die Antwort fett zwischen zwei Linien. Die Zurück-Zeile jeder Menüseite
   heißt „‹ ZURÜCK“, Pfeil links.
+  Auf `/feedback.html` sind der Hinweis „Was mitgeschickt wird und wo es
+  landet“ (vor `[ ABSCHICKEN ]`) und die Listen OFFEN/ERLEDIGT ebenso
+  zugeklappt, damit das Formular oben bleibt.
 - **Ruhe:** Neu gezeichnet wird nur, wenn sich wirklich etwas ändert.
   Keine Endlosschleifen oder Lade-Animationen. Ausnahme: einmaliger
   CAW-Bootscreen beim ersten Seitenaufruf der Browser-Sitzung; kurze

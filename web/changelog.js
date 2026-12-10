@@ -9,11 +9,23 @@ export const changelog = [
       'FEEDBACK und KARTE MELDEN im Spiel aufgeräumt: klare Abschnitte, Zeichenzähler, aufklappbar, was mitgeschickt wird.',
       'Der Hinweis sagt jetzt richtig, dass Meldungen erst nach Freigabe öffentlich werden.',
       'ZURÜCK im Menü hat den Pfeil links, wo es hingeht.',
+      'Auf der FEEDBACK-Seite lassen sich Hinweis sowie OFFEN und ERLEDIGT aufklappen.',
     ],
     en: [
       'FEEDBACK and REPORT A CARD in the game tidied up: clear sections, a character count, and what is sent along folds open.',
       'The note now correctly says that reports only go public after they are released.',
       'BACK in the menu has its arrow on the left, where it goes.',
+      'On the FEEDBACK page the note and the OPEN and DONE lists fold open.',
+    ],
+  },
+  {
+    version: '1.13.0',
+    date: '2026-12-10',
+    de: [
+      'Neues Pack DOWNTIME: IT-Nerd-Humor nach „Cards Against Downtime“, nur für Erwachsene, nicht vorausgewählt, mit Jokern und im AWS-MODUS.',
+    ],
+    en: [
+      'New pack DOWNTIME: IT nerd humour after “Cards Against Downtime”, adults only, not selected by default, with jokers and in AWS MODE.',
     ],
   },
   {
