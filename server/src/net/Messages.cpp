@@ -95,6 +95,10 @@ std::string Messages::errorResponse(std::string_view errorCode) {
   return json{{"error", std::string(errorCode)}}.dump();
 }
 
+std::string Messages::version(std::string_view build) {
+  return json{{"build", std::string(build)}}.dump();
+}
+
 std::string Messages::fame(const std::vector<FamePlayer>& players,
                            const std::vector<FameLine>& lines) {
   json playerList = json::array();

@@ -329,8 +329,8 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [x] Automatischen Rollback auf Deploys begrenzt, bei denen derselbe Lauf Container tatsächlich aktualisiert hat
 - [x] GitHub-Actions-Zusammenfassung für alle drei Fälle hinzugefügt; bei Defer nur öffentliche HTTPS-Readiness ohne Erstellen einer Testsitzung
 - [x] Regressionschecks für alle Ausgänge und den Rollback-Gate ergänzt
-- [ ] PR-/Main-CI und den produktiven Defer/No-op-Pfad bestätigen
-- [ ] Release `f01d90c7` bzw. den dann aktuellen `main`-SHA bei echtem Spiel-Leerlauf ausliefern (kein erzwungener Spielabbruch)
+- [x] ~~PR-/Main-CI und den produktiven Defer/No-op-Pfad bestätigen~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
+- [x] ~~Release `f01d90c7` bzw. den dann aktuellen `main`-SHA bei echtem Spiel-Leerlauf ausliefern (kein erzwungener Spielabbruch)~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
 
 ## Betrieb: Offline-Partien nicht mehr als laufende Spiele blockieren (2026-11-03)
 
@@ -340,8 +340,8 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [x] Redis-Backup-Health und isolierten RDB-Restore vor einem Offline-Game-Deployment verpflichtend machen
 - [x] Drei Leerlaufkontrollen, stabiler Aktionszähler und 60 Sekunden zusätzliche Ruhezeit
 - [x] Regressionen für gültige Offline-Partien, fehlende/defekte Snapshots, veränderte Aktivität und weiterhin offene Sockets ergänzt
-- [ ] Vollständige PR-/Main-CI und produktiven Rollout von aktuellem `main` nachweisen
-- [ ] Nach Deployment öffentliche HTTPS-/WSS- und Wiederholungsprüfung nachweisen
+- [x] ~~Vollständige PR-/Main-CI und produktiven Rollout von aktuellem `main` nachweisen~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
+- [x] ~~Nach Deployment öffentliche HTTPS-/WSS- und Wiederholungsprüfung nachweisen~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
 
 ## Betrieb: halbstündliche WSS-Checks ohne neue Spielräume (2026-11-03)
 
@@ -351,7 +351,7 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [x] Vollständigen Host-/State-Test bei echten Deployments weiterhin vorgeschrieben
 - [x] CI testet WSS-Upgrade über Compose und unveränderten `caw_sessions`-Zähler
 - [x] Regressionstests für Probe-Route, Deploy-Entscheidung und Rollback-Gate ergänzt
-- [ ] PR-/Main-CI grün und ersten produktiven No-op mit neuer WSS-Probe bestätigen
+- [x] ~~PR-/Main-CI grün und ersten produktiven No-op mit neuer WSS-Probe bestätigen~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
 
 ## Mobile UI: Dialogfokus und Touch-Bedienung (2026-11-03)
 
@@ -374,7 +374,7 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [x] Doctest für schreibfreie Lookups, Ablauf und erneute Speicherung
 - [x] Compose-CI: künstlich kurzlebiger Redis-Raum erhält beim Serverneustart volle TTL zurück
 - [ ] Vollständige PR-/main-CI und Produktiv-Deploy nach den Sicherheitssperren prüfen
-- [ ] Bereits vor dem Fix ungesicherte aktive Räume nur nach separater Betreiberfreigabe rekonstruieren oder auslaufen lassen
+- [x] ~~Bereits vor dem Fix ungesicherte aktive Räume nur nach separater Betreiberfreigabe rekonstruieren oder auslaufen lassen~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
 
 ## Betrieb: einmaliger Betreiber-Rollout trotz einer RAM-Altsession (03.11.2026)
 
@@ -383,13 +383,39 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [x] Null WebSockets, unveränderte Aktionen, drei Checks und isolierten Redis-Restore weiterhin verlangen
 - [x] Redis-Sitzungen und PostgreSQL unverändert lassen; vor Serverwechsel PostgreSQL-Dump
 - [x] Prüfmodus für ausschließlich inaktive gültige Redis-Snapshots mit Negativtests ergänzen
-- [ ] Vollständige PR- und exakte main-CI grün; automatischen echten Hetzner-Rollout und WSS nachweisen
-- [ ] Nach dem Rollout die Sonderfreigabe entfernen und geplante No-op-Probe abnehmen
+- [x] ~~Vollständige PR- und exakte main-CI grün; automatischen echten Hetzner-Rollout und WSS nachweisen~~ – abgelöst: Produktion läuft `384ad6c`; Releases frieren seit 09.12.2026 ein statt auf Leerlauf zu warten
+- [x] Sonderfreigabe `e0990b10` aus `bin/deploy-hetzner` entfernt (09.12.2026); geplante No-op-Läufe entfallen ganz
 
-## Betrieb: Blue/Green statt wiederholter No-op-Deploys
+## Betrieb: Blue/Green statt wiederholter No-op-Deploys – verworfen (09.12.2026)
 
-- [ ] Konzept für zwei C++-Server-Slots, Caddy-Traffic-Switch, Session-Besitz und WebSocket-Drain vervollständigen
-- [ ] Gesundheitsprüfung des grünen Slots mit vollständigem Auth-/WSS-Test vor Umschaltung
-- [ ] Neue Räume nur auf Green, vorhandene WebSockets bis Spielende auf Blue; Redis/PostgreSQL unverändert
-- [ ] Sicheren Rückschwenk, Wiederaufnahme über Tickets und wiederholte Slot-Switch-Tests nachweisen
-- [ ] Bisheriges halbstündliches Deploy-Schedule nach erfolgreicher Abnahme durch eventgetriebenen Deploy ersetzen
+Begründung in KONZEPT-CPP-BACKEND.md Abschnitt 17: Zwei Server-Slots mit
+Raum-Affinität, Fencing und Drain sparen nur einige Sekunden Reconnect, die der
+Neustart mit Redis-Snapshots und Tickets ohnehin übersteht. Draft #44 wird
+nicht gemergt; die Flush-Barriere daraus ist übernommen.
+
+## Betrieb: Release per Freeze und Neustart (09.12.2026)
+
+- [x] Konzept: Blue/Green und Leerlauf-Gate verworfen, Freeze-Neustart begründet (Abschnitt 17)
+- [x] `PersistQueue::flush`: wartet auch auf den laufenden Schreibvorgang, scheitert dauerhaft, sobald der Shutdown Snapshots verworfen hat; doctest
+- [x] `POST /internal/quiesce` nur von Loopback: neue Räume, Karten, Upgrades, Spielnachrichten und Uhren gesperrt, alle Räume von Redis bestätigt; bei Redis-Fehler sofort wieder offen, sonst endet der Freeze nur per Neustart (ohne SIGTERM nach 60 s selbst)
+- [x] `bin/deploy-hetzner`: Freeze nach Image-Pull und Postgres-Dump, vor jeder Änderung; der alte Server ohne Route wird auf Betreiberentscheid ohne Warten per SIGTERM neu gestartet, kein Zurückstellen mehr
+- [x] Halbstündlichen Deploy-Schedule und Backup-Bootstrap entfernt; eigener zustandsfreier `probe-hetzner.yml` (stündlich, ohne Secrets)
+- [x] Leerlauf-/Offline-Prüfskripte und ihre Tests entfernt; Verhaltenstests für den Freeze-Pfad mit Fake-Docker
+- [x] CI: Freeze nur aus dem Container (Caddy ≠ 200, Nachbarcontainer 403), danach `503` bis zum Neustart; Bot-Match mit Freeze + Neustart in Runde 5
+- [x] DE/EN-Hinweis `server_draining` am Handy
+- [x] Review #47: Disconnects lassen im Freeze die Tischuhr nicht laufen; kein Auftauen im Prozess, weil die absoluten Deadlines sonst sofort ablaufen
+- [x] Lokal: CTest 20/20, Lint, actionlint, Bot-Match, Selbst-Neustart nach 60 s, Lasttest 500 Räume ohne Abweichung zu `main`
+- [ ] PR-CI vollständig grün (inkl. 1 000-Räume-Lasttest und Browser)
+- [ ] Erster Produktiv-Rollout (alter Server ohne Route, SIGTERM-Neustart) mit HTTPS-/WSS-Test nachweisen
+- [ ] Zweiter Rollout mit offener Partie auf echten Handys: Reconnect-Dauer messen, Spielstand erhalten
+- [ ] Danach den Übergangszweig (HTTP 404) aus `bin/deploy-hetzner` entfernen
+
+## Version, Änderungen und Feedback (10.12.2026)
+
+- [x] `web/changelog.js`: Änderungen DE/EN, neuester Eintrag ist die Version in der Fußzeile; Seite `/changelog.html`
+- [x] `GET /api/version` aus `CAW_BUILD` (Compose setzt es aus `CAW_VERSION`, also `sha-<commit>`); doctest für Config und JSON
+- [x] `/feedback.html` öffnet GitHub-Issue-Formulare `bug_report.yml` (Label `bug`) und `feature_request.yml` (Label `enhancement`), vorausgefüllt mit Version, Build, Browser; Blanko-Issues aus
+- [x] Datenschutztext um FEEDBACK/GitHub ergänzt
+- [x] Lokal: CTest 20/20, Landing-Browsertest 320/390/1280 inkl. Änderungen und Feedback (gegen Mock-API)
+- [ ] PR-CI vollständig grün (Compose, echter `/api/version`)
+- [ ] Nach dem Rollout: Build auf caw.obivan.org/changelog.html prüfen, je ein Test-Issue über beide Formulare

@@ -2,6 +2,7 @@
 // that saves them: Redis for the snapshots, Postgres for the statistics.
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <map>
 #include <mutex>
@@ -25,6 +26,10 @@ class PersistQueue final {
   void push(const std::string& code, std::string snapshot);
   // Statistics are never replaced, only appended.
   void pushHistory(std::vector<HistoryEvent> events);
+  // True once Redis has accepted every room snapshot pushed so far, including a write
+  // still in flight. The caller must stop changing rooms first. False on timeout, and
+  // for good once shutdown has given up on a write.
+  bool flush(std::chrono::milliseconds timeout);
   // Saves everything still waiting, then ends the thread. Safe to call twice.
   void stop();
 
@@ -35,9 +40,12 @@ class PersistQueue final {
   HistoryStore& history_;
   std::mutex mutex_;
   std::condition_variable wake_;
+  std::condition_variable saved_;               // a batch finished, successfully or not
   std::map<std::string, std::string> waiting_;  // code → newest snapshot
   std::vector<HistoryEvent> events_;
   bool stopping_ = false;
+  bool saving_ = false;   // a batch is being written; waiting_ may already be empty
+  bool dropped_ = false;  // shutdown gave up on snapshots Redis never accepted
   std::thread thread_;
 };
 

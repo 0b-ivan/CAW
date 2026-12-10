@@ -35,6 +35,8 @@ class Messages {
   static std::string sessionCreated(std::string_view code, std::string_view hostToken);
   static std::string publicRoom(std::string_view code, std::string_view language);
   static std::string errorResponse(std::string_view errorCode);
+  // GET /api/version: {"build":"sha-<commit>"}; the players' version number lives in web/.
+  static std::string version(std::string_view build);
   // GET /api/fame: names with their word, counts and recent winning sentences; no ids.
   static std::string fame(const std::vector<FamePlayer>& players,
                           const std::vector<FameLine>& lines);

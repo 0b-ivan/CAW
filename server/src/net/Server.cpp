@@ -31,12 +31,33 @@ void jsonReply(uWS::HttpResponse<false>* response, std::string_view status,
       ->end(payload);
 }
 
+// The binary peer address, never a header: only a process in the same container
+// (127.0.0.1, ::1 or ::ffff:127.0.0.1) may freeze the server.
+bool isLoopback(std::string_view address) {
+  const auto byte = [address](std::size_t index) {
+    return static_cast<unsigned char>(address[index]);
+  };
+  if (address.size() == 4) return byte(0) == 127;
+  if (address.size() != 16) return false;
+  for (std::size_t index = 0; index < 10; ++index)
+    if (byte(index) != 0) return false;
+  const bool ipv6 = byte(10) == 0 && byte(11) == 0 && byte(12) == 0 && byte(13) == 0 &&
+                    byte(14) == 0 && byte(15) == 1;
+  const bool mappedIpv4 = byte(10) == 255 && byte(11) == 255 && byte(12) == 127;
+  return ipv6 || mappedIpv4;
+}
+
+void draining(uWS::HttpResponse<false>* response) {
+  jsonReply(response, "503 Service Unavailable", Messages::errorResponse("server_draining"));
+}
+
 void createRoom(uWS::HttpResponse<false>* response, SessionRegistry& sessions,
-                PersistQueue& persist) {
+                PersistQueue& persist, const bool& frozen) {
   auto request = std::make_shared<RequestBody>();
   // onAborted keeps the request buffer alive until the client disconnects.
   response->onAborted([request]() { request->content.clear(); });
-  response->onData([response, &sessions, &persist, request](std::string_view chunk, bool final) {
+  response->onData([response, &sessions, &persist, &frozen, request](std::string_view chunk,
+                                                                     bool final) {
     if (!request->tooLarge) {
       if (chunk.size() > 1024 - request->content.size())
         request->tooLarge = true;
@@ -44,6 +65,8 @@ void createRoom(uWS::HttpResponse<false>* response, SessionRegistry& sessions,
         request->content.append(chunk);
     }
     if (!final) return;
+    // A slow upload can finish after the server was frozen.
+    if (frozen) return draining(response);
     if (request->tooLarge) {
       jsonReply(response, "413 Payload Too Large", Messages::errorResponse("body_too_large"));
       return;
@@ -92,11 +115,43 @@ bool Server::admitted(RateLimiter& limiter, uWS::HttpResponse<false>* response,
 }
 
 void Server::registerRoutes(uWS::App& app) {
+  registerQuiesceRoute(app);
   registerSessionRoutes(app);
   // Register the exact probe route before the session-code wildcard.
   registerProbeSocket(app);
   registerGameSocket(app, false);
   registerGameSocket(app, true);
+}
+
+void Server::registerQuiesceRoute(uWS::App& app) {
+  app.post("/internal/quiesce", [this](auto* response, auto*) {
+    if (!isLoopback(response->getRemoteAddress())) {
+      jsonReply(response, "403 Forbidden", Messages::errorResponse("forbidden"));
+      return;
+    }
+    if (!freezeAndSave()) {
+      jsonReply(response, "503 Service Unavailable",
+                Messages::errorResponse("snapshot_unavailable"));
+      return;
+    }
+    jsonReply(response, "200 OK", R"({"status":"saved"})");
+  });
+}
+
+bool Server::freezeAndSave() {
+  frozen_ = true;
+  frozenUntil_ = std::chrono::steady_clock::now() + kFreezeTimeout;
+  // Runs on the game thread, so no action can slip in between these lines.
+  for (const auto& room : sessions_.all()) persist(room.first);
+  dirtyOrder_.clear();
+  dirty_.clear();
+  if (persist_.flush(kFlushTimeout)) {
+    log::info("Rooms frozen and saved; waiting for the restart");
+    return true;
+  }
+  frozen_ = false;
+  log::error("Redis did not confirm the room snapshots; play continues");
+  return false;
 }
 
 void Server::registerProbeSocket(uWS::App& app) {
@@ -141,6 +196,7 @@ void Server::registerSessionRoutes(uWS::App& app) {
     jsonReply(response, "200 OK", Messages::customCards(sessions_.customCards(code)));
   });
   app.put("/api/sessions/:code/cards", [this](auto* response, auto* request) {
+    if (frozen_) return draining(response);
     if (!admitted(roomLimit_, response, request)) return;
     const std::string code(request->getParameter(0));
     const std::string_view authorization = request->getHeader("authorization");
@@ -160,6 +216,7 @@ void Server::registerSessionRoutes(uWS::App& app) {
           body->content.append(chunk);
       }
       if (!final) return;
+      if (frozen_) return draining(response);
       if (body->tooLarge) {
         jsonReply(response, "413 Payload Too Large", Messages::errorResponse("body_too_large"));
         return;
@@ -270,7 +327,9 @@ void Server::registerSessionRoutes(uWS::App& app) {
     });
   });
   auto createHandler = [this](auto* response, auto* request) {
-    if (admitted(createLimit_, response, request)) createRoom(response, sessions_, persist_);
+    if (frozen_) return draining(response);
+    if (admitted(createLimit_, response, request))
+      createRoom(response, sessions_, persist_, frozen_);
   };
   app.post("/api/sessions", createHandler);
   app.get("/api/sessions/:code", [this](auto* response, auto* request) {
@@ -292,6 +351,8 @@ void Server::registerGameSocket(uWS::App& app, bool screen) {
   // Above this, uWebSockets drops frames for that socket; it is resynced on drain.
   behavior.maxBackpressure = 64 * 1024;
   behavior.upgrade = [this, screen](auto* response, auto* request, auto* context) {
+    // A resume rotates the seat ticket; the client retries after the restart.
+    if (frozen_) return draining(response);
     if (!admitted(roomLimit_, response, request)) return;
     const std::string code(request->getParameter(0));
     if (sessions_.find(code) == nullptr) {
@@ -322,6 +383,10 @@ void Server::registerGameSocket(uWS::App& app, bool screen) {
 }
 
 void Server::onMessage(Socket* socket, std::string_view text) {
+  if (frozen_) {
+    socket->send(Protocol::error("server_draining"), uWS::OpCode::TEXT);
+    return;
+  }
   SocketData& data = *socket->getUserData();
   Session* session = sessions_.find(data.code);
   if (session == nullptr) {
@@ -345,6 +410,7 @@ void Server::onMessage(Socket* socket, std::string_view text) {
 }
 
 void Server::onDrain(Socket* socket) {
+  if (frozen_) return;
   SocketData& data = *socket->getUserData();
   if (!data.needsResync || socket->getBufferedAmount() > 0) return;
   Session* session = sessions_.find(data.code);
@@ -358,6 +424,8 @@ void Server::onClose(Socket* socket) {
   const SocketData data = *socket->getUserData();
   sockets_.erase(data.id);
   metrics_.sockets = sockets_.size();
+  // A disconnect runs the table clock; frozen rooms must stay as Redis holds them.
+  if (frozen_) return;
   Session* session = sessions_.find(data.code);
   if (session == nullptr) return;
   session->connectionClosed(data.id, millisNow());
@@ -395,6 +463,13 @@ void Server::persist(const std::string& code) {
 
 void Server::tickAll() {
   if (stop_) return shutdown();
+  if (frozen_) {
+    // No clock fires while frozen. Thawing in place would let the absolute
+    // deadlines jump; a restart restores the saved remaining time instead.
+    if (std::chrono::steady_clock::now() < frozenUntil_) return;
+    log::warn("No restart after freezing the rooms; restarting to resume them");
+    return shutdown();
+  }
   const auto started = std::chrono::steady_clock::now();
   sessions_.expire();
   const std::uint32_t now = millisNow();
