@@ -1,0 +1,17 @@
+{
+  "_comment": "German adaptation of Cards Against the Cloud by Geisersoft (CC BY 4.0), heavily rewritten, plus own cards; see ATTRIBUTION.md.",
+  "packs": [
+    {
+      "id": "cloud-edition",
+      "file": "cloud.csv",
+      "title": "Cloud Edition",
+      "language": "de",
+      "license": "CC BY 4.0",
+      "rightsHolder": "Geisersoft (Vorlage Cards Against the Cloud); Bearbeitung und eigene Karten: CAW",
+      "sourceUrl": "https://github.com/michaelgeiser/cards-against-the-cloud/",
+      "defaultSelected": false,
+      "awsMode": true,
+      "jokers": "jokers.txt"
+    }
+  ]
+}

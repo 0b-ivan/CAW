@@ -25,6 +25,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_prior99_importer.py'
       - name: Audit imported Prior99 deck and attribution
         run: python3 -m unittest discover -s tests -p 'test_vendored_prior99_pack.py'
+      - name: Check the Cloud Edition pack, its jokers and the grammar of every pairing
+        run: python3 -m unittest discover -s tests -p 'test_cloud_edition_pack.py'
       - name: Create ephemeral test configuration
         run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > deploy/.env
       - name: Validate existing-Tunnel Compose and Caddy origin
@@ -143,12 +145,12 @@ jobs:
           $compose up --detach --wait --wait-timeout 90 server
           test "$(create)" = 201
           echo "PASS: only the container itself can freeze the rooms; a restart ends it"
-      - name: The image loads seven credited card packs, including opt-in Prior99
+      - name: The image loads eight credited card packs, including opt-in Prior99 and Cloud Edition
         run: |
           curl --fail --silent http://localhost:8080/api/packs | python3 -c '
           import json, sys
           packs = json.load(sys.stdin)["packs"]
-          assert len(packs) == 7, packs
+          assert len(packs) == 8, packs
           original = [p for p in packs if p["id"].startswith("cvh-")]
           assert len(original) == 6
           assert sum(p["prompts"] for p in original) == 585
@@ -157,7 +159,11 @@ jobs:
           prior99 = next(p for p in packs if p["id"] == "prior99-fullformat-german")
           assert prior99["prompts"] == 107 and prior99["answers"] == 610, prior99
           assert prior99["rightsHolder"] and prior99["sourceUrl"] and prior99["license"]
-          print("PASS seven packs: 692 prompts, 1789 answers; Prior99 credited")'
+          cloud = next(p for p in packs if p["id"] == "cloud-edition")
+          assert cloud["prompts"] == 100 and cloud["answers"] == 528, cloud
+          assert cloud["license"] == "CC BY 4.0" and "Geisersoft" in cloud["rightsHolder"], cloud
+          assert cloud["awsMode"] is True, cloud
+          print("PASS eight packs: 792 prompts, 2317 answers; Prior99 and Cloud Edition credited")'
       - name: Feedback without an account lands in Postgres; the honeypot and bad input do not
         run: |
           set -euo pipefail

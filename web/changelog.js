@@ -3,6 +3,18 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.5.0',
+    date: '2026-12-10',
+    de: [
+      'Neues Pack CLOUD EDITION für Cloud- und Ops-Leute, nur für Erwachsene und nicht vorausgewählt.',
+      'Mit der Cloud Edition erscheinen der AWS-MODUS im Pack-Menü und Joker-Karten mit Goldrahmen.',
+    ],
+    en: [
+      'New pack CLOUD EDITION for cloud and ops people, adults only and not selected by default.',
+      'With the Cloud Edition, AWS MODE appears in the pack menu, and joker cards with a gold frame.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-10',
     de: [
