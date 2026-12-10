@@ -42,6 +42,9 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reason text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS ticket text NOT NULL DEFAULT '';
 -- Set by the operator (bin/feedback approve); only approved messages become public issues.
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS approved boolean NOT NULL DEFAULT false;
+-- The sender took the report back. Its text is gone already; the row only waits until the
+-- issue workflow has emptied and closed the issue (bin/feedback withdrawn, forget).
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS withdrawn boolean NOT NULL DEFAULT false;
 -- Since the Wall of Fame is opt-in, only players who chose it are listed. Rows from before
 -- stay hidden until their device plays again with the choice made, or expire.
 ALTER TABLE players ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT false;
@@ -78,7 +81,22 @@ void dropOldRows(pqxx::work& tx) {
       std::to_string(PostgresStore::kKeepLines) + " LIMIT 1)");
 }
 
+// Unread reports go at once. Approved ones may be on their way to GitHub right now, so the row
+// stays without its text until the workflow has dealt with the issue.
+void withdraw(pqxx::work& tx, const std::string& ticket) {
+  const std::string match = "ticket = " + tx.quote(ticket) + " AND NOT withdrawn";
+  tx.exec("DELETE FROM feedback WHERE " + match + " AND issue IS NULL AND NOT approved");
+  tx.exec(
+      "UPDATE feedback SET withdrawn = true, message = '', context = '', card = '', "
+      "browser = '', version = '', ticket = '' WHERE " +
+      match);
+}
+
 void saveMessage(pqxx::work& tx, const Feedback& message) {
+  if (message.kind == "withdraw") {
+    withdraw(tx, message.ticket);
+    return;
+  }
   // A +1 belongs to its issue from the start, so the issue workflow never opens one for it.
   const std::string issue = message.vote ? std::to_string(message.vote) : "NULL";
   tx.exec(

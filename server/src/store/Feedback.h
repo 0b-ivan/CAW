@@ -8,7 +8,9 @@
 namespace caw {
 
 struct Feedback {
-  std::string kind;          // "bug", "idea", "card" or "vote"
+  // "bug", "idea", "card" or "vote"; "withdraw" carries only the ticket of a report its
+  // sender takes back (POST /api/feedback/withdraw), see PostgresStore.
+  std::string kind;
   std::string text;          // what the visitor wrote; may be empty for a card report
   std::string version;       // web version and build, as the page shows it
   std::string browser;       // the browser's user agent
