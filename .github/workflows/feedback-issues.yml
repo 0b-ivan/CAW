@@ -1,0 +1,74 @@
+name: Feedback to GitHub issues
+
+# Anonymous messages from caw.obivan.org/feedback.html wait in Postgres on the
+# Hetzner host. Every 15 minutes this workflow fetches the new ones over SSH,
+# opens one public issue each (label feedback) and notes the issue number on
+# the host, so no message is opened twice. No GitHub token lives on the server.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs at once could open the same message twice.
+concurrency:
+  group: feedback-issues
+  cancel-in-progress: false
+
+jobs:
+  issues:
+    if: github.repository == '0b-ivan/CAW'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    env:
+      CAW_SSH_HOST: ${{ secrets.CAW_SSH_HOST }}
+      CAW_SSH_USER: ${{ secrets.CAW_SSH_USER }}
+      CAW_SSH_KEY: ${{ secrets.CAW_SSH_PRIVATE_KEY }}
+      CAW_SSH_KNOWN_HOSTS: ${{ secrets.CAW_SSH_KNOWN_HOSTS }}
+      CAW_SSH_PORT: ${{ vars.CAW_SSH_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Authenticate to the existing Hetzner host
+        run: |
+          set -euo pipefail
+          test -n "$CAW_SSH_HOST" && test -n "$CAW_SSH_USER"
+          test -n "$CAW_SSH_KEY" && test -n "$CAW_SSH_KNOWN_HOSTS"
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$CAW_SSH_KEY" > "$HOME/.ssh/caw_deploy"
+          printf '%s\n' "$CAW_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/caw_deploy" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/caw_deploy" >/dev/null
+      - name: Fetch messages that have no issue yet
+        run: |
+          set -euo pipefail
+          ssh -T -i "$HOME/.ssh/caw_deploy" \
+            -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$CAW_SSH_USER@$CAW_SSH_HOST" \
+            "cd /opt/caw && COMPOSE_PROJECT_NAME=caw bin/feedback export" > "$RUNNER_TEMP/feedback.jsonl"
+          echo "$(grep -c . "$RUNNER_TEMP/feedback.jsonl" || true) new message(s)"
+      - name: Open one issue per message
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 bin/feedback-issues.py "$RUNNER_TEMP/feedback.jsonl" "$RUNNER_TEMP/opened.txt"
+      # Also after a failure halfway: every issue already opened is noted on the host.
+      - name: Note the issue numbers on the host
+        if: always()
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/opened.txt" || exit 0
+          pairs="$(tr '\n' ' ' < "$RUNNER_TEMP/opened.txt")"
+          if [[ ! "$pairs" =~ ^([0-9]+\ [0-9]+\ )+$ ]]; then
+            echo "FAIL: unexpected mapping: $pairs" >&2
+            exit 1
+          fi
+          ssh -T -i "$HOME/.ssh/caw_deploy" \
+            -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$CAW_SSH_USER@$CAW_SSH_HOST" \
+            "cd /opt/caw && COMPOSE_PROJECT_NAME=caw bin/feedback mark $pairs"

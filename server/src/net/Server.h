@@ -35,6 +35,8 @@ class Server final {
   static constexpr std::chrono::milliseconds kSnapshotBudget{20};
   // A release freezes the rooms, waits this long for Redis, then restarts the server.
   static constexpr std::chrono::seconds kFlushTimeout{5};
+  // Feedback messages per hour from all visitors together, whatever the rate limit says.
+  static constexpr double kFeedbackPerHour = 60;
 
   // `stop` is set from the SIGTERM handler; the clock notices it and shuts down.
   // Requests per minute and client address for joining and looking up rooms; creating a
@@ -52,6 +54,8 @@ class Server final {
 
  private:
   void registerSessionRoutes(uWS::App& app);
+  // POST /api/feedback: a message from the feedback page, saved in Postgres.
+  void registerFeedbackRoute(uWS::App& app);
   // POST /internal/quiesce from inside the container, before a release restarts us.
   void registerQuiesceRoute(uWS::App& app);
   // Freezes every room and waits until Redis holds all of them. False, and unfrozen
@@ -85,6 +89,8 @@ class Server final {
   Metrics& metrics_;
   RateLimiter createLimit_;
   RateLimiter roomLimit_;
+  RateLimiter feedbackLimit_;
+  RateLimiter feedbackTotal_;
   const std::atomic<bool>& stop_;
   // While frozen, nothing may change a room: Redis already holds the state players see.
   bool frozen_ = false;
