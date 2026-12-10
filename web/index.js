@@ -1,6 +1,6 @@
 // Landing page: new session, join by code, language and the one-shot Cut Deck introduction.
 import { translations } from './translations.js';
-import { currentVersion } from './changelog.js';
+import { historyVersion, loadCurrentVersion } from './changelog.js';
 
 const landing = document.querySelector('#landing');
 const boot = document.querySelector('#boot-screen');
@@ -14,6 +14,8 @@ const introKey = 'caw.intro.seen';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let pendingTimers = [];
+// The history's version first; the released one replaces it once loaded.
+let currentVersion = historyVersion;
 let introRun = 0;
 
 function storedLanguage() {
@@ -164,5 +166,11 @@ document.addEventListener('keydown', (event) => {
 });
 
 versionLink.textContent = `v${currentVersion}`;
+loadCurrentVersion().then((version) => {
+  currentVersion = version;
+  versionLink.textContent = `v${version}`;
+  const copy = translations[document.documentElement.lang];
+  versionLink.setAttribute('aria-label', copy.versionLabel.replace('{0}', version));
+});
 setLanguage(storedLanguage() ?? (navigator.language.startsWith('de') ? 'de' : 'en'));
 if (!hasSeenIntro() && !reducedMotion.matches) startIntro();
