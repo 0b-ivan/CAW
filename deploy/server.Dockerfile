@@ -8,13 +8,13 @@ COPY server/CMakeLists.txt server/CMakeLists.txt
 COPY server/cmake server/cmake
 # Fetch and compile dependencies before source changes invalidate the build cache.
 RUN cmake -S server -B build -G Ninja -DCAW_DEPENDENCIES_ONLY=ON -DCAW_BUILD_SERVER=ON \
-    && cmake --build build -j 2
+    && cmake --build build --parallel
 
 ARG CMAKE_BUILD_TYPE=Release
 COPY server server
 RUN cmake -S server -B build -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
     -DCAW_DEPENDENCIES_ONLY=OFF -DCAW_BUILD_SERVER=ON \
-    && cmake --build build -j 2 \
+    && cmake --build build --parallel \
     && ctest --test-dir build --output-on-failure
 
 # Tooling lives only in the builder; CI runs bin/lint against the saved build database.

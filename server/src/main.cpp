@@ -81,7 +81,7 @@ int main() {
           ->end(caw::Messages::version(config.build));
     });
     caw::Server server(sessions, packs, fame, persist, metrics, config.rateLimitPerMinute,
-                       stopRequested);
+                       std::chrono::seconds(config.freezeTimeoutSeconds), stopRequested);
     server.registerRoutes(app);
     app.get("/metrics", [&](auto* response, auto*) {
       metrics.sessions = sessions.activeCount();

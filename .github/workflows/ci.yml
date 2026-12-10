@@ -15,6 +15,8 @@ jobs:
       HTTPS_PORT: "8443"
       # The tests open many sockets from one address; the limit itself is checked at the end.
       RATE_LIMIT_PER_MINUTE: "1000000"
+      # The freeze-clock test waits out one freeze; 15 s keeps its 60 s answer clock check meaningful.
+      FREEZE_TIMEOUT_SECONDS: "15"
     steps:
       - uses: actions/checkout@v4
       - name: Offline tests for external CSV download sources
@@ -55,15 +57,37 @@ jobs:
           # Validate workflow structure and expressions, not only shell syntax.
           docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 \
             -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/deploy-hetzner.yml .github/workflows/hetzner-ssh-preflight.yml .github/workflows/release-candidate.yml .github/workflows/redis-backup-audit.yml .github/workflows/probe-hetzner.yml
+      # Layer cache in the GitHub Actions cache: apt, dependencies and an unchanged server
+      # build are reused; pull requests read the cache that main wrote.
+      - uses: docker/setup-buildx-action@v3
       - name: Build C++20 and run CTest in Debian
-        run: |
-          docker build --target build -t caw-build -f deploy/server.Dockerfile .
-          docker run --rm caw-build ctest --test-dir /app/build --output-on-failure
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/server.Dockerfile
+          target: build
+          tags: caw-build
+          load: true
+          cache-from: type=gha,scope=caw-build
+          cache-to: type=gha,scope=caw-build,mode=max
       - name: Check formatting and clang-tidy
         run: |
           docker run --rm caw-build ./bin/lint
-      - name: Build runtime image and start Compose
-        run: docker compose -f deploy/compose.yml up --build --detach --wait --wait-timeout 180
+      - name: Build runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/server.Dockerfile
+          target: runtime
+          # The image name Compose uses, so `up` starts this build instead of pulling.
+          tags: ghcr.io/0b-ivan/caw-server:latest
+          load: true
+          cache-from: |
+            type=gha,scope=caw-build
+            type=gha,scope=caw-runtime
+          cache-to: type=gha,scope=caw-runtime,mode=max
+      - name: Start Compose
+        run: docker compose -f deploy/compose.yml up --no-build --detach --wait --wait-timeout 180
       - name: Probe Caddy and dependency outage recovery
         run: ./bin/smoke
       - name: Redis backup and isolated restore of a synthetic key
@@ -181,10 +205,13 @@ jobs:
           "docker compose -f deploy/compose.yml exec -T server curl -fsS -X POST
           http://127.0.0.1:8080/internal/quiesce &&
           docker compose -f deploy/compose.yml restart server"
+      # The runner image ships Google Chrome; downloading Chromium and its apt dependencies
+      # cost about 45 s per run.
       - name: "Browser: landing page and a full match on four phones"
+        env:
+          CAW_CHROME_PATH: /usr/bin/google-chrome
         run: |
           npm install --no-save --prefix /tmp/caw-browser playwright@1.56.1
-          /tmp/caw-browser/node_modules/.bin/playwright install --with-deps chromium
           CAW_SCREENSHOT_DIR=/tmp/caw-ui NODE_PATH=/tmp/caw-browser/node_modules node web/tests/landing.cjs
           CAW_SCREENSHOT_DIR=/tmp/caw-ui CAW_EXPECT_FAME=1 NODE_PATH=/tmp/caw-browser/node_modules node web/tests/play.cjs
       - name: Upload UI screenshots for PR review

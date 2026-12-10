@@ -1,5 +1,6 @@
 // A frozen room keeps its round and its answer clock when no release restarts the
-// server: after 60 s it restarts itself and restores the saved remaining time.
+// server: after FREEZE_TIMEOUT_SECONDS (default 60) it restarts itself and restores the
+// saved remaining time. CI shortens the timeout so this test does not idle for a minute.
 // Usage: node tests/bots/freeze-clock.mjs <base-url> "<command that freezes the server>"
 import { execSync } from "node:child_process";
 
@@ -7,6 +8,7 @@ const base = process.argv[2] ?? "http://localhost:8080";
 const freezeCommand = process.argv[3];
 const wsBase = base.replace(/^http/, "ws");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const freezeSeconds = Number(process.env.FREEZE_TIMEOUT_SECONDS ?? 60);
 
 function fail(message) {
   console.error(`FAIL: ${message}`);
@@ -63,8 +65,8 @@ await until("round 1", () => players[0].state.phase === "playing" && players[0].
 const round = players[0].state.round;
 
 execSync(freezeCommand, { stdio: "inherit" });
-// Longer than the 60 s freeze: in place, the absolute deadline would have expired.
-await sleep(65000);
+// Longer than the freeze: in place, an absolute deadline this close would have expired.
+await sleep((freezeSeconds + 5) * 1000);
 await until("room back after the self-restart",
             async () => (await fetch(`${base}/api/sessions/${room.code}`)).status === 200, 60000);
 const back = await openTab(room.code);

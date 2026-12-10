@@ -91,7 +91,7 @@ void createRoom(uWS::HttpResponse<false>* response, SessionRegistry& sessions,
 
 Server::Server(SessionRegistry& sessions, const PackLibrary& packs, const FameCache& fame,
                PersistQueue& persist, Metrics& metrics, double requestsPerMinute,
-               const std::atomic<bool>& stop)
+               std::chrono::seconds freezeTimeout, const std::atomic<bool>& stop)
     : sessions_(sessions),
       packs_(packs),
       fame_(fame),
@@ -100,7 +100,8 @@ Server::Server(SessionRegistry& sessions, const PackLibrary& packs, const FameCa
       // Keep the production burst at five; a raised test limit must also raise capacity.
       createLimit_(requestsPerMinute / 10, std::max(5.0, requestsPerMinute / 60)),
       roomLimit_(requestsPerMinute, requestsPerMinute / 2),
-      stop_(stop) {}
+      stop_(stop),
+      freezeTimeout_(freezeTimeout) {}
 
 // Caddy is the only way in and sets X-Forwarded-For; the server port is not published.
 bool Server::admitted(RateLimiter& limiter, uWS::HttpResponse<false>* response,
@@ -140,7 +141,7 @@ void Server::registerQuiesceRoute(uWS::App& app) {
 
 bool Server::freezeAndSave() {
   frozen_ = true;
-  frozenUntil_ = std::chrono::steady_clock::now() + kFreezeTimeout;
+  frozenUntil_ = std::chrono::steady_clock::now() + freezeTimeout_;
   // Runs on the game thread, so no action can slip in between these lines.
   for (const auto& room : sessions_.all()) persist(room.first);
   dirtyOrder_.clear();

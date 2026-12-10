@@ -46,6 +46,7 @@ Config readConfig() {
   config.logLevel = environment("LOG_LEVEL", "info");
   config.packsDir = environment("PACKS_DIR", "/app/packs");
   config.rateLimitPerMinute = number("RATE_LIMIT_PER_MINUTE", "60", 10000000);
+  config.freezeTimeoutSeconds = number("FREEZE_TIMEOUT_SECONDS", "60", 3600);
   config.build = environment("CAW_BUILD", "dev");
   if (!isBuildTag(config.build)) throw std::runtime_error("Invalid CAW_BUILD");
   if (!config.publicUrl.starts_with("http://") && !config.publicUrl.starts_with("https://"))

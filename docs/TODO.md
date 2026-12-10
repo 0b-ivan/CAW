@@ -409,3 +409,14 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Lokal: CTest 20/20, Landing-Browsertest 320/390/1280 inkl. Änderungen und Feedback (gegen Mock-API)
 - [ ] PR-CI vollständig grün (Compose, echter `/api/version`)
 - [ ] Nach dem Rollout: Build auf caw.obivan.org/changelog.html prüfen, je ein Test-Issue über beide Formulare
+
+## CI/CD: schnellere Pipeline (10.12.2026)
+
+Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
+
+- [x] Docker-Build per Buildx mit Layer-Cache im GitHub-Actions-Cache (`type=gha`), Build- und Runtime-Stufe getrennt gecacht
+- [x] `cmake --build --parallel` statt `-j 2` (Runner hat 4 Kerne)
+- [x] Browser-Test mit dem vorinstallierten Google Chrome (`CAW_CHROME_PATH`) statt Chromium-Download plus apt
+- [x] `FREEZE_TIMEOUT_SECONDS` (Standard 60), CI nutzt 15 s; Freeze-Clock-Test wartet Timeout + 5 s statt fest 65 s
+- [x] Deploy baut das Image parallel zum CI-Gate, Push nach GHCR erst nach grüner CI
+- [ ] Vorher/Nachher-Zeiten aus der PR-CI und dem ersten `main`-Deploy eintragen
