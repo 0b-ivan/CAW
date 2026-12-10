@@ -573,7 +573,17 @@ async function run(browser) {
   await openMenuPage(players[1], 'KARTE VORSCHLAGEN');
   await players[1].locator('#proposal-type').selectOption('answer');
   await players[1].locator('#proposal-text').fill('Synthetischer Antwortvorschlag');
+  // A draft typed while the first one is still on its way must survive the reply.
+  await players[1].route('**/proposals', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
   await players[1].getByRole('button', { name: '[ VORSCHLAGEN ]' }).click();
+  await players[1].locator('#proposal-text').fill('Nächster Entwurf');
+  await players[1].locator('#menu-body', { hasText: 'DEM HOST VORGESCHLAGEN.' }).waitFor();
+  assert.equal(await players[1].locator('#proposal-text').inputValue(), 'Nächster Entwurf',
+    'a reply must not clear a newer, unsent proposal');
+  await players[1].unroute('**/proposals');
   await players[1].locator('#menu-close').click();
   assert.equal(await players[0].evaluate(async (room) =>
     (await fetch('/api/sessions/' + room + '/proposals')).status, code), 403,
@@ -585,6 +595,10 @@ async function run(browser) {
         'Content-Type': 'application/json',
       }, body: JSON.stringify({ id: 'ABC234', approve: true }),
     })).status, code), 403, 'players cannot approve even with a valid ticket');
+  // Unsaved editor changes survive an approval; the approved card joins that draft.
+  await openMenuPage(host, 'EIGENE KARTEN');
+  await host.locator('#card-answers-0').fill('Ungespeicherte Testantwort');
+  await host.locator('#menu-close').click();
   await openMenuPage(host, 'KARTENVORSCHLÄGE');
   await host.locator('.proposal-content', { hasText: 'Spielervorschlag ___?' }).waitFor();
   await host.locator('.proposal-content', { hasText: 'Synthetischer Antwortvorschlag' }).waitFor();
@@ -598,10 +612,15 @@ async function run(browser) {
   await host.locator('#menu-close').click();
   await openMenuPage(host, 'EIGENE KARTEN');
   await host.locator('#card-prompts-1').waitFor();
+  await host.locator('#menu-body', { hasText: 'UNGESPEICHERTEN ENTWURF' }).waitFor();
   assert.equal(await host.locator('#card-prompts-1').inputValue(), 'Spielervorschlag ___?',
-    'the approved card is in the private host pack');
-  assert.equal(await host.locator('#card-answers-0').inputValue(), 'Eigene Testantwort',
+    'the approved card is in the host draft');
+  assert.equal(await host.locator('#card-answers-0').inputValue(), 'Ungespeicherte Testantwort',
+    'the unsaved edit survived the approval');
+  assert.equal(await host.locator('#card-answers-1').count(), 0,
     'the rejected card never reached the deck');
+  await host.locator('.editor-save').click();
+  await host.locator('#menu-body', { hasText: 'KARTEN GESPEICHERT UND AKTIV.' }).waitFor();
   await host.locator('#menu-close').click();
 
   await host.locator('#start-button').click();

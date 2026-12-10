@@ -385,13 +385,18 @@ bleiben unverändert. Kein Upload in die globale Pack-Bibliothek.
   Review: `{"id":"...","approve":true|false}`. Bei Annahme fügt der
   Server die Karte dem sessionspezifischen Pack hinzu und aktiviert es wie
   beim Host-Editor; jede Deck- oder Größenverletzung lehnt **die gesamte**
-  Aktion ohne Löschen des Vorschlags ab.
+  Aktion ohne Löschen des Vorschlags ab. Das Pack ist dasselbe private
+  Raum-Pack wie beim Editor: nie in der Standardauswahl anderer Räume.
+- Beide `POST`-Routen antworten während des Release-Freeze (Abschnitt 17)
+  mit 503, wie jede andere Änderung an einem Raum.
 - Pro Raum maximal 24 offene Vorschläge, maximal 3 pro Sitz. Annahme oder
   Ablehnung löscht genau den behandelten Eintrag. Ein neuer Host-Editor-Save
   löscht die Warteschlange **nicht**. Die Liste ist ausschließlich für
   den Host sichtbar und wird nicht in Public-State/Big-Screen/Fame eingebaut.
 - Die Warteschlange und ihre Autoren liegen nur im privaten Redis-Room-
-  Snapshot (Schema 6; Schema 4/5 weiterhin lesbar). Tickets werden niemals
+  Snapshot. Schema 6 nur für Räume mit offenen Vorschlägen, alle anderen
+  bleiben Schema 5, damit ein Rollback auf das vorige Release sie
+  wiederherstellt; Schema 4/5 weiterhin lesbar. Tickets werden niemals
   mit den Vorschlägen an Clients zurückgegeben; ausschließlich Texte und
   vorgeschlagene Anzeigenamen gehen an den Host. Nach einem Kick ist das
   bisherige Ticket ungültig, auch für Vorschläge.

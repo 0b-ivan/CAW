@@ -191,7 +191,8 @@ const actions = {
   refresh() {
     update();
   },
-  loadCards() {
+  // With a draft, the host's unsaved cards stay on top of the reloaded pack and its new ID.
+  loadCards(draft = null) {
     const token = secrets.hostToken(code);
     if (!token || app.editorLoading) return;
     app.editorLoading = true;
@@ -201,7 +202,10 @@ const actions = {
       if (!response.ok) throw new Error('Custom cards unavailable');
       return response.json();
     }).then((cards) => {
-      app.editor = { ...cards, dirty: false, status: '' };
+      app.editor = draft
+        ? { ...cards, prompts: draft.prompts, answers: draft.answers, dirty: true,
+          status: t('proposalKeptDraft') }
+        : { ...cards, dirty: false, status: '' };
     }).catch(() => {
       app.editor = { prompts: [], answers: [], dirty: false, status: t('customLoadFailed') };
     }).finally(() => {
@@ -285,7 +289,8 @@ const actions = {
         body: JSON.stringify({ type: app.proposalDraft.type, text }),
       });
       if (!response.ok) throw new Error(String(response.status));
-      app.proposalDraft.text = '';
+      // The field stays editable while sending: keep a newer draft the player already started.
+      if (app.proposalDraft.text.trim() === text) app.proposalDraft.text = '';
       app.proposalDraft.status = t('proposalSent');
     } catch (error) {
       app.proposalDraft.status = error.message === '409'
@@ -315,6 +320,7 @@ const actions = {
   },
   async reviewProposal(id, approve) {
     if (app.proposalReviewing || app.frame?.phase !== 'lobby') return;
+    const proposal = app.proposals?.find((item) => item.id === id);
     app.proposalReviewing = true;
     try {
       const response = await fetch('/api/sessions/' + code + '/proposals/review', {
@@ -327,9 +333,16 @@ const actions = {
       app.proposals = (await response.json()).proposals;
       app.proposalStatus = t(approve ? 'proposalAccepted' : 'proposalRejected');
       if (approve) {
-        // The edited private pack has a new immutable ID; reload the host editor next time.
+        // The private pack has a new immutable ID, so the editor reloads it. Unsaved edits
+        // are kept and get the approved card too; saving them later then keeps both.
+        const draft = app.editor?.dirty ? app.editor : null;
+        if (draft && proposal) {
+          const cards = proposal.type === 'prompt' ? draft.prompts : draft.answers;
+          if (cards.length < 100) cards.push(proposal.text);
+        }
         app.editor = null;
         app.catalog = null;
+        if (draft) actions.loadCards(draft);
       }
     } catch {
       app.proposalStatus = t('proposalReviewFailed');

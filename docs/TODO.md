@@ -209,6 +209,8 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 - [x] Spieler-/Host-Menüs für Vorschläge und Freigabe (DE/EN, mobil)
 - [x] Synthetische C++- und Browser-Tests für Rechte, Persistenz und Freigabe
 - [x] CTest, Browser-, Docker- und Lasttest in GitHub-CI grün
+- [x] Review (10.12.2026): angenommene Vorschläge sind privat (`defaultSelected = false`), Freeze sperrt beide Routen, Schema 6 nur mit Vorschlägen, ungespeicherte Editor- und Vorschlags-Entwürfe bleiben erhalten; doctest + Playwright
+- [ ] PR-CI nach dem Merge von `main` (#47, #48) grün
 - [ ] Echte Touch-Abnahme auf Android und iPhone
 
 ## CI/CD: Hetzner Auto-Deployment (2026-11-01)
