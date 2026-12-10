@@ -89,6 +89,8 @@ Warum so: Mischtest in [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md#mischtest
 - **Host-Editor** (`≡` → HOST → EIGENE KARTEN): bis zu 100 Fragen und 100
   Antworten pro Raum, nur in der Lobby, mit JSON-Import/-Export. Siegersätze
   mit eigenen Karten gehen nicht in die Ruhmeshalle.
+- **Ruhmeshalle** nur mit Häkchen beim Beitreten; `≡` → RUHMESHALLE → MICH
+  AUSTRAGEN löscht alles zum Gerät.
 - **KARTE VORSCHLAGEN:** Spieler reichen in der Lobby Karten ein, der Host nimmt
   sie an oder lehnt ab.
 - Regeln und Schnittstellen: [KONZEPT-CPP-BACKEND.md Abschnitt 14 und 14a](KONZEPT-CPP-BACKEND.md#14-eigene-karten-im-browser-nach-m8),

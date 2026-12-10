@@ -610,6 +610,41 @@ TEST_CASE("rounds and matches become history, with the winning sentences of the 
   CHECK(table.lastState(1).at("lines").empty());
 }
 
+TEST_CASE("only players who chose the Wall of Fame become history, and can leave it") {
+  Table table;
+  table.join(1, "Ada", "00000000000000aa");  // chose the Wall of Fame: sends its id
+  table.join(2, "Bert");                     // did not: no id
+  table.join(3, "Cyra", "00000000000000cc");
+  const auto identities = table.session.identities();
+  CHECK(identities[0].fame);
+  CHECK_FALSE(identities[1].fame);
+  CHECK(identities[2].fame);
+  CHECK(table.session.forgetFame("00000000000000cc"));
+  CHECK_FALSE(table.session.forgetFame("00000000000000cc"));  // once is enough
+  CHECK_FALSE(table.session.forgetFame("00000000000000dd"));  // not at this table
+  table.claimHost(9);
+  Command rounds;
+  rounds.type = Command::Type::Settings;
+  rounds.settings.rounds = 3;
+  rounds.settings.rando = false;
+  table.send(9, rounds);
+  table.host(9, Command::Type::Start);
+  for (int round = 0; round < 3; ++round) {
+    const ConnectionId juror = table.juror();
+    for (ConnectionId c : {1u, 2u, 3u})
+      if (c != juror) table.submit(c);
+    table.judge(juror, 0);
+    table.host(9, Command::Type::Next);
+  }
+  REQUIRE(table.lastState(1).at("phase") == "finished");
+  int matches = 0;
+  for (const auto& event : table.session.takeHistory()) {
+    CHECK(event.name == "Ada");
+    if (event.kind == caw::HistoryEvent::Kind::MatchPlayed) ++matches;
+  }
+  CHECK(matches == 1);
+}
+
 TEST_CASE("private custom decks remain in the room but not public winning history") {
   caw::PackLibrary library;
   REQUIRE(library.add(caw::syntheticPack()));

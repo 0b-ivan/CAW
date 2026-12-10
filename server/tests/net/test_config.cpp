@@ -123,6 +123,17 @@ TEST_CASE("the rate limit allows a burst, then refills over time, per client") {
   CHECK_FALSE(limit.allow("a", 1600));
 }
 
+TEST_CASE("the rate limit forgets an address once its bucket is full again") {
+  caw::RateLimiter limit(1, 3);                            // one per minute, three at once
+  for (int i = 0; i < 3; ++i) CHECK(limit.allow("a", 0));  // empty: full again after 3 minutes
+  CHECK(limit.allow("b", 0));                              // full again after 1 minute
+  CHECK(limit.remembered() == 2);
+  CHECK(limit.allow("c", 60 * 1000));  // b is gone, a is still refilling
+  CHECK(limit.remembered() == 2);
+  CHECK(limit.allow("d", 180 * 1000));  // a and c are full again
+  CHECK(limit.remembered() == 1);
+}
+
 TEST_CASE("active game metric is independent from retained room count") {
   caw::Metrics metrics;
   metrics.sessions = 12;
