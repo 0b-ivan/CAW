@@ -1,384 +1,293 @@
-# Konzept: CAW als App mit Offline-Modus
+# Konzept: CAW-Server auf Android und iOS
 
-Stand: 10.12.2026. Status: **Entwurf zur Entscheidung, nichts davon ist gebaut.**
-Dieses Dokument ändert keine bestehende Entscheidung. Was hier beschlossen wird,
-wandert vor dem ersten Code-PR in [KONZEPT-CPP-BACKEND.md](KONZEPT-CPP-BACKEND.md)
+Stand: 10.12.2026. Status: **Entwurf, nichts davon ist gebaut.** Beschlüsse
+wandern vor dem ersten Code-PR in [KONZEPT-CPP-BACKEND.md](KONZEPT-CPP-BACKEND.md)
 und [ROADMAP.md](ROADMAP.md).
 
-## 1. Kurzfassung
+**Belege.** Jede Aussage trägt eine Marke:
 
-Die Idee ist machbar, aber nicht so, wie sie zuerst klingt. Ehrlich bewertet:
+- **[Code]**: im Repo nachgesehen, mit Datei und Zeile (Stand `7629fe1`). Für
+  uWebSockets/uSockets der in `server/cmake/Dependencies.cmake` gepinnte
+  Commit `53e835c` (uSockets `8cd4cb6`).
+- **[Doku]**: in der verlinkten Hersteller-Dokumentation gelesen.
+- **[Annahme]**: nicht geprüft. Wird im Spike (Abschnitt 4) bestätigt oder
+  verworfen.
 
-1. **Der Online-Modus in einer App bringt fast nichts.** CAW läuft heute schon
-   in jedem Handy-Browser. Eine App, die nur die Website zeigt, ist bei Apple
-   ein Ablehnungsgrund (Guideline 4.2, „repackaged website“) und kostet
-   Pflege, ohne dass Spieler etwas gewinnen.
-2. **Der Offline-Modus ist der einzige echte Mehrwert** und technisch gut
-   erreichbar, weil der Server klein ist (rund 7.000 Zeilen C++) und die
-   Datenbanken schon hinter Interfaces stecken.
-3. **Der größte Haken ist iOS als Host.** iOS hält einen lauschenden Server
-   nicht am Leben, sobald der Host das Display sperrt oder die App wechselt.
-   Dafür gibt es keinen erlaubten Background-Modus. Android kann das mit
-   einem Foreground-Service.
-4. **Der zweitgrößte Haken sind die Stores, nicht der Code.** NSFW-Pack,
-   ungeklärte Rechte (Prior99, Downtime), die Anti-DRM-Klausel von
-   CC BY-NC-SA 2.0 und die UGC-Pflichten für eigene Karten.
-5. **Der billigste Offline-Modus braucht gar keine App:** Der Server läuft
-   ohne Redis und Postgres als eine Datei auf Laptop oder Raspberry Pi, alle
-   spielen im Browser. Das ist Meilenstein 1 und für jede spätere App ohnehin
-   Pflicht.
+## 1. Ziel
 
-**Empfehlung:** Erst den Server ohne Datenbanken lauffähig machen (M1, M2).
-Danach entscheiden, ob Android als Host-App kommt. iOS nur als Host mit
-„App bleibt offen“, oder gar nicht als Host. Den Browser-Host aus Abschnitt 4.4
-nicht bauen.
+Der bestehende C++-Server läuft als Prozess **auf einem Android- oder
+iOS-Gerät**. Die anderen Spieler verbinden sich im selben WLAN oder Hotspot
+mit dem Browser, so wie heute mit `caw.obivan.org`. Der Host spielt auf
+demselben Gerät in einer WebView.
 
-## 2. Ziel und Nicht-Ziele
+Nicht Teil dieses Konzepts, weil es schon geht oder nichts Neues bringt:
 
-**Ziel:** Eine Runde ohne Internet spielen. Ein Gerät ist Host, 3 bis 11
-weitere verbinden sich im selben WLAN oder Hotspot, im Idealfall ohne App
-über den Browser und einen QR-Code.
+- Server lokal auf Mac, Laptop oder Pi: geht heute mit
+  `docker compose -f deploy/compose.dev.yml up`.
+- Online-Modus: Das ist die bestehende Website. Solange Browser die Clients
+  sind, gibt es dafür nichts zu bauen.
+- Eine native UI: Die Oberfläche bleibt `web/`.
 
-**Nicht-Ziele:**
+## 2. Was sich am Server ändern muss
 
-- Kein zweiter Client. Die bestehende Web-Oberfläche in `web/` bleibt die
-  einzige UI, auch in der App.
-- Keine zweite Implementierung der Spielregeln (CLAUDE.md: „Spielregeln nicht
-  neu erfinden“).
-- Kein Abgleich zwischen Offline- und Online-Partien (Ruhmeshalle, Feedback,
-  Changelog bleiben online).
+Auf dem Handy gibt es kein Docker, kein Caddy, kein Redis und kein Postgres.
+Daraus folgen diese Änderungen, mehr nicht.
 
-## 3. Was der Code heute mitbringt
+| # | Thema | Befund | Änderung |
+|---|---|---|---|
+| A | Datenbanken im Build | libpqxx und hiredis sind `REQUIRED` [Code: `server/cmake/Dependencies.cmake:9-11`]. `caw-server` linkt `RedisStore.cpp`, `PostgresStore.cpp`, `Health.cpp` fest [Code: `server/CMakeLists.txt:42-46`]. | CMake-Option, die den Server ohne pqxx/hiredis baut. |
+| B | Datenbanken zur Laufzeit | `SnapshotStore` und `HistoryStore` sind schon Interfaces [Code: `server/src/store/SnapshotStore.h:10-17`, `HistoryStore.h:12-19`], Fakes gibt es in den Tests [Code: `server/tests/store/test_persist.cpp`]. `main.cpp` erzeugt Redis- und Postgres-Store direkt [Code: `server/src/main.cpp:57-63`]. | `FileSnapshotStore` (ein JSON je Raum im App-Verzeichnis), `NullHistoryStore`. Der Datei-Snapshot ist auf iOS Pflicht, siehe 3.2. |
+| C | Konfiguration | Nur Umgebungsvariablen, `DATABASE_URL` (`postgresql://`) und `REDIS_URL` (`tcp://`) sind Pflicht [Code: `server/src/config.cpp:11-14,54-55`]. | `Config` als Struct übergeben; Env-Lesen bleibt für Docker. |
+| D | Prozessmodell | Stopp über Signal-Handler [Code: `main.cpp:64-65`] und ein Atomic, das der 250-ms-Tick prüft [Code: `Server.cpp`, `Server.h:34`]. `app.run()` blockiert [Code: `main.cpp:97`]. Der Loop ist thread-lokal [Code: `Server.cpp:630`]. | Einstieg `start(Config)` startet den Loop auf eigenem Thread, `stop()` setzt nur das Atomic. Ob der Loop nach `stop()` im selben Prozess sauber neu startet, ist **[Annahme]**. |
+| E | Statische Dateien | Der Server registriert nur `/api`, `/ws`, `/healthz`, `/metrics`, `/internal/quiesce` [Code: `Server.cpp:134-142`]. HTML, JS, die Rewrites `/s/CODE` → `play.html` und `/s/CODE/screen` → `screen.html` macht Caddy [Code: `deploy/Caddyfile:20-46`]. | Kleiner Datei-Handler im Server mit genau diesen Rewrites, nur im Geräte-Build. |
+| F | Client-Adresse | Der Server vertraut `X-Forwarded-For`, weil Caddy davorsteht [Code: `Server.cpp:113-119`]. | Ohne Proxy die Peer-Adresse nehmen, sonst fälscht jeder im WLAN seine IP für die Rate-Limits. |
+| G | Health und Quiesce | `/healthz` pingt Redis und Postgres [Code: `server/src/store/Health.cpp:15-41`]. Nach einem Freeze ohne Release startet der Server sich neu, „Docker bringt ihn zurück“ [Code: `Server.h:42-43`]. | Im Geräte-Build weglassen. |
+| H | Packs | `PackLibrary` liest ein Verzeichnis mit `std::filesystem` [Code: `server/src/packs/PackLibrary.cpp:84`]. Android-Assets liegen im APK und sind kein normales Verzeichnis **[Annahme]**. | Packs beim ersten Start ins App-Verzeichnis kopieren. |
+| I | Client | WebSocket auf `location.host` [Code: `web/play/connection.js:61-62`], `fetch` relativ, QR aus `location.origin`. Der Client baut nach einem Abbruch selbst neu auf und fragt, ob der Raum noch existiert [Code: `web/play/main.js:83,92-100`]. | Keine Änderung, solange alle Geräte die Seiten vom Host-Server laden. |
 
-Geprüft am Stand `7629fe1` (main).
+Unverändert bleiben `game/`, `session/`, `Protocol`, `Messages` und das
+Thread-Modell (Loop-Thread plus Persistenz-Thread [Code: `server/src/store/PersistQueue.h:56`]).
 
-| Thema | Befund | Folge |
+## 3. Plattformen
+
+### 3.1 Build
+
+- uSockets wählt das Eventing selbst: kqueue für `__APPLE__`, sonst epoll
+  [Code: uSockets `src/libusockets.h:331-338`]. Auf iOS also kqueue, auf
+  Android epoll. Dafür muss nichts portiert werden.
+- Der epoll-Pfad nutzt `timerfd_create`, `eventfd` und `accept4`
+  [Code: uSockets `src/eventing/epoll_kqueue.c:291,376`, `src/bsd.c:379`].
+  Dass Androids Bionic-Libc alle drei auf unserem Mindest-API-Level hat, ist
+  **[Annahme]**.
+- Kein TLS im Server (`LIBUS_NO_SSL`) [Code: `Dependencies.cmake:53`]. Damit
+  entfällt OpenSSL für die Handys.
+- `-Wall -Wextra -Werror` gilt immer [Code: `server/CMakeLists.txt:19`]. Ob
+  NDK-Clang und Apple-Clang damit warnungsfrei bauen, ist **[Annahme]**.
+- `/proc/self/statm` für Metriken fällt ohne die Datei auf 0 zurück
+  [Code: `server/src/net/Metrics.cpp:16-18`].
+- Einen veröffentlichten Fall, in dem uWebSockets auf Android oder iOS läuft,
+  haben wir nicht gefunden. Ob das geht, zeigt erst der Spike.
+
+### 3.2 iOS: Ist das iPhone als Host tragfähig?
+
+Was belegt ist:
+
+- **Im Vordergrund wird die App nicht suspendiert** [Doku: Apple DTS,
+  [Forum 757385](https://developer.apple.com/forums/thread/757385)].
+- **Nach dem Wechsel in den Hintergrund** hat die App fünf Sekunden, kurz
+  danach wird sie suspendiert [Doku: [Extending your app's background execution time](https://developer.apple.com/documentation/uikit/extending-your-app-s-background-execution-time)].
+  `beginBackgroundTask` verlängert das, aber nur begrenzt. Wer nicht
+  rechtzeitig beendet, wird beendet [Doku: ebenda].
+- **Ein suspendierter Listener nimmt Verbindungen an und antwortet nicht.**
+  Apple rät, ihn bei drohender Suspendierung zu schließen und danach neu zu
+  öffnen [Doku: [Forum 757385](https://developer.apple.com/forums/thread/757385)].
+- **Lauschen und eingehende TCP-Verbindungen brauchen keine
+  Local-Network-Erlaubnis.** Erst Bonjour braucht sie [Doku:
+  [TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)].
+- Einen Background-Modus für einen Spieleserver gibt es nicht. Audio oder VoIP
+  vorzuschieben, wäre ein Review-Verstoß **[Annahme, aus den Background-Modes
+  abgeleitet]**.
+
+Bewertung: **Tragfähig, solange die App vorn bleibt.** Weil der Host auf
+demselben iPhone in der WebView mitspielt, ist die App während der Runde
+ohnehin vorn. Das Risiko ist der Wechsel in eine andere App, das
+Display-Sperren und ein angenommener Anruf. Gegenmittel:
+
+1. Auto-Lock während der Runde abschalten (`isIdleTimerDisabled`)
+   **[Annahme: verhindert nur die automatische Sperre, nicht die manuelle]**.
+2. Snapshot bei jeder Aktion in die Datei (Punkt B). Beim Wechsel in den
+   Hintergrund Listener schließen, beim Zurückkehren Räume laden und neu
+   öffnen.
+3. Die Browser-Clients bauen selbst neu auf [Code: `web/play/main.js:92-100`].
+   Ob sie das nach 30 Sekunden bis 5 Minuten Pause noch ohne Neuladen tun,
+   ist **[Annahme]**.
+
+Ob das in der Praxis reicht, entscheidet die Messung im Spike (S3), nicht
+dieses Dokument.
+
+### 3.3 Android
+
+- Ein Foreground-Service hält den Prozess auch bei gesperrtem Display. Typ
+  `connectedDevice` mit `FOREGROUND_SERVICE_CONNECTED_DEVICE` und einer
+  Netzwerk-Berechtigung wie `CHANGE_WIFI_STATE` [Doku:
+  [Foreground-Service-Typen](https://developer.android.com/develop/background-work/services/fg-service-types)].
+  Ob Google Play diesen Typ für einen Spieleserver akzeptiert, ist
+  **[Annahme]**, Plan B `specialUse`.
+- Klartext (`http://`, `ws://`) muss die App für ihre WebView erlauben
+  [Doku: [Network Security Config](https://developer.android.com/training/articles/security-config)].
+
+### 3.4 Netz
+
+- Der Host zeigt einen QR-Code mit IP und Port. Der Client baut Einladungen
+  aus `location.origin` oder einer hinterlegten Adresse und verwirft
+  Loopback-Adressen schon heute [Code: `web/play/invite.js:1-16,54`]. Die
+  Host-WebView muss deshalb die LAN-IP laden, nicht `localhost`. mDNS ist
+  nicht nötig.
+- Die Browser der Gäste laden `http://<IP>` ohne Secure Context. Betroffen ist
+  nur `navigator.clipboard`, das schon einen Fehlerpfad hat
+  [Code: `web/play/main.js:542-543`], und `crypto.subtle` im Feedback
+  [Code: `web/feedback.js:97-100`], das offline keinen Sinn hat.
+- Gäste-WLANs mit Client-Isolation lassen Gäste den Host nicht erreichen;
+  der Hotspot des Hosts funktioniert **[Annahme, Erfahrungswert]**.
+
+### 3.5 Hülle
+
+Vorschlag Capacitor 8 [Doku: [Ankündigung](https://ionic.io/blog/announcing-capacitor-8)]
+mit einem eigenen Plugin `CawServer` (`start`, `stop`, `address`): Kotlin und
+JNI auf Android, Swift und Objective-C++ auf iOS. Die WebView des Hosts lädt
+`http://<LAN-IP>:<port>/` vom eigenen Server, nicht aus dem App-Bundle. Damit
+bleibt alles same-origin. Dass Capacitor weniger Glue-Code braucht als zwei
+nackte WebView-Apps, ist **[Annahme]**. Das klärt der Spike nicht, das klärt
+die erste Plattform.
+
+## 4. Spike: der erste Schritt
+
+Der Spike beantwortet, ob der Server überhaupt auf den Geräten läuft. Er
+läuft als CI-Workflow auf GitHub-Runnern, damit er reproduzierbar ist und auf
+keinem Rechner Toolchains braucht. Das Repo ist öffentlich [Code:
+GitHub-API `private: false`], dass die Runner-Minuten dafür nichts kosten und
+die Linux-Images das NDK mitbringen, ist **[Annahme]**. In dieser Session
+ließ sich das NDK nicht laden (Download-Host gesperrt), deshalb ist auch der
+Android-Build hier **nicht** probiert.
+
+- **S1 Build.** CMake-Option ohne Datenbanken (A, B mit Null-Stores, C, D).
+  Workflow baut `arm64-v8a` mit dem NDK und `arm64` für iOS mit Xcode.
+  *Ergebnis:* grün oder die genaue Fehlerliste.
+- **S2 Läuft auf dem Gerät.** Minimal-App je Plattform startet den Server,
+  dazu der Datei-Handler (E). Ein Laptop-Browser und zwei Handys spielen
+  eine Runde, die Bot-Partie aus `tests/bots/` läuft gegen das Gerät.
+  *Ergebnis:* läuft, plus Latenz und Speicher.
+- **S3 iOS-Hintergrund messen.** Host wechselt 10 s, 30 s, 2 min in eine
+  andere App, sperrt das Display, nimmt einen Anruf an. Gemessen wird, ob die
+  Runde ohne Neuladen weiterläuft. *Ergebnis:* Tabelle in
+  `docs/validation/`.
+
+**Entscheidungspunkt nach dem Spike:** Weiter mit dem eingebetteten Server,
+oder, wenn uSockets auf einer Plattform nicht läuft, nur die Netzschicht
+(`net/Server.cpp`) gegen eine plattformeigene tauschen. Ein Rewrite der
+Spielregeln ist keine Option, weil CLAUDE.md das ausschließt.
+
+## 5. Arbeitspakete
+
+Eine Aufwandsschätzung gibt es erst nach dem Spike, pro Paket, mit den
+Dateien als Begründung. Vorher wäre jede Zahl geraten. Unbekannt ist vor
+allem:
+
+- ob uSockets mit NDK und Xcode ohne Änderungen baut (S1),
+- wie sich iOS beim Wechsel in den Hintergrund wirklich verhält (S3),
+- wie die Store-Reviews entscheiden (Abschnitt 6).
+
+| Paket | Betroffen | Hängt ab von |
 |---|---|---|
-| Datenbanken | `SnapshotStore` (`store/SnapshotStore.h`) und `HistoryStore` (`store/HistoryStore.h`) sind schon Interfaces, Fakes gibt es in `tests/store/test_persist.cpp`. `SessionRegistry` kennt keinen Store, `Server` nur die `PersistQueue`. | In-Memory- oder Datei-Store ist klein. |
-| Harte Bindungen | `main.cpp` erzeugt `RedisStore` und `PostgresStore` direkt; `config.cpp` verlangt `postgresql://` und `redis://`; `Health.cpp` pingt beide, ohne sie ist `/healthz` immer 503; `Dependencies.cmake` macht libpqxx und hiredis zur Pflicht. | Das ist die eigentliche Umbauarbeit, wenige hundert Zeilen. |
-| Bibliothek | `caw_play` (Protocol, Session, Registry, PersistQueue, Packs) ist schon frei von Redis/Postgres. Ein `caw-server` ohne Datenbanken gibt es nicht. | Neues CMake-Ziel `caw_server_core` ohne pqxx/hiredis. |
-| Prozessmodell | Stopp über `std::atomic<bool>`, den der 250-ms-Tick prüft (`Server.cpp`); `app.run()` blockiert; Konfiguration nur aus Umgebungsvariablen; `/internal/quiesce` setzt auf „Docker startet neu“. | Für die App: `start(Config)` auf eigenem Thread, `stop()` setzt nur das Flag. Quiesce abschaltbar. |
-| Statische Dateien | Der Server liefert **keine** HTML/JS aus. Das macht Caddy, inklusive der Rewrites `/s/CODE` → `play.html` und `/s/CODE/screen` → `screen.html` und der CSP. | Der Offline-Server braucht einen kleinen Datei-Handler mit genau diesen Rewrites. |
-| Web-Client | WebSocket auf `location.host`, alle `fetch` relativ, Raumcode aus `location.pathname`, QR aus `location.origin`. Kein Service Worker, keine Cookies. | Läuft unverändert, **wenn** alle Geräte die Seite vom Host-Server laden. Aus `file://` oder `capacitor://localhost` läuft er nicht. |
-| Secure Context | `http://192.168.x.x` ist kein Secure Context. Betroffen: `crypto.subtle` in `feedback.js` (offline ohnehin aus) und `navigator.clipboard` in `play/main.js` (hat schon einen Fehlerpfad). | Unkritisch. |
-| Ticket bei IP-Wechsel | Tickets und Host-Token liegen in `localStorage` je Origin. Wechselt die LAN-IP des Hosts, ist das Wiedereinsteigen weg. | Hinnehmen oder festen Port plus Hinweis „Host-WLAN nicht wechseln“. |
-| Abhängigkeiten | uWebSockets/uSockets per FetchContent, ohne SSL, dazu zlib und Threads. Eventing-Backend nach uSockets-Standard (epoll auf Linux/Android, kqueue auf Darwin; **nicht geprüft**). `-Werror` gilt immer. | Ein Probebuild mit NDK und Xcode ist der erste ehrliche Test. Bekannte Produktiv-Nutzer von uWS auf Handys haben wir nicht gefunden. |
-| Packs | `PackLibrary` liest ein Verzeichnis (`std::filesystem`). Android-Assets liegen im APK und sind kein Dateisystem. | Beim ersten Start in den App-Speicher entpacken. |
-| Rate-Limiter | Schlüssel ist die Client-IP aus `X-Forwarded-For`, weil Caddy davorsteht. | Ohne Proxy die Peer-Adresse nehmen, sonst kann jeder im WLAN fälschen. |
+| P1 Server ohne Datenbanken | `Dependencies.cmake`, `CMakeLists.txt`, `main.cpp`, `config.*`, neue `FileSnapshotStore`, `NullHistoryStore`, Tests | nichts, Teil von S1 |
+| P2 Eingebetteter Einstieg | neuer `EmbeddedServer`, `main.cpp` nutzt ihn auch | P1 |
+| P3 Datei-Handler und Client-Adresse | `Server.cpp` (Routen, `clientAddress`), Tests | P1 |
+| P4 Android-App | Capacitor-Projekt, Plugin, JNI, Foreground-Service, Packs kopieren, CI-Job | S1, S2 |
+| P5 iOS-App | Plugin, xcframework, Listener schließen und öffnen, Idle-Timer, CI-Job | S1, S2, S3 |
+| P6 Client im lokalen Modus | Startseite, Feedback und Ruhmeshalle ausblenden, `translations.js` | P4 oder P5 |
+| P7 Verteilung | Store-Einträge oder Sideload, siehe Abschnitt 6 | Entscheidung Ivan |
 
-Größen zur Einordnung: Spielregeln `game/` ca. 2.250 Zeilen, `session/`
-ca. 1.280, `net/` ca. 2.370, `packs/` ca. 650, `store/` ca. 700, Web-JS
-ca. 3.900.
+## 6. Verteilung, Stores, Lizenzen
 
-## 4. Optionen für den Offline-Host
+Für den Freundeskreis braucht es keinen Store: Android als APK. Wie weit
+Googles Entwickler-Verifizierung für APKs außerhalb von Play in Deutschland
+schon greift, ist nicht geprüft [Doku: [FAQ](https://developer.android.com/developer-verification/guides/faq)].
+iOS ohne Store heißt TestFlight oder eigene Geräte mit Entwicklerkonto
+**[Annahme]**.
 
-### 4.1 Server ohne Datenbanken auf Laptop oder Pi („caw-local“)
+Für einen Store-Eintrag gilt:
 
-Ein Binary, `IN_MEMORY=1` bzw. eigene Config, Snapshot optional als Datei,
-liefert `web/` selbst aus. Spieler öffnen `http://<IP>:8080`, QR-Code auf dem
-Big Screen.
-
-- **Pro:** Kleinster Umbau, null Store-Fragen, keine Plattform-Hürden, nutzt
-  den Big Screen sinnvoll, ist Grundlage für alles andere.
-- **Contra:** Jemand muss einen Laptop mitbringen. Für „wir sitzen in der
-  Hütte ohne Netz“ trotzdem oft realistisch.
-
-### 4.2 App-Hülle mit eingebettetem C++-Server (empfohlene App-Variante)
-
-Capacitor 8 (aktuell, Swift Package Manager als iOS-Standard) als Hülle, ein
-eigenes kleines Plugin startet und stoppt den C++-Kern:
-
-- **Android:** CMake mit NDK, JNI-Brücke (`start`, `stop`, `port`), Kotlin-Plugin,
-  Foreground-Service Typ `connectedDevice` (Plan B `specialUse`), WifiLock.
-- **iOS:** xcframework aus demselben CMake, Objective-C++- oder Swift-C++-Brücke,
-  `isIdleTimerDisabled`, kein Hintergrundbetrieb.
-- **Die WebView des Hosts lädt `http://<LAN-IP>:<port>/`** vom eigenen Server,
-  nicht aus dem App-Bundle. Damit ist alles same-origin, der Client bleibt
-  unverändert, Gäste ohne App bekommen dieselben Seiten.
-- **Online-Modus:** Die Hülle öffnet `https://caw.obivan.org`. Das ist die
-  Website im Rahmen und allein kein Grund für eine App (siehe 1.1).
-
-Warum Capacitor und nicht nackte WebViews: ein gemeinsames Plugin-Gerüst,
-Build-Tooling für beide Plattformen, weniger eigener Glue-Code. React Native
-und Flutter bringen nur etwas, wenn die UI nativ neu gebaut würde, das ist
-ein Nicht-Ziel. Tauri 2 Mobile ist für iOS nach den Berichten, die wir
-gefunden haben, nicht robust genug und schiebt noch Rust-FFI dazwischen
-(Stand der Quellen veraltet, **unsicher**).
-
-### 4.3 Server-Rewrite in Kotlin/Swift/TypeScript
-
-Abgelehnt. Rund 4.000 bis 5.000 Zeilen Regeln, Session und Protokoll pro
-Sprache neu, dazu je Plattform ein eigener HTTP/WebSocket-Server. Zwei
-Rewrites heißen dreifache Pflege der Regeln und widersprechen CLAUDE.md.
-Einziger Fall, in dem ein Rewrite gewinnt: wenn der NDK- oder iOS-Build von
-uWebSockets nachweislich nicht zum Laufen kommt. Dann zuerst prüfen, ob nur
-die Netzschicht (`net/Server.cpp`) gegen eine plattformeigene ersetzt werden
-kann, während `game/`, `session/` und `Protocol` bleiben.
-
-### 4.4 Browser-Host: Server lebt in-memory im Browser
-
-Ivans Idee: Ein Browser-Tab ist der Server, die anderen verbinden sich dorthin.
-
-- **Ein Browser kann keine eingehenden Verbindungen annehmen.** Kein Port,
-  kein WebSocket-Server. Der einzige Weg ist WebRTC (DataChannel), Host-Tab zu
-  jedem Gast.
-- **WebRTC braucht Signaling.** Irgendwer muss SDP-Angebot und -Antwort
-  austauschen. Mit unserem Server als Signaling-Stelle ist das **nicht
-  offline**, nur „Spiellogik beim Host“. Ohne Server bleibt nur Abtippen bzw.
-  QR-Code hin und zurück pro Gast: für 11 Gäste unbrauchbar.
-- **Auch im LAN unsicher:** Browser verbergen lokale IPs hinter
-  mDNS-Kandidaten (`xxxx.local`), deren Auflösung auf Android-Chrome nicht
-  verlässlich ist (**unsicher, nicht getestet**). Öffentliche STUN/TURN-Server
-  brauchen Internet und wären ein neuer Dritter für die Datenschutzerklärung.
-- **Host-Tab im Hintergrund:** Chrome drosselt Hintergrund-Tabs, iOS Safari
-  friert sie ein. Das ist dasselbe Problem wie bei iOS als App-Host, nur
-  schlimmer, weil es keinen Foreground-Service gibt.
-- **WASM-Wiederverwendung:** Teilweise möglich. `game/` (header-only),
-  `session/` und `Protocol.cpp` mit nlohmann/json sollten sich mit Emscripten
-  bauen lassen, weil sie ohne Threads und ohne Sockets auskommen (**nicht
-  geprüft**). uWebSockets, `Server.cpp` und die `PersistQueue` (eigener
-  Thread) nicht. Man bräuchte also eine zweite Transportschicht in JS, die
-  DataChannel-Nachrichten in `Protocol` steckt.
-
-**Urteil:** Aufwand ähnlich wie die Android-App (Abschnitt 7), aber weder
-offline noch stabil. Der einzige echte Nutzen wäre, den Hetzner-Server
-abzuschalten, und das ist nicht das Ziel. Nicht bauen. Wenn die Frage später
-„Server-Kosten sparen“ heißt, neu bewerten.
-
-### 4.5 Alternativen zum WLAN
-
-Apple Multipeer Connectivity gibt es nur auf Apple-Geräten, Google Nearby
-Connections praktisch nur auf Android, Wi-Fi Aware zwischen iOS 26 und
-Android ist nicht belegt. Für gemischte Runden bleibt WLAN oder Hotspot mit
-TCP/WebSocket der einzige robuste Weg.
-
-## 5. Plattformhürden
-
-### iOS
-
-- **Local Network Permission:** Nur lauschen und eingehende TCP-Verbindungen
-  annehmen braucht **keine** Erlaubnis (Apple TN3179). Erlaubnispflichtig wird
-  es mit Bonjour (Werbung, Suche). Wer Bonjour nutzt, braucht
-  `NSLocalNetworkUsageDescription` und `NSBonjourServices` (`_caw._tcp`).
-  Verkehr aus WKWebView und Safari ist ausgenommen. Erster Netzwerkzugriff im
-  Hintergrund wird stumm verweigert. Der Simulator testet das nicht.
-- **Hintergrund:** Kein legitimer Background-Mode für einen Spieleserver.
-  Audio oder VoIP vorschieben ist ein Review-Verstoß. Gegenmittel:
-  Bildschirm wach halten, klare Ansage „Host-App offen lassen“, Snapshot bei
-  jedem Zug auf Platte, damit nach dem Zurückkehren alle wieder einsteigen.
-- **Klartext:** Die Host-WebView lädt `http://<LAN-IP>`. Dafür
-  `NSAllowsLocalNetworking` in der ATS-Konfiguration (**im Probebuild prüfen**).
-
-### Android
-
-- **Foreground-Service** mit Benachrichtigung, Typ `connectedDevice` plus
-  `FOREGROUND_SERVICE_CONNECTED_DEVICE` und `CHANGE_WIFI_STATE`. Ob das Play-
-  Review für einen Spieleserver akzeptiert, ist offen; Plan B `specialUse` mit
-  Begründung. `dataSync` ist inhaltlich falsch und zeitlich begrenzt.
-- **Klartext:** `network_security_config` kennt keine Subnetz-Wildcards, also
-  `usesCleartextTraffic` für die App.
-- **Discovery:** NsdManager ist je Hersteller unterschiedlich zuverlässig.
-
-### Netz allgemein
-
-- **QR-Code mit IP und Port ist die Discovery.** mDNS ist nur ein späteres
-  Extra. `.local`-Namen lösen Android-Browser nicht zuverlässig auf.
-- **Hotspot des Hosts** funktioniert in der Regel (Host ist Gateway).
-  Gäste-WLANs mit Client-Isolation funktionieren nicht; die App muss das
-  erkennen und sagen („Gäste erreichen dich nicht, nimm den Hotspot“).
-- **Browser-Gäste** laufen ohne Secure Context: kein Service Worker, keine
-  Clipboard-API, kein Wake Lock. Der Code nutzt nichts davon zwingend.
-
-## 6. Stores, Lizenzen, Inhalte
-
-Hier liegt das größere Risiko. Keine Rechtsberatung, aber die Lage ist klar
-genug, um zu planen.
-
-| Punkt | Lage | Folge für die App |
+| Punkt | Lage | Folge |
 |---|---|---|
-| NSFW / Prior99 | Apple 1.1.4 verbietet explizit sexuelles Material. Google erlaubt sexuelle Inhalte nur sehr eingeschränkt. Dazu GPL-Claim des Konverters (App Store und GPL vertragen sich nach dem VLC-Fall 2011 schlecht) und ungeklärte Übersetzerrechte. | **Nicht ins Bundle, nicht in der App freischalten.** Die Online-Entscheidung vom 10.12.2026 (Pack bleibt auf der Website) ist davon unberührt. |
-| Downtime (Paessler) | Keine Lizenz, Zustimmung offen (Issue #68). Apple 5.2.1 verlangt Rechte an allen Inhalten. | Nicht in die App, bis Paessler zustimmt. |
-| CVH-Sets (CC BY-NC-SA 2.0) | NC passt zu einer kostenlosen App ohne Werbung, Spenden und Käufe. Die 2.0-Lizenz verbietet aber die Weitergabe mit technischen Maßnahmen, die die Rechte der Empfänger einschränken; das reibt sich mit Store-DRM und Store-AGB (**Wortlaut in Abschnitt 4a vor Veröffentlichung im Original lesen**). | Größtes Rechtsrisiko für die Kernkarten. Mindestens: Karten zusätzlich DRM-frei als Download anbieten, Lizenzseite in der App. Sauberer: Packs nicht ins Bundle, sondern beim ersten Start vom eigenen Server laden. |
-| Cloud Edition (CC BY 4.0) | Unkritisch mit Namensnennung und Änderungshinweis. | Kann ins Bundle. |
-| Eigene Karten (UGC) | Apple 1.2 und Google-UGC-Policy verlangen Filter, Melden, Blockieren, Kontakt und Nutzungsbedingungen. Ob rein lokale Runden als UGC zählen, ist offen. | Melden und Blockieren am Tisch bauen (Host kann eine Karte und einen Spieler entfernen), Nutzungsbedingungen beim ersten Start, Kontakt im Store. |
-| Altersfreigabe | Apple 13+/16+/18+ seit iOS 26, Google über IARC. | Realistisch 16+ oder 18+. Icon und Screenshots müssen trotzdem 4+-tauglich sein (Apple 2.3.8). |
-| Konten und Identität | Apple 99 USD pro Jahr, Google 25 USD einmalig plus amtlicher Ausweis; neue private Google-Konten brauchen einen Closed Test mit 12 Testern über 14 Tage. Google verlangt die Entwickler-Verifizierung auch für Apps außerhalb von Play auf zertifizierten Geräten, seit 30.09.2026 zuerst in einzelnen Ländern, später weltweit (Zeitplan für Deutschland **nicht geprüft**). Hobby-Stufe: bis 50 Geräte ohne Ausweis. | Hobby-Stufe reicht für den Freundeskreis und spart den Store komplett. |
-| Adresse im Store | Apple und Google fragen den Trader-Status ab (Google bis 01.02.2027). Nicht-Trader müssen keine Adresse zeigen; Privatperson ohne Einnahmen ist plausibel Nicht-Trader. | Passt zur Impressum-Linie ohne Privatadresse. Keine Werbung, keine Käufe, keine Spenden in der App, sonst kippt das und NC gleich mit. |
+| Prior99 (NSFW) | Apple verbietet explizit sexuelles Material, Guideline 1.1.4 [Doku: [Guidelines](https://developer.apple.com/app-store/review/guidelines/)]. | Nicht in eine Store-App. Website unberührt. |
+| Downtime | Keine Lizenz, Zustimmung offen (Issue #68). Apple 5.2.1 verlangt Rechte an den Inhalten [Doku: ebenda]. | Nicht in eine Store-App, bis Paessler zustimmt. |
+| CVH-Sets, CC BY-NC-SA 2.0 | Die Lizenz verbietet Weitergabe mit technischen Maßnahmen, die die Rechte der Empfänger einschränken [Doku: [Legalcode](https://creativecommons.org/licenses/by-nc-sa/2.0/legalcode), Wortlaut 4a vor Veröffentlichung im Original lesen]. Ob Store-DRM darunter fällt, ist **[Annahme]**. | Vor einem Store-Eintrag klären. |
+| Eigene Karten | Apple 1.2 und Google verlangen bei UGC Filter, Melden, Blockieren, Kontakt [Doku: Apple Guidelines, [Google UGC](https://support.google.com/googleplay/android-developer/answer/9876937)]. Ob lokale Runden als UGC zählen, ist **[Annahme]**. | Melden/Entfernen am Tisch einplanen. |
+| Kosten | Apple 99 USD pro Jahr, Google 25 USD einmalig **[Annahme, nicht auf den Herstellerseiten gelesen]**. | |
 
-## 7. Aufwand
+## 7. Verworfen: Browser als Host
 
-Personentage (PT) für Ivan mit Agenten, inklusive Tests, Review und
-Dokumentation. Die Spannen sind breit, weil der NDK- und iOS-Build von
-uWebSockets ungeprüft ist. Wartezeiten der Stores sind nicht eingerechnet.
+Ivans Variante, den Server in-memory im Browser laufen zu lassen:
 
-| Meilenstein | PT |
-|---|---|
-| M1 Server-Kern ohne Datenbanken | 3–5 |
-| M2 caw-local (Laptop/Pi) | 1–2 |
-| M3 Probebuilds NDK und iOS (Spike) | 2–4 |
-| M4 Android-Host-App | 6–10 |
-| M5 Client: Moduswahl, Online-Funktionen offline ausblenden | 2–4 |
-| M6 iOS-Host-App | 6–10 |
-| M7 Store-Reife (UGC, Pack-Auswahl, Lizenzen, Altersfreigabe, Datenschutz, Review-Runden) | 5–15 |
-| **Summe** | **25–50 PT** |
-
-Nebenbei gearbeitet sind das zwei bis vier Monate. Danach laufende Kosten:
-99 USD pro Jahr, jährliche Pflicht-Updates (Android `targetSdk`, Xcode-Version),
-Review-Runden bei jeder Änderung. **M1 und M2 allein liefern Offline-Spielen
-für rund eine Woche Aufwand.** Alles danach kostet etwa das Fünffache für den
-Komfort „kein Laptop nötig“.
+- Ein Browser kann keine eingehenden TCP- oder WebSocket-Verbindungen
+  annehmen. Es bleibt nur WebRTC. Für WebRTC muss ein Signaling-Weg
+  Angebote austauschen. Läuft der über unseren Server, ist es nicht
+  offline. Ohne Server müsste jeder Gast Angebot und Antwort per QR-Code
+  hin und zurück tauschen.
+- Hintergrund-Tabs werden gedrosselt oder eingefroren, dasselbe Problem wie
+  in 3.2, ohne Foreground-Service **[Annahme]**.
+- WASM: `game/` und `session/` haben keine Sockets und keine eigenen Threads
+  [Code: `server/src/game/`, `server/src/session/`] und kämen für Emscripten
+  in Frage **[Annahme]**. uWebSockets und die `PersistQueue` mit eigenem
+  Thread nicht.
 
 ## 8. Gründe dagegen
 
-Bewusst gesammelt, damit die Entscheidung nicht nur auf der Idee beruht:
+1. **iOS-Host hängt am Nutzerverhalten.** Wer während der Runde in eine
+   andere App wechselt, unterbricht alle. Wie schlimm das ist, misst S3.
+2. **Zwei weitere Build-Ziele.** Jede Server-Änderung muss danach auch mit
+   NDK und Xcode bauen. Der Spike zeigt, wie viel das kostet.
+3. **Store-Version wäre inhaltlich kleiner** als die Website (Abschnitt 6).
+4. **Store-Konten laufen auf Ivans Namen**, mit Identitätsnachweis bei
+   Google [Doku: Verifizierungs-FAQ].
 
-1. **Der Haupt-Use-Case ist schon gelöst.** Wer Internet hat, spielt im Browser.
-   Eine Party ganz ohne Mobilfunk ist selten.
-2. **iOS-Host ist halbgar.** Wer kurz WhatsApp öffnet, legt die Runde lahm.
-   In einer Gruppe mit nur iPhones bleibt dann nur der Laptop.
-3. **Store-Version wäre eine andere, zahmere CAW.** Ohne Prior99 und Downtime,
-   mit Melden-Funktion, mit DRM-Frage bei den Kernkarten. Zwei Inhaltsstände
-   müssen gepflegt und erklärt werden.
-4. **Pflege verdoppelt sich.** Zwei Toolchains, zwei Stores, Review-Zyklen
-   statt „Merge, Deploy, fertig“. Der heutige Changelog- und Deploy-Fluss passt
-   nicht auf Store-Releases.
-5. **Ivan wird mit Ausweis registrierter Entwickler** bei Apple und Google.
-   Bisher ist CAW eine private Seite ohne Privatadresse.
-
-Was trotzdem dafür spricht: M1 und M2 sind billig, nützlich und verbauen
-nichts. Die Entscheidung über M4 und später fällt erst mit echten Zahlen aus
-dem Spike M3.
-
-## 9. Meilensteine
-
-Jeder Meilenstein ist ein oder mehrere kleine PRs gegen `main`, nie gestapelt.
-Jeder endet mit einem Nachweis, nicht mit „sollte gehen“.
-
-- **M1 Server-Kern ohne Datenbanken.** `InMemorySnapshotStore`,
-  `NullHistoryStore` (bzw. Datei-Snapshot), `Config` als Struct statt nur
-  Umgebung, `Health` ohne Datenbanken „ok“, CMake-Ziel ohne pqxx/hiredis,
-  Peer-Adresse statt `X-Forwarded-For` im lokalen Modus, Quiesce aus.
-  *Nachweis:* ctest grün, Bot-Partie (`tests/bots/`) gegen den Server ohne
-  Redis/Postgres, Lasttest-Budgets unverändert.
-- **M2 caw-local.** Datei-Handler für `web/` mit den Caddy-Rewrites und der CSP,
-  Packs aus lokalem Ordner, QR mit LAN-IP. *Nachweis:* Playwright `play.cjs`
-  gegen caw-local, eine echte Runde mit drei Handys im Heim-WLAN.
-- **M3 Spike Mobile-Builds.** Wegwerf-Branch: `caw_server_core` mit NDK und
-  Xcode bauen, auf je einem echten Gerät starten, ein Browser im selben WLAN
-  verbindet sich. *Nachweis:* Kurzbericht in `docs/validation/`.
-  **Entscheidungspunkt:** weiter mit 4.2 oder abbrechen bzw. Netzschicht
-  tauschen (4.3).
-- **M4 Android-Host-App.** Capacitor-Hülle, Plugin `CawServer`
-  (start/stop/port/addresses), Foreground-Service, Packs aus Assets entpacken,
-  QR, Hinweis bei Client-Isolation. Verteilung zuerst als APK in der
-  Hobby-Stufe. *Nachweis:* Runde mit 6 gemischten Geräten über Android-Hotspot,
-  Host sperrt 5 Minuten das Display, Runde läuft weiter.
-- **M5 Client.** Startseite mit „Online spielen“ / „Lokal hosten“, Online-
-  Funktionen (Feedback, Ruhmeshalle, Changelog) im lokalen Modus ausblenden,
-  Texte über `translations.js`, Gestaltung nach UI-KONZEPT.md.
-- **M6 iOS-Host-App.** xcframework, Swift-Plugin, Idle-Timer aus, Snapshot auf
-  Platte, Rückkehr-Test. *Nachweis:* Host wechselt 30 Sekunden in eine andere
-  App, alle steigen danach ohne Neuladen wieder ein.
-- **M7 Store-Reife.** Nur wenn nach M4/M6 gewollt. Pack-Auswahl der App,
-  Melden/Entfernen am Tisch, Nutzungsbedingungen, Datenschutzerklärung für die
-  App, Altersfreigabe, Closed Test bei Google.
-
-## 10. Grundsätze für die Umsetzung
+## 9. Grundsätze für die Umsetzung
 
 Es gelten [CLAUDE.md](../CLAUDE.md) und KONZEPT-CPP-BACKEND.md Abschnitt 4 und
-11. Für dieses Vorhaben kommt dazu:
+11. Dazu:
 
 **Architektur**
 
-- **Abhängigkeiten zeigen nach innen.** `game/` ← `session/` ← `net/` ←
-  Plattform. Spielregeln und Sessions kennen weder Android noch iOS noch
-  Datenbanken. Kein `#ifdef __ANDROID__` außerhalb einer dünnen
-  Plattformschicht.
-- **Ein Kern, mehrere Hüllen.** Docker-Server, caw-local, Android und iOS
-  bauen denselben `caw_server_core`. Ein Bug in den Regeln wird einmal
-  behoben.
-- **Ränder austauschen, nicht verzweigen.** Unterschiede zwischen online und
-  lokal stecken in Store-Implementierungen und `Config`, nicht in
+- Abhängigkeiten zeigen nach innen: `game/` ← `session/` ← `net/` ←
+  Plattform. Kein `#ifdef __ANDROID__` außerhalb einer dünnen Plattformschicht.
+- Ein Kern für Docker, Android und iOS. Ein Regel-Bug wird einmal behoben.
+- Unterschiede stecken in Store-Implementierungen und `Config`, nicht in
   `if (offline)` quer durch den Code.
-- **Bestehende Regeln bleiben:** ein Thread besitzt alle Sessions, JSON nur in
+- Bestehende Regeln bleiben: ein Thread besitzt alle Sessions, JSON nur in
   `net/`, Server autoritativ, kein Spieler sieht fremde Hände.
 
 **Clean Code**
 
-- Namen sagen, was etwas ist: `InMemorySnapshotStore`, nicht `Store2`.
+- Namen sagen, was etwas ist: `FileSnapshotStore`, nicht `Store2`.
 - Funktionen tun eine Sache und passen auf einen Bildschirm.
-- Eine Klasse pro Datei, keine Vererbungshierarchien; ein Interface mit
-  einer Ebene, wie `SnapshotStore`, ist die Obergrenze.
-- Keine toten Pfade und auskommentierten Code; was weg kann, wird gelöscht.
+- Eine Klasse pro Datei. Ein Interface mit einer Ebene wie `SnapshotStore`
+  ist die Obergrenze an Vererbung.
+- Kein toter oder auskommentierter Code.
 - Fehler sind Werte (`ActionResult`), Exceptions nur beim Start.
-- Kein Copy-Paste zwischen Android und iOS: was gleich ist, gehört in den
-  C++-Kern oder ins gemeinsame JS.
-- Kommentare erklären das Warum, nicht das Was.
+- Was auf Android und iOS gleich ist, gehört in den C++-Kern, nicht doppelt
+  in Kotlin und Swift.
+- Kommentare erklären das Warum.
 
 **Software Engineering**
 
-- **Erst Test, dann Umbau.** Vor M1 eine Bot-Partie als Charakterisierungstest,
-  die vorher und nachher gleich grün ist.
-- **Kleine PRs, ein Thema, nie gestapelt.** Ein PR ist in einer Sitzung
-  reviewbar.
-- **Spike vor Plan.** Unbekanntes (NDK, iOS) wird mit Wegwerfcode geprüft,
-  bevor Meilensteine darauf bauen.
-- **CI baut jede Plattform.** Android mit NDK auf Linux-Runner, iOS auf
-  macOS-Runner (Repo ist öffentlich, die Minuten sind frei). Kein Merge, wenn
-  ein Plattform-Build rot ist.
-- **Messbar fertig.** Jeder Meilenstein nennt seinen Nachweis (Abschnitt 9);
-  Performance-Budgets aus KONZEPT.md gelten weiter.
-- **Entscheidungen zuerst ins Konzept,** dann in den Code.
+- Erst Charakterisierungstest (Bot-Partie gegen den Docker-Server), dann
+  Umbau. Derselbe Test läuft danach gegen das Gerät.
+- Kleine PRs gegen `main`, ein Thema, nie gestapelt.
+- Spike vor Plan, Messung vor Schätzung.
+- CI baut jede Plattform. Kein Merge bei rotem Plattform-Build.
+- Jede Aussage im Konzept trägt eine Marke wie in diesem Dokument.
 
-## 11. Agenten und Modelle
+## 10. Agenten und Modelle
 
-Arbeitsteilung für die Umsetzung. Ein Agent arbeitet an genau einem PR in
-einem eigenen Worktree. Ivan entscheidet und merged.
+Ein Agent arbeitet an genau einem PR in einem eigenen Worktree. Ivan
+entscheidet und merged.
 
 | Rolle | Modell | Aufgaben |
 |---|---|---|
-| Architekt | Claude Opus 5.5 | Konzept fortschreiben, Schnittstellen festlegen (`Config`, Stores, Plugin-API), Meilensteine schneiden, Spike-Ergebnisse bewerten |
-| C++-Kern | Claude Opus 5.5 | M1, M2: Store-Implementierungen, CMake-Ziele, Datei-Handler, Threading-Fragen |
-| Plattform Android / iOS | Claude Sonnet 5.5 | NDK- und Xcode-Toolchain, JNI- und Swift-Brücke, Foreground-Service, Capacitor-Plugin, CI-Jobs |
-| Web-Client | Claude Sonnet 5.5 | M5: Moduswahl, Ausblenden der Online-Funktionen, Playwright-Fälle |
-| Recherche und Compliance | Claude Sonnet 5.5 mit Websuche | Store-Regeln, Lizenzwortlaute, Plattform-Änderungen vor M7 erneut prüfen |
-| Mechanik | Claude Haiku 5.5 | Übersetzungen DE/EN, Changelog-Fragmente, Doku-Links, Formatierung, einfache Testgerüste |
-| Reviewer | Claude Opus 5.5, unabhängig | Liest nur den Diff und das Konzept, nicht den Verlauf des Autors; prüft Regeln aus Abschnitt 10 |
+| Architekt | Claude Opus 5.5 | Konzept fortschreiben, Schnittstellen (`Config`, Stores, Plugin-API), Spike auswerten |
+| C++-Kern | Claude Opus 5.5 | P1 bis P3: Stores, CMake, Einstieg, Datei-Handler, Threading |
+| Plattform | Claude Sonnet 5.5 | S1/S2, P4, P5: NDK- und Xcode-Toolchain, JNI, Swift, Foreground-Service, CI-Jobs |
+| Web-Client | Claude Sonnet 5.5 | P6, Playwright-Fälle |
+| Recherche | Claude Sonnet 5.5 mit Websuche | Store-Regeln und Lizenzwortlaute vor P7 erneut prüfen, mit Quellen |
+| Mechanik | Claude Haiku 5.5 | Übersetzungen, Doku-Links, Formatierung, Testgerüste |
+| Reviewer | Claude Opus 5.5, unabhängig | Liest nur Diff und Konzept, prüft Abschnitt 9 und die Belegmarken |
 
-Regeln für die Agentenarbeit:
+- Recherche läuft parallel. Code nur parallel, wenn verschiedene Ordner betroffen sind.
+- Der Reviewer ist nie der Autor.
+- Ein Agent gibt Ungeprüftes als **[Annahme]** aus, nie als Fakt.
 
-- Recherche-Aufgaben laufen parallel, Code-Aufgaben nur parallel, wenn sie
-  unterschiedliche Ordner anfassen.
-- Der Reviewer ist nie derselbe Agent wie der Autor.
-- Kein Agent merged, kein Agent ändert Konzept-Entscheidungen ohne Ivan.
-- Modellwahl nach Risiko, nicht nach Gewohnheit: Wo ein Fehler Spielregeln
-  oder Threading bricht, das stärkste Modell; wo er nur Text betrifft, das
-  günstigste.
+## 11. Offene Entscheidungen für Ivan
 
-## 12. Offene Entscheidungen für Ivan
-
-1. M1 und M2 freigeben? (Empfehlung: ja.)
-2. Ist iOS als Host mit „App bleibt offen“ akzeptabel, oder reicht iOS als Gast
-   im Browser?
-3. Store oder nur Hobby-Verteilung (Android-APK, bis 50 Geräte; iOS ohne
-   Store nur über TestFlight bzw. eigene Geräte)?
-4. Kartenauswahl einer Store-App: nur Cloud Edition und eigene Karten, oder
-   CVH-Sets trotz Anti-DRM-Frage?
-
-## Quellen
-
-- Apple TN3179 Local Network Privacy: https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy
-- Apple Forum zu Servern im Hintergrund: https://developer.apple.com/forums/thread/750136
-- Apple App Review Guidelines: https://developer.apple.com/app-store/review/guidelines/
-- Apple Altersfreigaben 2025/2026: https://developer.apple.com/news/upcoming-requirements/?id=07242025a
-- Apple DSA-Trader: https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/
-- Android Foreground-Service-Typen: https://developer.android.com/develop/background-work/services/fg-service-types
-- Android Developer-Verifizierung: https://developer.android.com/developer-verification/guides/faq
-- Google Play UGC-Policy: https://support.google.com/googleplay/android-developer/answer/9876937
-- Google Play Trader-Status: https://support.google.com/googleplay/android-developer/answer/17594752
-- Google Play Testpflicht neuer Konten: https://support.google.com/googleplay/android-developer/answer/14151465
-- Capacitor 8: https://ionic.io/blog/announcing-capacitor-8
-- uSockets: https://github.com/uNetworking/uSockets
-- Chrome Local Network Access: https://developer.chrome.com/blog/local-network-access
-- CC BY-NC-SA 2.0: https://creativecommons.org/licenses/by-nc-sa/2.0/legalcode
-- GPL und App Store (VLC): https://michelf.ca/blog/2011/gpl-ios-app-store
+1. Spike S1 bis S3 starten?
+2. Erste Plattform: Android (Foreground-Service, weniger Risiko) oder iOS?
+3. Store oder nur eigene Verteilung?
