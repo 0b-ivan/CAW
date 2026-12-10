@@ -487,4 +487,6 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Frame-Protokoll: `me.jokers` (pro Handkarte), `plays[].jokers` und `jokerBonus` nur bei der Auflösung
 - [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 13), Anleitung DE/EN
 - [x] Joker-Liste für die Cloud Edition, sobald das Pack im Repo liegt
+- [x] Downtime-Pack (Paessler, ohne Lizenz) im Stil der Cloud Edition, opt-in, Joker, `awsMode`
+- [ ] Zustimmung von Paessler nachträglich einholen (Issue #68); bei Absage Pack entfernen
 - [ ] PR-CI vollständig grün (Compose, Playwright)

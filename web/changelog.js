@@ -3,6 +3,16 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.13.0',
+    date: '2026-12-10',
+    de: [
+      'Neues Pack DOWNTIME: IT-Nerd-Humor nach „Cards Against Downtime“, nur für Erwachsene, nicht vorausgewählt, mit Jokern und im AWS-MODUS.',
+    ],
+    en: [
+      'New pack DOWNTIME: IT nerd humour after “Cards Against Downtime”, adults only, not selected by default, with jokers and in AWS MODE.',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-10',
     de: [
