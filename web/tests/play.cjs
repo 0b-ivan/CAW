@@ -562,7 +562,12 @@ async function run(browser) {
   await host.locator('#menu-close').click();
 
   // Packs: switching one off and on again changes the deck; the credits name the owners.
+  // The credits hide behind a "?" and open on tap, with a link to the license page.
+  assert.equal(await host.locator('#lobby-credits').isVisible(), false, 'credits start folded');
+  await host.locator('#lobby-credits-box summary').click();
   await host.locator('#lobby-credits', { hasText: /KARTEN: .+ · .+/ }).waitFor();
+  assert.equal(await host.locator('#lobby-credits-box a[href="/lizenzen.html"]').textContent(), 'LIZENZEN');
+  assert.ok((await host.locator('#lobby-credits-box summary').boundingBox()).height >= 48);
   await openMenuPage(host, 'KARTEN-PACKS');
   const firstPack = host.locator('#menu-body .menu-row[aria-pressed="true"]').first();
   await firstPack.waitFor();
