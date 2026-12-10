@@ -3,6 +3,20 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.14.0',
+    date: '2026-12-10',
+    de: [
+      'FEEDBACK und KARTE MELDEN im Spiel aufgeräumt: klare Abschnitte, Zeichenzähler, aufklappbar, was mitgeschickt wird.',
+      'Der Hinweis sagt jetzt richtig, dass Meldungen erst nach Freigabe öffentlich werden.',
+      'ZURÜCK im Menü hat den Pfeil links, wo es hingeht.',
+    ],
+    en: [
+      'FEEDBACK and REPORT A CARD in the game tidied up: clear sections, a character count, and what is sent along folds open.',
+      'The note now correctly says that reports only go public after they are released.',
+      'BACK in the menu has its arrow on the left, where it goes.',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-10',
     de: [

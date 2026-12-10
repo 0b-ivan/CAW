@@ -87,6 +87,12 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
   an den Karten selbst: keine zusätzlichen Tap-Ziele auf der Hand, kein
   versehentliches Melden. KARTE MELDEN listet die Karten, die das Handy
   gerade zeigt (Frage, eigene Hand, gespielte Antworten).
+  Aufbau beider Seiten, eine Spalte (höchstens 720 px breit): Abschnitt mit
+  Beschriftung darüber, Textfeld mit Zeichenzähler, aufklappbar „+ WAS
+  MITGESCHICKT WIRD“ zwischen zwei Linien, Hinweis zur Veröffentlichung nach
+  Freigabe, dann `[ ABSCHICKEN ]` (während des Sendens „WIRD GESENDET …“) und
+  die Antwort fett zwischen zwei Linien. Die Zurück-Zeile jeder Menüseite
+  heißt „‹ ZURÜCK“, Pfeil links.
 - **Ruhe:** Neu gezeichnet wird nur, wenn sich wirklich etwas ändert.
   Keine Endlosschleifen oder Lade-Animationen. Ausnahme: einmaliger
   CAW-Bootscreen beim ersten Seitenaufruf der Browser-Sitzung; kurze

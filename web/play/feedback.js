@@ -22,8 +22,10 @@ function choice(text, pressed, onClick) {
 
 // The answer, and after sending the status link; it opens in a new tab so the game stays.
 function status(draft) {
-  const item = node('p', 'menu-note', draft.status);
+  const item = node('p', 'feedback-status');
   item.setAttribute('role', 'status');
+  if (!draft.status) return item;
+  item.append(draft.status);
   if (!draft.ticket) return item;
   const link = node('a', 'feedback-ticket', t('feedbackTicket'));
   link.href = statusUrl(draft.ticket);
@@ -33,16 +35,39 @@ function status(draft) {
   return item;
 }
 
+// Label, text box and a live character count; typing never re-renders the menu.
 function textArea(id, label, draft, max) {
-  const caption = node('label', 'eyebrow', label);
+  const caption = node('label', 'eyebrow feedback-label', label);
   caption.htmlFor = id;
-  const input = node('textarea', 'editor-input');
+  const input = node('textarea', 'editor-input feedback-input');
   input.id = id;
-  input.rows = 4;
+  input.rows = 5;
   input.maxLength = max;
   input.value = draft.text;
-  input.addEventListener('input', () => (draft.text = input.value));
-  return [caption, input];
+  const counter = node('p', 'feedback-counter');
+  const count = () => (counter.textContent = t('feedbackCounter', characters(input.value), max));
+  count();
+  input.addEventListener('input', () => {
+    draft.text = input.value;
+    count();
+  });
+  return [caption, input, counter];
+}
+
+function sendButton(text, draft, disabled, onClick) {
+  const send = node('button', 'feedback-send', draft.sending ? t('feedbackSending') : text);
+  send.type = 'button';
+  send.disabled = draft.sending || disabled;
+  send.setAttribute('aria-busy', String(draft.sending));
+  send.addEventListener('click', onClick);
+  return send;
+}
+
+// Everything below the back row, in one column that stays readable on wide screens.
+function panel(...children) {
+  const item = node('div', 'feedback-panel');
+  item.append(...children);
+  return item;
 }
 
 // "page: game · phase: playing · …": exactly what is sent, shown before sending.
@@ -60,13 +85,10 @@ export function feedbackPage(app, actions, back) {
   for (const kind of ['bug', 'idea'])
     kinds.append(choice(t(kind === 'bug' ? 'feedbackBug' : 'feedbackIdea'), draft.kind === kind,
       () => actions.setFeedbackDraft({ kind })));
-  const send = node('button', 'editor-save', t('feedbackSend'));
-  send.type = 'button';
-  send.disabled = draft.sending;
-  send.addEventListener('click', actions.sendFeedback);
-  return [back(), kinds, ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax),
-    honeypotField(), send, status(draft), contextNote(actions.feedbackContext()),
-    node('p', 'menu-note', t('feedbackPublic'))];
+  return [back(), panel(node('p', 'eyebrow feedback-label', t('feedbackKind')), kinds,
+    ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax), honeypotField(),
+    contextNote(actions.feedbackContext()), node('p', 'menu-note', t('feedbackPublic')),
+    sendButton(t('feedbackSend'), draft, false, actions.sendFeedback), status(draft))];
 }
 
 // Every card this phone shows right now: the black card, the own hand, the played answers.
@@ -91,7 +113,7 @@ export function flagPage(app, actions, back) {
       item.addEventListener('click', () => actions.setFlagDraft({ card, status: '', ticket: null }));
       rows.push(item);
     }
-    if (draft.status) rows.push(status(draft));
+    if (draft.status) rows.push(panel(status(draft)));
     return rows;
   }
   const reasons = node('div', 'proposal-actions');
@@ -100,16 +122,14 @@ export function flagPage(app, actions, back) {
   for (const reason of REASONS)
     reasons.append(choice(t(`flag_${reason}`), draft.reason === reason,
       () => actions.setFlagDraft({ reason })));
-  const send = node('button', 'editor-save', t('flagSend'));
-  send.type = 'button';
-  send.disabled = draft.sending || draft.reason === null;
-  send.addEventListener('click', actions.sendCardReport);
   const other = node('button', 'mini', t('flagOther'));
   other.type = 'button';
   other.addEventListener('click', () => actions.setFlagDraft({ card: null, reason: null, status: '', ticket: null }));
-  rows.push(node('p', 'proposal-content', draft.card), other, node('p', 'eyebrow', t('flagReason')),
-    reasons, ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField(), send,
-    status(draft), contextNote(actions.feedbackContext()), node('p', 'menu-note', t('flagPublic')));
+  rows.push(panel(node('p', 'proposal-content', draft.card), other,
+    node('p', 'eyebrow feedback-label', t('flagReason')), reasons,
+    ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField(),
+    contextNote(actions.feedbackContext()), node('p', 'menu-note', t('flagPublic')),
+    sendButton(t('flagSend'), draft, draft.reason === null, actions.sendCardReport), status(draft)));
   return rows;
 }
 

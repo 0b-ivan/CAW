@@ -750,6 +750,26 @@ div.choice { min-height: 48px; }
 .feedback-context { font-size: 12px; padding: 8px 0; }
 .feedback-context summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
 .feedback-context pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+/* In-game FEEDBACK and REPORT A CARD: one readable column, a label above each block. */
+.feedback-panel { display: flex; flex-direction: column; gap: 8px; max-width: 720px; padding-top: 4px; }
+.feedback-panel .feedback-label { margin: 12px 0 0; }
+.feedback-panel .feedback-label:first-child { margin-top: 4px; }
+.feedback-panel .proposal-content { margin: 4px 0 0; }
+.feedback-panel .feedback-input { min-height: 120px; }
+.feedback-panel .feedback-counter { font-size: 12px; text-align: right; margin-top: -4px; }
+.feedback-panel .feedback-context { border-block: var(--line); padding: 0; }
+.feedback-panel .feedback-context summary { list-style: none; letter-spacing: .05em; }
+.feedback-panel .feedback-context summary::-webkit-details-marker { display: none; }
+.feedback-panel .feedback-context summary::before { content: '+'; width: 2ch; flex: none; }
+.feedback-panel .feedback-context[open] summary::before { content: '−'; }
+.feedback-panel .feedback-context pre { padding: 0 0 12px 2ch; }
+.feedback-panel .menu-note { padding: 0; }
+.feedback-send { width: 100%; min-height: 48px; margin-top: 4px; border: var(--line); }
+.feedback-status:empty { display: none; }
+.feedback-status { padding: 8px 0; border-block: var(--line); font-weight: 700; }
+.feedback-status a { display: flex; align-items: center; min-height: 48px; width: fit-content; font-weight: 400; }
+.menu-back { justify-content: flex-start; }
 .menu-row.flag-card { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .feedback-choice { min-height: 48px; min-width: 0; }
 /* Footer links get the same 48px touch target as every other control. */

@@ -488,3 +488,9 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 13), Anleitung DE/EN
 - [x] Joker-Liste für die Cloud Edition, sobald das Pack im Repo liegt
 - [ ] PR-CI vollständig grün (Compose, Playwright)
+
+## Feedback im Spiel: Optik (10.12.2026)
+
+- [x] Eine Spalte mit Beschriftungen, Zeichenzähler, „+ WAS MITGESCHICKT WIRD“ als Aufklapper zwischen Linien
+- [x] Hinweis: öffentlich erst nach Freigabe (seit #74); `[ ABSCHICKEN ]` zeigt „WIRD GESENDET …“
+- [x] „‹ ZURÜCK“ mit Pfeil links auf allen Menüseiten
