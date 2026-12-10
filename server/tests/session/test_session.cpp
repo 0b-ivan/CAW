@@ -468,6 +468,36 @@ TEST_CASE("the host switches packs in the lobby only") {
   CHECK(table.session.packs() == std::vector<std::string>{"tiny"});
 }
 
+TEST_CASE("the AWS mode shows in the state and credits mixed packs by their source") {
+  caw::PackLibrary& packs = testPacks();
+  if (packs.find("aws-test") == nullptr) {
+    caw::CardPack aws{"aws-test", "Cloud", "de", "CC BY 4.0", "Cloud-Test", "https://example.org",
+                      {},         {}};
+    aws.awsMode = true;
+    for (int i = 0; i < 12; ++i)
+      aws.prompts.push_back({"Cloud " + std::to_string(i) + ": ___.", 1, 0});
+    for (int i = 0; i < 100; ++i) aws.answers.push_back("Cloud " + std::to_string(i));
+    packs.add(aws);
+  }
+  Table table;
+  table.claimHost(9);
+  CHECK_FALSE(table.lastState(9).at("awsMode"));
+  Command command;
+  command.type = Command::Type::Packs;
+  command.packs = {"aws-test", "mix-test"};
+  table.send(9, command);
+  json state = table.lastState(9);
+  CHECK(state.at("awsMode"));
+  REQUIRE(state.at("packs").size() == 2);
+  CHECK(state.at("packs").at(0).at("id") == "aws-test");
+  CHECK(state.at("packs").at(1).at("id") == "mix-test");
+  CHECK(state.at("packs").at(1).at("title") == "Testkarten");  // credit goes to the source
+  CHECK(table.session.packs() == std::vector<std::string>{"aws-test", "mix-test"});
+
+  table.startThree();
+  CHECK(table.lastState(1).at("awsMode"));  // the sign stays up during the match
+}
+
 TEST_CASE("every seat gets a word nobody else at the table has") {
   Table table;
   // The same device id twice (two tabs of one phone) must not share an identity.

@@ -118,6 +118,8 @@ std::string Messages::packCatalog(const std::vector<std::unique_ptr<CardPack>>& 
   json list = json::array();
   for (const auto& pack : packs) {
     if (pack->id.starts_with("custom-")) continue;  // room packs are private
+    const auto mixable =
+        std::count_if(pack->prompts.begin(), pack->prompts.end(), CsvPack::mixable);
     list.push_back({{"id", pack->id},
                     {"title", pack->title},
                     {"language", pack->language},
@@ -125,7 +127,10 @@ std::string Messages::packCatalog(const std::vector<std::unique_ptr<CardPack>>& 
                     {"rightsHolder", pack->rightsHolder},
                     {"sourceUrl", pack->sourceUrl},
                     {"prompts", pack->prompts.size()},
-                    {"answers", pack->answers.size()}});
+                    {"answers", pack->answers.size()},
+                    {"mixable", mixable},
+                    {"defaultSelected", pack->defaultSelected},
+                    {"awsMode", pack->awsMode}});
   }
   return json{{"packs", list}}.dump();
 }
@@ -144,6 +149,10 @@ std::optional<std::vector<PackEntry>> Messages::readPackManifest(std::string_vie
       if (item.contains("defaultSelected")) {
         if (!item.at("defaultSelected").is_boolean()) return std::nullopt;
         entry.defaultSelected = item.at("defaultSelected").get<bool>();
+      }
+      if (item.contains("awsMode")) {
+        if (!item.at("awsMode").is_boolean()) return std::nullopt;
+        entry.awsMode = item.at("awsMode").get<bool>();
       }
       // A file name, never a path: a manifest only reaches its own directory.
       if (entry.file.find('/') != std::string::npos || entry.file.find("..") != std::string::npos)

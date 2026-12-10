@@ -64,8 +64,15 @@ struct StateFrame {
   cardparty::HandView hand;
   std::uint32_t revision = 0;
   cardparty::Settings settings;
-  std::uint8_t requestedRounds = 0;    // the host's choice; `rounds` is the fair count once started
-  std::vector<const CardPack*> packs;  // the packs in play, for credits on every screen
+  std::uint8_t requestedRounds = 0;  // the host's choice; `rounds` is the fair count once started
+  // The packs in play, for credits on every screen. `id` is the choice ("mix-…" for
+  // mixed prompts), `pack` the source pack whose rights holder is credited.
+  struct PackInPlay {
+    std::string id;
+    const CardPack* pack = nullptr;
+  };
+  std::vector<PackInPlay> packs;
+  bool awsMode = false;  // the room plays the AWS mode: the header shows its sign
   // Per-seat player word, or null when that seat is empty.
   const char* words[cardparty::kPlayers] = {};
   // Public role flags only; no host token or secret leaves the server.

@@ -132,4 +132,17 @@ bool CsvPack::read(std::string_view text, CardPack& pack, std::string& error) {
   return true;
 }
 
+bool CsvPack::mixable(const PromptCard& card) {
+  if (card.pick != 1 || card.draw != 0) return false;
+  const std::string& text = card.text;
+  const std::size_t blank = text.find("___");
+  // A question: the answer goes at the end. A stray single "_" is a broken blank.
+  if (blank == std::string::npos) return text.find('_') == std::string::npos;
+  const std::size_t before = blank == 0 ? std::string::npos : text.find_last_not_of(' ', blank - 1);
+  if (before != std::string::npos && text[before] == ':') return true;
+  // Otherwise only closing punctuation may follow the blank.
+  const std::size_t after = text.find_first_not_of('_', blank);
+  return after == std::string::npos || text.find_first_not_of(" .!?\"", after) == std::string::npos;
+}
+
 }  // namespace caw

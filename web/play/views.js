@@ -80,6 +80,7 @@ function renderMast(app, view) {
     badge.lastChild.textContent = t('hostRole');
   }
   const frame = app.frame;
+  $('mode-logo').hidden = !frame?.awsMode;
   const seatedRunning = isSeated(app) && isRunning(frame) && !frame.pausedBy && !frame.blockedOn;
   $('pause-button').hidden = !seatedRunning || view === 'hold';
   if (!frame || frame.phase === 'lobby' || frame.phase === 'finished') {

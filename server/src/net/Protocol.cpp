@@ -260,9 +260,9 @@ json settingsJson(const StateFrame& frame) {
 json packsJson(const StateFrame& frame) {
   json packs = json::array();
   if (frame.view.phase != Phase::Lobby && frame.view.phase != Phase::Finished) return packs;
-  for (const CardPack* pack : frame.packs) {
+  for (const auto& [id, pack] : frame.packs) {
     if (pack == nullptr) continue;
-    packs.push_back({{"id", pack->id},
+    packs.push_back({{"id", id},
                      {"title", pack->title},
                      {"license", pack->license},
                      {"rightsHolder", pack->rightsHolder},
@@ -336,6 +336,7 @@ json publicJson(const StateFrame& frame) {
                 {"settings", settingsJson(frame)},
                 {"packs", packsJson(frame)},
                 {"locked", frame.locked},
+                {"awsMode", frame.awsMode},
                 {"lines", linesJson(frame)}};
   state["prompt"] =
       view.prompt < frame.deck->promptsCount ? frame.deck->prompts[view.prompt].text : "";

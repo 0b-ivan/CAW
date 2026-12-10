@@ -569,3 +569,11 @@ Spielregel und kein Client-/Server-Protokoll.
   390×844, 1280×800, Big Screen 1920×1080 und 1024×768. Die Browser-Tests
   prüfen bei einer vollen Hand auch scrollbaren Zugriff auf die letzte Karte,
   Auswahl aus dem unteren Teil der Hand und feste Hauptaktion.
+
+## 12. AWS-Modus-Logo (2026-12-10)
+
+Ausnahme zu Abschnitt 1: Ist der AWS-Modus aktiv, hängt rechts neben `C/A/W`
+(Handy-Kopf und Big Screen) ein Bild, `web/assets/mode-logo.png`. Es ist das
+einzige Bild im Seitenrahmen und bleibt austauschbar, ohne Code zu ändern
+(siehe [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md)). Im Pack-Menü gibt es
+dazu einen Schalter AWS-MODUS und eine Liste „Schwarze Karten untermischen“.

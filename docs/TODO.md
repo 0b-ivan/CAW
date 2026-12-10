@@ -445,3 +445,13 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Deploy baut das Image parallel zum CI-Gate, Push nach GHCR erst nach grüner CI
 - [x] Gemessen nach #49 (`main`, e784af48): CI 6:57 min (Tests −80 s, Build durch Cache-Export +60 s), Push bis Produktion 8:06 min statt 10:50
 - [ ] Nach Entfernen des Layer-Caches erneut messen (Ziel CI ≈ 5:00, Push bis Produktion ≈ 6:15)
+
+## AWS-Modus (10.12.2026)
+
+- [x] Manifest-Feld `awsMode`, Deck nur aus diesen Packs, Schalter im Pack-Menü
+- [x] Schwarze Karten aus anderen Packs untermischen (`mix-<id>`, Filter, max. 25 %), doctest
+- [x] Modus-Logo im Kopf und auf dem Big Screen, austauschbar über eine Datei
+- [x] Mischtest von Hand, Ergebnis in `docs/cardpacks/AWS-MODUS.md`
+- [ ] Cloud-Edition-Pack mit `"awsMode": true` ins Repo (eigener PR)
+- [ ] Playwright-Fall für den Schalter, sobald das Cloud-Pack im Repo liegt
+

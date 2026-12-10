@@ -424,7 +424,9 @@ StateFrame Session::publicFrame(std::uint32_t now) const {
   frame.now = now;
   frame.settings = table_.settings();
   frame.requestedRounds = game_.requestedRounds();
-  for (const std::string& id : packIds_) frame.packs.push_back(library_.find(id));
+  for (const std::string& id : packIds_)
+    frame.packs.push_back({id, library_.find(PackLibrary::sourceId(id))});
+  frame.awsMode = library_.awsMode(packIds_);
   for (std::uint8_t seat = 0; seat < kPlayers; ++seat) {
     if (!identities_[seat].playerId.empty()) frame.words[seat] = playerWord(identities_[seat].word);
     const ConnectionId connection = seatConnection_[seat];

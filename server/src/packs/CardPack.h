@@ -23,6 +23,7 @@ struct CardPack {
   std::vector<PromptCard> prompts;
   std::vector<std::string> answers;
   bool defaultSelected = true;  // adult/special packs require explicit host selection
+  bool awsMode = false;         // part of the AWS mode's own deck
 };
 
 // What a manifest says about one pack file.
@@ -35,6 +36,7 @@ struct PackEntry {
   std::string rightsHolder;
   std::string sourceUrl;
   bool defaultSelected = true;
+  bool awsMode = false;
 };
 
 }  // namespace caw
