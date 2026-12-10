@@ -18,6 +18,11 @@ class CsvPack final {
 
   // Pick = blanks ("___" or longer); a prompt without a blank takes one answer at the end.
   static PromptCard prompt(std::string text);
+
+  // A prompt that reads well with answers from another pack: one answer, and the blank
+  // either missing (a question) or at the very end or right after a colon. Mid-sentence
+  // blanks usually need a case or a verb that a foreign answer card does not have.
+  static bool mixable(const PromptCard& card);
 };
 
 }  // namespace caw
