@@ -226,7 +226,7 @@ async function checkInfoPages(browser) {
     assert.deepEqual(Object.keys(body).sort(), ['browser', 'kind', 'text', 'version', 'website']);
     assert.equal(body.kind, 'idea');
     assert.equal(body.website, '');
-    await status.filter({ hasText: 'Danke, ist angekommen.' }).waitFor();
+    await status.filter({ hasText: /^Danke, ist angekommen\./ }).waitFor();
     assert.equal(await text.inputValue(), '');
 
     // A stalled version lookup must not keep the form from appearing.
