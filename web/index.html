@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000">
   <title>C/A/W · Cards Against Whatever</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/index.js"></script>
@@ -43,15 +44,19 @@
       </section>
       <p id="status" role="status" data-text="hint"></p>
     </div>
-    <footer>
-      <nav><button type="button" data-lang="de" aria-pressed="true">DE</button>
-        <span>/</span>
-        <button type="button" data-lang="en" aria-pressed="false">EN</button></nav>
-      <a href="/lizenzen.html" data-text="licenses"></a>
-      <a href="/datenschutz.html" data-text="privacy"></a>
-      <a href="/impressum.html" data-text="imprint"></a>
-      <a href="/feedback.html" data-text="feedback"></a>
-      <a id="version" class="footer-version" href="/changelog.html"></a>
+    <footer class="landing-footer">
+      <div class="footer-links">
+        <a href="/lizenzen.html" data-text="licenses"></a>
+        <a href="/datenschutz.html" data-text="privacy"></a>
+        <a href="/impressum.html" data-text="imprint"></a>
+        <a href="/feedback.html" data-text="feedback"></a>
+      </div>
+      <div class="footer-meta">
+        <nav class="language-switch"><button type="button" data-lang="de" aria-pressed="true">DE</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button></nav>
+        <a id="version" class="footer-version" href="/changelog.html"></a>
+      </div>
     </footer>
   </main>
 

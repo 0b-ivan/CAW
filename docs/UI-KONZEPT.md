@@ -144,15 +144,33 @@ bleibt sie statisch. `prefers-reduced-motion` deaktiviert das Blinken.
 ### 4.1 Startseite `/`
 
 ```
-C/A/W  CARDS AGAINST WHATEVER
+      C/A/W  CARDS AGAINST WHATEVER
+          (freie Höhe, Logo mittig)
 ────────────────────────────────
-[ NEUE SESSION ]
+[ NEUE SESSION ]     [ ANLEITUNG ]
 ────────────────────────────────
 CODE EINGEBEN
-[ K 7 M 2 Q X ]      [ BEITRETEN ]
+[ z. B. K7M2QX ]     [ BEITRETEN ]
 ────────────────────────────────
-DE / EN · LIZENZEN · DATENSCHUTZ
+3–8 Handys · ein Code · kein Konto
+────────────────────────────────
+LIZENZEN DATENSCHUTZ IMPRESSUM FEEDBACK
+DE / EN                     v1.x.y
 ```
+
+Das Logo nimmt die freie Höhe ein; Aktionen, Code-Eingabe und Fußzeile
+bilden einen geschlossenen Block am unteren Rand (Daumenbereich), statt
+mittig im Raum zu schweben. Alle vier Start-Bedienelemente haben dieselbe
+Schriftgröße und -stärke (16 px, fett; 16 px verhindert den Eingabe-Zoom
+von iOS Safari). Unter 360 px Breite stehen NEUE SESSION und ANLEITUNG
+untereinander statt umzubrechen. Die Sprachwahl hat Fußzeilengröße:
+48 px Tippfläche, sichtbarer Kasten nur in Texthöhe. Die Seite nutzt
+`viewport-fit=cover` mit `env(safe-area-inset-*)` und `100dvh`.
+
+Auf der Handy-Spielseite (Lobby, Endstand) liegt die Kartenquelle
+(„KARTEN: … · CC BY-NC-SA 2.0“) hinter einem aufklappbaren `?`
+(48 px Tippfläche) mit Link zu LIZENZEN. Die Attribution bleibt so einen
+Tipp entfernt; der Big Screen zeigt sie weiter offen.
 
 Die Startseite soll ohne vertikales oder horizontales Scrollen in 320×568,
 390×844 und 1280×800 px passen. Der Header bleibt kompakt; Session-Aktion,
