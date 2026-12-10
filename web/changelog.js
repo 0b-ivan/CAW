@@ -19,6 +19,16 @@ export const changelog = [
     ],
   },
   {
+    version: '1.7.1',
+    date: '2026-12-10',
+    de: [
+      'Neue Doku im Repo: Spielregeln und Modi, Kartenformat für eigene Packs, Feedback-Weg und Betrieb an einem Einstieg (docs/README.md).',
+    ],
+    en: [
+      'New docs in the repository: rules and modes, card format for your own packs, the feedback path and operations, all from one entry point (docs/README.md).',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-10',
     de: [
@@ -37,11 +47,13 @@ export const changelog = [
       'Feedback direkt im Spiel über ≡ → FEEDBACK, ohne die Partie zu verlassen.',
       'KARTE MELDEN: eine Karte als Tippfehler, Grammatik oder zu krass melden.',
       'Fehlerberichte bringen Spielphase, Packs, Bildschirm und letzte Fehler mit, sichtbar vor dem Senden.',
+      'AWS-MODUS mit eigenem Look: C/A/WS-Marke, Smile auf Karten und Joker, Juror-Krone, Siegerbanner.',
     ],
     en: [
       'Feedback right in the game via ≡ → FEEDBACK, without leaving the match.',
       'REPORT A CARD: flag a card for a typo, grammar or as too harsh.',
       'Bug reports carry game phase, packs, screen and recent errors, shown before sending.',
+      'AWS MODE gets its own look: C/A/WS brand, smile on cards and jokers, juror crown, win banner.',
     ],
   },
   {
@@ -73,9 +85,15 @@ export const changelog = [
     date: '2026-12-10',
     de: [
       'FEEDBACK direkt auf der Seite: Fehler oder Idee abschicken, ohne GitHub-Konto. Es erscheint als öffentliches Issue.',
+      'KARTE VORSCHLAGEN: Spieler reichen in der Lobby eigene Karten ein, der Host nimmt sie an oder lehnt ab.',
+      'Lizenzseite als Tabelle: eine Zeile pro Kartenquelle, mit Links zu Quelle und Lizenztext.',
+      'FEEDBACK sagt nur noch „Danke“, wenn die Nachricht wirklich gespeichert wird.',
     ],
     en: [
       'FEEDBACK right on the site: send a bug or an idea without a GitHub account. It appears as a public issue.',
+      'SUGGEST A CARD: players submit their own cards in the lobby, the host accepts or rejects them.',
+      'License page as a table: one row per card source, with links to the source and the license text.',
+      'FEEDBACK only says thanks when the message is really stored.',
     ],
   },
   {
