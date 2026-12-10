@@ -437,12 +437,13 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 
 Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 
-- [x] Docker-Build per Buildx mit Layer-Cache im GitHub-Actions-Cache (`type=gha`), Build- und Runtime-Stufe getrennt gecacht
+- [x] ~~Buildx mit Layer-Cache im GitHub-Actions-Cache~~ wieder entfernt: Export in den Cache plus Laden in Docker kostete ~60 s pro Lauf, gespart wurden höchstens ~40 s, weil fast jeder Commit `server/` ändert
 - [x] `cmake --build --parallel` statt `-j 2` (Runner hat 4 Kerne)
 - [x] Browser-Test mit dem vorinstallierten Google Chrome (`CAW_CHROME_PATH`) statt Chromium-Download plus apt
 - [x] `FREEZE_TIMEOUT_SECONDS` (Standard 60), CI nutzt 15 s; Freeze-Clock-Test wartet Timeout + 5 s statt fest 65 s
 - [x] Deploy baut das Image parallel zum CI-Gate, Push nach GHCR erst nach grüner CI
-- [ ] Vorher/Nachher-Zeiten aus der PR-CI und dem ersten `main`-Deploy eintragen
+- [x] Gemessen nach #49 (`main`, e784af48): CI 6:57 min (Tests −80 s, Build durch Cache-Export +60 s), Push bis Produktion 8:06 min statt 10:50
+- [ ] Nach Entfernen des Layer-Caches erneut messen (Ziel CI ≈ 5:00, Push bis Produktion ≈ 6:15)
 
 ## Joker-Karten (10.12.2026)
 
@@ -451,4 +452,4 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Frame-Protokoll: `me.jokers` (pro Handkarte), `plays[].jokers` und `jokerBonus` nur bei der Auflösung
 - [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 12), Anleitung DE/EN
 - [ ] Joker-Liste für die Cloud Edition, sobald das Pack im Repo liegt
-- [ ] PR-CI vollständig grün (Compose, Playwright)
+- [x] PR-CI vollständig grün (Compose, Playwright)
