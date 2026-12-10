@@ -148,3 +148,52 @@ TEST_CASE("Feedback rejects anything outside the strict shape and limits") {
   // Invalid UTF-8 never reaches Postgres.
   CHECK_FALSE(caw::Messages::readFeedback(body("bug", "Kaputt \xff\xfe Text")).has_value());
 }
+
+TEST_CASE("Feedback carries an optional context from the game") {
+  const auto feedback = caw::Messages::readFeedback(
+      R"json({"kind":"bug","text":"Karte bleibt haengen","version":"1.4.0","browser":"b",)json"
+      R"json("website":"","context":"phase: playing\nviewport: 390x844"})json");
+  REQUIRE(feedback.has_value());
+  CHECK(feedback->message.context == "phase: playing\nviewport: 390x844");
+  CHECK(feedback->message.card.empty());
+  std::string tooLong(caw::Messages::kFeedbackMaxContext + 1, 'x');
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  R"({"kind":"bug","text":"Karte bleibt haengen","version":"","browser":"",)"
+                  R"("website":"","context":")" +
+                  tooLong + R"("})")
+                  .has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  R"({"kind":"bug","text":"Karte bleibt haengen","version":"","browser":"",)"
+                  R"("website":"","context":42})")
+                  .has_value());
+}
+
+TEST_CASE("A card report needs card and reason, and a note is optional") {
+  const auto body = [](const std::string& extra) {
+    return R"({"kind":"card","text":"","version":"1.4.0","browser":"b","website":"")" + extra + "}";
+  };
+  const auto report =
+      caw::Messages::readFeedback(body(R"(,"card":"Testantwort 1","reason":"typo")"));
+  REQUIRE(report.has_value());
+  CHECK(report->message.kind == "card");
+  CHECK(report->message.card == "Testantwort 1");
+  CHECK(report->message.reason == "typo");
+  for (const char* reason : {"grammar", "harsh", "other"})
+    CHECK(caw::Messages::readFeedback(
+              body(R"(,"card":"Testantwort 1","reason":")" + std::string(reason) + R"(")"))
+              .has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"card":"Testantwort 1","reason":"boring")"))
+                  .has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"reason":"typo")")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"card":"   ","reason":"typo")")).has_value());
+  CHECK_FALSE(
+      caw::Messages::readFeedback(body(R"(,"card":"Zeile\nzwei","reason":"typo")")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  body(R"(,"card":")" + std::string(301, 'x') + R"(","reason":"typo")"))
+                  .has_value());
+  // Bug reports and ideas never carry card fields.
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  R"({"kind":"bug","text":"Genug Text hier","version":"","browser":"",)"
+                  R"("website":"","card":"Testantwort 1"})")
+                  .has_value());
+}

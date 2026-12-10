@@ -223,7 +223,8 @@ async function checkInfoPages(browser) {
     const posted = page.waitForRequest((request) => request.url().endsWith('/api/feedback'));
     await send.click();
     const body = JSON.parse((await posted).postData());
-    assert.deepEqual(Object.keys(body).sort(), ['browser', 'kind', 'text', 'version', 'website']);
+    assert.deepEqual(Object.keys(body).sort(), ['browser', 'context', 'kind', 'text', 'version', 'website']);
+    assert.match(body.context, /^page: feedback\nviewport: \d+x\d+ @\d+(\.\d+)?x\nlanguage: de\n/);
     assert.equal(body.kind, 'idea');
     assert.equal(body.website, '');
     await status.filter({ hasText: /^Danke, ist angekommen\./ }).waitFor();

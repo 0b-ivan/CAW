@@ -370,6 +370,50 @@ async function playRound(host, players, round, screen) {
   await host.locator('#next-button').click();
 }
 
+// Reporting from the menu: a card with a reason, then free feedback. Nothing sent may
+// carry the session code or a player name; the context is shown before sending.
+async function checkFeedbackInGame(page, code) {
+  await page.locator('#view-answer:not([hidden]), #view-waiting:not([hidden])').first().waitFor();
+  const bodies = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/feedback')) bodies.push(request.postData());
+  });
+  await openMenuPage(page, 'KARTE MELDEN');
+  await page.locator('#menu-body', { hasText: 'WELCHE KARTE?' }).waitFor();
+  const card = page.locator('#menu-body .flag-card').first();
+  const cardText = await card.textContent();
+  await card.click();
+  await page.getByRole('button', { name: '[ TIPPFEHLER ]' }).click();
+  await checkFit(page, 'menu-flag', '#menu-close');
+  await page.getByRole('button', { name: '[ MELDEN ]' }).click();
+  await page.locator('#menu-body', { hasText: 'DANKE, IST ANGEKOMMEN.' }).waitFor();
+  await page.locator('#menu-body', { hasText: 'WELCHE KARTE?' }).waitFor();
+
+  await page.getByRole('button', { name: 'ZURÜCK' }).first().click();
+  await page.locator('.menu-row', { hasText: 'FEEDBACK' }).click();
+  await page.getByText('WAS MITGESCHICKT WIRD').click();
+  const context = await page.locator('.feedback-context pre').textContent();
+  assert.match(context, /^page: game\nconnected: true\nphase: playing\n/);
+  assert.match(context, /packs: \S+/);
+  await page.getByLabel('WAS IST PASSIERT, ODER WAS WÜNSCHST DU DIR?').fill('Synthetischer Testbericht aus dem Spiel.');
+  await page.getByRole('button', { name: '[ ABSCHICKEN ]' }).click();
+  await page.locator('#menu-body', { hasText: 'DANKE, IST ANGEKOMMEN.' }).waitFor();
+  await page.locator('#menu-close').click();
+
+  assert.equal(bodies.length, 2);
+  const [report, feedback] = bodies.map((body) => JSON.parse(body));
+  assert.equal(report.kind, 'card');
+  assert.equal(report.card, cardText);
+  assert.equal(report.reason, 'typo');
+  assert.equal(feedback.kind, 'bug');
+  assert.equal(feedback.context, context);
+  for (const body of bodies) {
+    assert.ok(!body.includes(code), 'no session code in feedback');
+    assert.ok(!/BrowserAda|Bert|Cyra/.test(body), 'no player name in feedback');
+  }
+  console.log('PASS in-game feedback: card report and bug report, context shown, no code or name');
+}
+
 async function run(browser) {
   // The host starts on the landing page.
   const host = await openPhone(browser);
@@ -624,6 +668,7 @@ async function run(browser) {
   await host.locator('#menu-close').click();
 
   await host.locator('#start-button').click();
+  await checkFeedbackInGame(players[0], code);
   for (let round = 1; round <= 3; round++) await playRound(host, players, round, screen);
 
   for (const page of [host, ...players]) await waitView(page, 'finished');

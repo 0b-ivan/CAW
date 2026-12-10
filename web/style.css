@@ -677,6 +677,12 @@ div.choice { min-height: 48px; }
 .info-content .feedback-counter { font-size: 12px; text-align: right; }
 /* Off screen, not display:none, so bots that skip hidden fields still fill it. */
 .feedback-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+/* In the game menu: the exact context a report sends, readable before sending. */
+.feedback-context { font-size: 12px; padding: 8px 0; }
+.feedback-context summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
+.feedback-context pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.menu-row.flag-card { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.feedback-choice { min-height: 48px; min-width: 0; }
 /* Footer links get the same 48px touch target as every other control. */
 footer a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 /* The version sits apart from the legal links and opens the changelog. */

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iterator>
 #include <nlohmann/json.hpp>
+#include <set>
 #include <stdexcept>
 
 #include "packs/CsvPack.h"
@@ -297,21 +298,45 @@ std::string trimmed(const std::string& value) {
 std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
   try {
     const json request = json::parse(body);
-    if (!request.is_object() || request.size() != 5) return std::nullopt;
+    if (!request.is_object()) return std::nullopt;
+    for (const auto& [field, value] : request.items()) {
+      static const std::set<std::string> known = {"kind",    "text",    "version", "browser",
+                                                  "website", "context", "card",    "reason"};
+      if (!known.contains(field) || !value.is_string()) return std::nullopt;
+    }
     for (const char* field : {"kind", "text", "version", "browser", "website"})
-      if (!request.contains(field) || !request.at(field).is_string()) return std::nullopt;
+      if (!request.contains(field)) return std::nullopt;
+    const auto field = [&request](const char* name) {
+      return request.contains(name) ? request.at(name).get<std::string>() : std::string();
+    };
     FeedbackRequest result;
     Feedback& message = result.message;
-    message.kind = request.at("kind").get<std::string>();
-    message.text = trimmed(request.at("text").get<std::string>());
-    message.version = request.at("version").get<std::string>();
-    message.browser = request.at("browser").get<std::string>();
-    result.honeypotFilled = !request.at("website").get<std::string>().empty();
-    if (message.kind != "bug" && message.kind != "idea") return std::nullopt;
+    message.kind = field("kind");
+    message.text = trimmed(field("text"));
+    message.version = field("version");
+    message.browser = field("browser");
+    message.context = trimmed(field("context"));
+    message.card = trimmed(field("card"));
+    message.reason = field("reason");
+    result.honeypotFilled = !field("website").empty();
+
+    const bool card = message.kind == "card";
+    if (!card && message.kind != "bug" && message.kind != "idea") return std::nullopt;
+    // A card report says enough with card and reason; a note is optional.
     const std::size_t length = characters(message.text);
-    if (length < kFeedbackMinCharacters || length > kFeedbackMaxCharacters ||
+    if ((!card && length < kFeedbackMinCharacters) || length > kFeedbackMaxCharacters ||
         !plainText(message.text, true))
       return std::nullopt;
+    if (characters(message.context) > kFeedbackMaxContext || !plainText(message.context, true))
+      return std::nullopt;
+    if (card) {
+      static const std::set<std::string> reasons = {"typo", "grammar", "harsh", "other"};
+      if (message.card.empty() || characters(message.card) > kFeedbackMaxCard ||
+          !plainText(message.card, false) || !reasons.contains(message.reason))
+        return std::nullopt;
+    } else if (request.contains("card") || request.contains("reason")) {
+      return std::nullopt;
+    }
     if (message.version.size() > 64 || !plainText(message.version, false)) return std::nullopt;
     if (message.browser.size() > 512 || !plainText(message.browser, false)) return std::nullopt;
     return result;

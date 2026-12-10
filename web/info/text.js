@@ -21,14 +21,16 @@ export const texts = {
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
     feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
-    feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0} und die Browser-Kennung. ' +
-      'Alles drei erscheint öffentlich als Issue im GitHub-Repository von CAW, ohne Namen und ohne ' +
-      'IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
+    feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0}, Browser-Kennung, ' +
+      'Bildschirmgröße und Sprache. Alles erscheint öffentlich als Issue im GitHub-Repository ' +
+      'von CAW, ohne Namen und ohne IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten ' +
+      'eintragen. Im Spiel geht es auch über ≡ → FEEDBACK oder KARTE MELDEN.',
     reportedOpen: 'OFFEN ({0})',
     reportedClosed: 'ERLEDIGT ({0})',
     reportedNone: 'Nichts.',
     reportedBug: 'FEHLER',
     reportedIdea: 'IDEE',
+    reportedCard: 'KARTE',
     reportedDeclined: 'abgelehnt',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
@@ -63,8 +65,10 @@ export const texts = {
         'höchstens die 500 neuesten Siegersätze. Die Geräte-ID wird nie an andere Geräte geschickt.',
       'IP-Adressen werden nicht gespeichert. Für die Begrenzung von Anfragen hält der Server sie kurz im ' +
         'Arbeitsspeicher.',
-      'FEEDBACK speichert in Postgres: deinen Text, ob Fehler oder Idee, Version, Build und ' +
-        'Browser-Kennung. Keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
+      'FEEDBACK und KARTE MELDEN speichern in Postgres: deinen Text, ob Fehler, Idee oder welche ' +
+        'Karte aus welchem Grund, Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem ' +
+        'Spiel dazu Phase, Runde, Spielerzahl, deine Rolle, die Packs und die letzten Skriptfehler der ' +
+        'Seite. Keine Namen, kein Session-Code, keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
         'Text, Version und Browser-Kennung werden außerdem als öffentliches Issue im ' +
         'GitHub-Repository von CAW veröffentlicht; dort gilt der Datenschutz von GitHub.',
       'Verantwortlich ist der Betreiber, siehe Impressum.',
@@ -92,14 +96,16 @@ export const texts = {
     feedbackLength: 'Please write {0} to {1} characters.',
     feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
-    feedbackNote: 'Only your text, version {0} and your browser are sent. ' +
-      'All three appear publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
-      'address. Do not enter names, session codes or contact details.',
+    feedbackNote: 'Only your text, version {0}, browser, screen size and language are sent. ' +
+      'All of it appears publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
+      'address. Do not enter names, session codes or contact details. In the game, use ' +
+      '≡ → FEEDBACK or REPORT A CARD.',
     reportedOpen: 'OPEN ({0})',
     reportedClosed: 'DONE ({0})',
     reportedNone: 'Nothing.',
     reportedBug: 'BUG',
     reportedIdea: 'IDEA',
+    reportedCard: 'CARD',
     reportedDeclined: 'declined',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
@@ -132,8 +138,10 @@ export const texts = {
         'rounds, and winning sentences. Players who have not played for 180 days are deleted; at most the 500 ' +
         'newest winning sentences are kept. The device id is never sent to other devices.',
       'IP addresses are not stored. To limit requests the server keeps them briefly in memory.',
-      'FEEDBACK stores in Postgres: your text, whether it is a bug or an idea, version, build and ' +
-        'browser. No IP address, no device id. It is deleted there after 180 days. Text, version and ' +
+      'FEEDBACK and REPORT A CARD store in Postgres: your text, whether it is a bug, an idea or which ' +
+        'card for which reason, version, build, browser, screen size and language; from the game also ' +
+        'phase, round, number of players, your role, the packs and the page\'s last script errors. ' +
+        'No names, no session code, no IP address, no device id. It is deleted there after 180 days. Text, version and ' +
         'browser are also published as a public issue in the CAW repository on GitHub; ' +
         'GitHub\'s privacy statement applies there.',
       'The operator is responsible, see the imprint.',

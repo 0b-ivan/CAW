@@ -20,7 +20,8 @@ case "${1:-50}" in
     ;;
   export)
     psql -tA -c "SELECT json_build_object('id', id, 'kind', kind, 'message', message,
-                   'version', version, 'browser', browser)
+                   'version', version, 'browser', browser, 'context', context,
+                   'card', card, 'reason', reason)
                  FROM feedback WHERE issue IS NULL ORDER BY id LIMIT 20"
     ;;
   mark)
@@ -36,7 +37,7 @@ case "${1:-50}" in
     exit 2
     ;;
   *)
-    psql -x -c "SELECT id, created_at, kind, issue, version, browser, message FROM feedback
-                ORDER BY id DESC LIMIT $1"
+    psql -x -c "SELECT id, created_at, kind, reason, card, issue, version, browser, message, context
+                FROM feedback ORDER BY id DESC LIMIT $1"
     ;;
 esac
