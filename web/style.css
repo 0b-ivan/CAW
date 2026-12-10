@@ -1709,7 +1709,7 @@ mark.answer-tape.answer-tape--joker {
   outline-offset: 2px;
 }
 .feedback-similar .info-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
-.feedback-vote { min-height: 48px; }
+.feedback-vote, .feedback-withdraw { min-height: 48px; }
 
 /* Phone in landscape: wide but short, so the footer goes back to one row. */
 @media (max-height: 500px) and (min-width: 600px) {
