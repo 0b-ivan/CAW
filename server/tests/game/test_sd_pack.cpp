@@ -122,13 +122,15 @@ static void categoriesAndFilter() {
   REQUIRE((categories::promptsIn(deck, 0) == 1 && categories::answersIn(deck, 0) == 60));  // untagged only
   REQUIRE((categories::cardsIn(pack, 1, true) == 30 && categories::cardsIn(pack, 2, false) == 1));
 
-  // A full table at hand 5 needs 8*5 + 7*maxDraw + 3 distinct answers.
-  REQUIRE((categories::requiredAnswers(deck, defaults, 5) == 43));
-  REQUIRE((categories::playable(deck, defaults, 5)));
+  // Eight seats at hand 5 need 8*5 + 7*maxDraw + 3 distinct answers.
+  REQUIRE((categories::requiredAnswers(deck, defaults, 5, 8) == 43));
+  REQUIRE((categories::playable(deck, defaults, 5, 8)));
   Deck tiny = deck;
   tiny.answerMasks = nullptr;
   tiny.answersCount = 42;
-  REQUIRE((!categories::playable(tiny, defaults, 5)));
+  REQUIRE((!categories::playable(tiny, defaults, 5, 8)));
+  // The need follows the seats: twelve players at hand 5 want 63 answers.
+  REQUIRE((categories::requiredAnswers(deck, defaults, 5, kPlayers) == 63));
 
   // The game plays the whole pack and filters when it draws: card ids are
   // pack ids, so switching a category mid-game keeps every dealt card valid.

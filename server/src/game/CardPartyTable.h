@@ -129,14 +129,14 @@ class Table final {
   // "Again!" from a phone after the match. The host decides.
   bool vote(uint8_t seat) {
     if (game_.phase() != Phase::Finished || seat >= kPlayers || !game_.publicView().players[seat].seated) return false;
-    votes_ |= static_cast<uint8_t>(1u << seat);
+    votes_ |= static_cast<uint16_t>(1u << seat);
     return true;
   }
   void endedByHost() { endedByHost_ = true; }
   // A removed seat takes its vote and its offline record with it.
   void seatGone(uint8_t seat) {
     if (seat >= kPlayers) return;
-    votes_ &= static_cast<uint8_t>(~(1u << seat));
+    votes_ &= static_cast<uint16_t>(~(1u << seat));
     offlineSince_[seat] = 0;
   }
 
@@ -220,7 +220,8 @@ class Table final {
   uint32_t deadline_ = 0, left_ = 0;
   bool extended_ = false, endedByHost_ = false;
   uint8_t pausedBy_ = kNone, blockedOn_ = kNone;
-  uint8_t votes_ = 0;
+  static_assert(kPlayers <= 16, "votes_ holds one bit per seat");
+  uint16_t votes_ = 0;
   uint32_t offlineSince_[kPlayers] = {};
   Phase lastPhase_ = Phase::Lobby;
   uint16_t lastRound_ = 0;

@@ -9,7 +9,9 @@
 namespace caw { class Messages; }
 
 namespace cardparty {
-constexpr uint8_t kPlayers = 8, kHandMax = 12, kPickMax = 3, kPileMax = 8;
+// CAW seats up to 12 (X4 firmware: 8). The pile holds one play per answerer
+// plus Rando's, so it needs as many slots as there are seats.
+constexpr uint8_t kPlayers = 12, kHandMax = 12, kPickMax = 3, kPileMax = kPlayers;
 constexpr uint8_t kNone = 255, kRando = 254;
 constexpr uint16_t kNoCard = 65535;
 // Extra points when the winning play holds at least one joker card.
@@ -518,9 +520,12 @@ class Game {
       if (p.seated && p.connected) ++n;
     return n;
   }
+  // The seat after `prev`; kNone starts at seat 0. The firmware relied on
+  // (kNone + 1) % 8 == 0, which no longer holds for 12 seats.
   uint8_t next(uint8_t prev) const {
+    const uint8_t from = prev < kPlayers ? prev : kPlayers - 1;
     for (uint8_t d = 1; d <= kPlayers; ++d) {
-      const uint8_t i = static_cast<uint8_t>((prev + d) % kPlayers);
+      const uint8_t i = static_cast<uint8_t>((from + d) % kPlayers);
       if (players_[i].seated && players_[i].connected) return i;
     }
     return kNone;
