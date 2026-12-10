@@ -90,7 +90,9 @@ export const texts = {
       '# IN DEINEM BROWSER',
       'Im Speicher deines Browsers (localStorage) liegt nur, was die Seite für dich braucht: dein Sitz-Ticket ' +
         'und ggf. der Host-Schlüssel je Session, damit du nach einem Verbindungsabbruch an deinen Platz ' +
-        'zurückkommst; die Einladungsadresse je Session; deine Sprachwahl; die Status-Links deiner Meldungen ' +
+        'zurückkommst; die Einladungsadresse je Session; als Host Kurzwerte (Hashes) der zuletzt gesehenen ' +
+        'Karten, damit dein nächster Raum mit anderen Karten startet (sie gehen beim START an den Server, der ' +
+        'sie nach dem Austeilen verwirft); deine Sprachwahl; die Status-Links deiner Meldungen ' +
         'und die Nummern der Issues, die du mit +1 unterstützt hast; deine Wahl zur Ruhmeshalle; und nur wenn ' +
         'du die Ruhmeshalle gewählt hast, eine zufällige Geräte-ID, mit der sie deine Spiele zählt. Nichts ' +
         'davon verlässt den Browser, außer wenn du die jeweilige Funktion nutzt. Du kannst alles über die ' +
@@ -230,7 +232,9 @@ export const texts = {
       '# IN YOUR BROWSER',
       'Your browser\'s storage (localStorage) only holds what the site needs for you: your seat ticket and, ' +
         'if you host, the host key per session, so you get your seat back after losing the connection; the ' +
-        'invite address per session; your language; the status links of your reports and the numbers of ' +
+        'invite address per session; if you host, short values (hashes) of the cards seen last, so your ' +
+        'next room starts with other cards (they go to the server at START, which drops them after dealing); ' +
+        'your language; the status links of your reports and the numbers of ' +
         'the issues you gave a +1; your Wall of Fame choice; and, only if you chose the Wall of Fame, a ' +
         'random device id it counts your games with. None of it leaves the browser unless you use that ' +
         'feature. You can delete all of it in your browser settings. Legal basis: § 25(2) no. 2 TDDDG, ' +
