@@ -93,7 +93,7 @@ statt es neu zu erfinden.
   zählt nichts: Der Juror entscheidet weiter über den Witz, nicht das
   Kartenglück. Darum sieht der Juror beim Bewerten keine Joker-Markierung;
   sichtbar ist sie nur auf der eigenen Hand und bei der Auflösung.
-- Kategorien (Erwachsene standardmäßig aus), bis zu 8 Packs gemischt,
+- Kategorien (Erwachsene standardmäßig aus), bis zu 16 Packs gemischt (die X4 konnte 8),
   höchstens 16 Kategorien und 4096 Karten je Art.
 - Wall of Fame: Spiele, Siege, Runden, letzte Siegersätze pro Spieler-ID. **Nur mit Einwilligung**
   (Dez. 2026, Datenschutz-Audit #70): Häkchen beim Beitreten; erst dann legt der Browser eine

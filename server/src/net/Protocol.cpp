@@ -4,6 +4,7 @@
 #include <initializer_list>
 #include <nlohmann/json.hpp>
 
+#include "packs/PackLibrary.h"
 #include "session/Codes.h"
 #include "session/RecentCards.h"
 
@@ -159,7 +160,7 @@ bool readField(const json& message, unsigned field, Command& command) {
     case kPacks: {
       // Ids only; whether they exist and make a deck is the library's call.
       const json& packs = message.at("packs");
-      if (!packs.is_array() || packs.empty() || packs.size() > 8) return false;
+      if (!packs.is_array() || packs.empty() || packs.size() > PackLibrary::kMaxPacks) return false;
       for (const json& id : packs) {
         if (!id.is_string() || id.get<std::string>().size() > 40) return false;
         command.packs.push_back(id.get<std::string>());

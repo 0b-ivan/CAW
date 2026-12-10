@@ -4,6 +4,7 @@
 #include <nlohmann/json.hpp>
 
 #include "net/Protocol.h"
+#include "packs/PackLibrary.h"
 
 using caw::Command;
 using caw::Protocol;
@@ -53,6 +54,17 @@ TEST_CASE("seen cards come as at most 80 hashes per message") {
   CHECK_FALSE(Protocol::parse(R"({"type":"recent","cards":[4294967296]})"));
   CHECK_FALSE(Protocol::parse(R"({"type":"recent","cards":["abc"]})"));
   CHECK_FALSE(Protocol::parse(R"({"type":"recent"})"));
+}
+
+TEST_CASE("a pack choice holds one to kMaxPacks ids") {
+  std::string ids;
+  for (std::size_t i = 0; i < caw::PackLibrary::kMaxPacks; ++i)
+    ids += (i ? ",\"p" : "\"p") + std::to_string(i) + "\"";
+  auto all = Protocol::parse(R"({"type":"packs","packs":[)" + ids + "]}");
+  REQUIRE(all);
+  CHECK(all->packs.size() == caw::PackLibrary::kMaxPacks);
+  CHECK_FALSE(Protocol::parse(R"({"type":"packs","packs":[)" + ids + R"(,"one-more"]})"));
+  CHECK_FALSE(Protocol::parse(R"({"type":"packs","packs":[]})"));
 }
 
 TEST_CASE("anything else is refused") {

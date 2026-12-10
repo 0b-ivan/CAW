@@ -23,7 +23,7 @@ Unter `≡` → SPIELREGELN, Details in [UI-KONZEPT.md 4.10](UI-KONZEPT.md#410-h
 | Handkarten | 3–10, Standard 7 | nur in der Lobby |
 | Antwort-Uhr, Juror-Uhr, Auto-Weiter | aus oder Sekunden | jederzeit |
 | Rando Cardrissian | an/aus: ein Phantom-Spieler legt zufällige Karten | jederzeit |
-| Packs und Kategorien | bis zu 8 Packs, Erwachsenen-Kategorien standardmäßig aus | nur in der Lobby |
+| Packs und Kategorien | bis zu 16 Packs, Erwachsenen-Kategorien standardmäßig aus | nur in der Lobby |
 
 ## Grenzen
 
