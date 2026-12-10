@@ -1,7 +1,8 @@
 // The big screen at /s/{code}/screen: the public table, large enough to read from 4 m.
 // It only listens; the server sends it "screen" frames without any hand.
 import { Connection, lookupSession, secrets } from '../play/connection.js';
-import { applyStaticTexts, setTextLanguage, t } from '../play/text.js';
+import { applyStaticTexts, currentLanguage, setTextLanguage, t } from '../play/text.js';
+import { applyAwsMode, isAwsMode } from '../play/aws.js';
 import { fillSentence, layoutTapeLines } from '../play/sentence.js';
 import { qrSvg } from '../play/qr.js';
 import { markHost } from '../play/crown.js';
@@ -69,7 +70,7 @@ function render() {
   const view = chooseView();
   for (const name of VIEWS) $(`screen-${name}`).hidden = name !== view;
   $('screen-status').textContent = '';
-  $('mode-logo').hidden = !screen.frame?.awsMode;
+  applyAwsMode(code, screen.frame);
   renderMeta(view);
   // Lobby and end name the packs' rights holders and licenses (CC BY-NC-SA asks for it).
   const credited = view === 'lobby' || view === 'finished';
@@ -85,6 +86,7 @@ function render() {
 
 function renderMeta(view) {
   const frame = screen.frame;
+  $('screen-meta').classList.toggle('juror-line', !!frame && ['answers', 'judging', 'reveal'].includes(view));
   if (!frame || view === 'lobby' || view === 'finished' || view === 'missing') {
     $('screen-meta').textContent = t('sessionCode', code);
   } else if (view === 'judging') {
@@ -136,6 +138,7 @@ function renderJudging(frame) {
 
 function renderReveal(frame) {
   const winning = frame.selected === null ? null : frame.plays[frame.selected];
+  $('screen-banner').hidden = !(winning && isAwsMode() && currentLanguage() === 'de');
   if (winning) fillSentence($('screen-sentence'), frame.prompt, winning.cards, winning.jokers ?? []);
   else $('screen-sentence').textContent = t('roundAborted');
   $('screen-winner').textContent = winning ? winnerText(frame, winning, frame.winner || t('rando')) : '';

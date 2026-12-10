@@ -565,16 +565,16 @@ async function run(browser) {
     await host.locator('#menu-body .menu-row', { hasText: title }).click();
     await pressed(chosen);
   }
-  // The Cloud Edition brings the AWS mode switch; on shows the mode logo, off restores the defaults.
+  // The Cloud Edition brings the AWS mode switch; on turns the brand into C/A/WS, off restores the defaults.
   const awsRow = host.locator('#menu-body .menu-row', { hasText: 'AWS-MODUS' });
   const usualPacks = await host.locator('#menu-body .menu-row[aria-pressed="true"]').count();
   await awsRow.locator('span', { hasText: /^AUS$/ }).waitFor();
   await awsRow.click();
   await awsRow.locator('span', { hasText: /^AN$/ }).waitFor();
-  await host.waitForFunction(() => !document.getElementById('mode-logo').hidden);
+  await host.waitForFunction(() => !document.getElementById('aws-brand').hidden);
   await awsRow.click();
   await awsRow.locator('span', { hasText: /^AUS$/ }).waitFor();
-  await host.waitForFunction(() => document.getElementById('mode-logo').hidden);
+  await host.waitForFunction(() => document.getElementById('aws-brand').hidden);
   await host.waitForFunction((n) =>
     document.querySelectorAll('#menu-body .menu-row[aria-pressed="true"]').length === n, usualPacks);
   await checkFit(host, 'menu-packs', '#menu-close');
