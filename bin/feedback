@@ -5,7 +5,8 @@
 #   bin/feedback delete 17       delete message 17
 #   bin/feedback export          up to 20 messages without an issue yet, one JSON object per line
 #   bin/feedback mark 17 123 ... note that message 17 became issue 123 (pairs of numbers)
-# export and mark are for .github/workflows/feedback-issues.yml.
+#   bin/feedback published       one JSON object: ticket -> issue, and messages (+1 included) per issue
+# export, mark and published are for .github/workflows/feedback-issues.yml.
 # On Hetzner, in /opt/caw: COMPOSE_PROJECT_NAME=caw bin/feedback
 set -eu
 compose() { docker compose -f "${CAW_COMPOSE_FILE:-deploy/compose.yml}" "$@"; }
@@ -21,8 +22,16 @@ case "${1:-50}" in
   export)
     psql -tA -c "SELECT json_build_object('id', id, 'kind', kind, 'message', message,
                    'version', version, 'browser', browser, 'context', context,
-                   'card', card, 'reason', reason)
+                   'card', card, 'reason', reason, 'ticket', ticket)
                  FROM feedback WHERE issue IS NULL ORDER BY id LIMIT 20"
+    ;;
+  published)
+    psql -tA -c "SELECT json_build_object(
+                   'tickets', (SELECT coalesce(json_object_agg(ticket, issue), '{}')
+                               FROM feedback WHERE issue IS NOT NULL AND ticket <> ''),
+                   'reports', (SELECT coalesce(json_object_agg(issue, n), '{}')
+                               FROM (SELECT issue, count(*) AS n FROM feedback
+                                     WHERE issue IS NOT NULL GROUP BY issue) counted))"
     ;;
   mark)
     shift
@@ -33,7 +42,7 @@ case "${1:-50}" in
     done
     ;;
   *[!0-9]*)
-    echo "usage: bin/feedback [count] | delete <id> | export | mark <id> <issue> ..." >&2
+    echo "usage: bin/feedback [count] | delete <id> | export | mark <id> <issue> ... | published" >&2
     exit 2
     ;;
   *)

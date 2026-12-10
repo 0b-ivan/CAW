@@ -5,7 +5,7 @@ import { applyStaticTexts, errorText, setTextLanguage, t } from './text.js';
 import { isRunning, isSeated, render } from './views.js';
 import { saveInviteOrigin, shareableSessionUrl } from './invite.js';
 import { renderMenu } from './menu.js';
-import { pageContext, postFeedback, watchErrors } from '../feedback.js';
+import { pageContext, postFeedbackForTicket, rememberTicket, watchErrors } from '../feedback.js';
 import { feedbackLengthOk } from './feedback.js';
 import { currentVersion, fetchBuild } from '../changelog.js';
 
@@ -45,8 +45,8 @@ const app = {
   proposalLoading: false,
   proposalReviewing: false,
   proposalStatus: '',
-  feedbackDraft: { kind: 'bug', text: '', status: '', sending: false },
-  flagDraft: { card: null, reason: null, text: '', status: '', sending: false },
+  feedbackDraft: { kind: 'bug', text: '', status: '', sending: false, ticket: null },
+  flagDraft: { card: null, reason: null, text: '', status: '', sending: false, ticket: null },
   lastPacks: [], // pack ids of the newest lobby or end frame; running frames omit them
   fame: null, // the Wall of Fame, loaded when the menu page opens
   famePage: 0,
@@ -184,8 +184,13 @@ function honeypotValue() {
   return document.querySelector('#menu-body input[name="website"]')?.value ?? '';
 }
 
-function feedbackAnswer(status) {
-  return t({ 201: 'feedbackThanks', 400: 'feedbackLength', 429: 'feedbackTooMany' }[status] ?? 'feedbackFailed');
+// Shows the answer on the draft; a ticket is remembered for the status link.
+function feedbackAnswer(draft, answer) {
+  draft.sending = false;
+  draft.ticket = answer.ticket;
+  if (answer.ticket) rememberTicket(answer.ticket);
+  const key = { 201: 'feedbackThanks', 400: 'feedbackLength', 429: 'feedbackTooMany' }[answer.status];
+  draft.status = t(key ?? 'feedbackFailed');
 }
 
 const actions = {
@@ -447,27 +452,23 @@ const actions = {
       draft.status = t('feedbackLength');
       return update();
     }
-    draft.sending = true;
-    draft.status = t('feedbackSending');
+    Object.assign(draft, { sending: true, ticket: null, status: t('feedbackSending') });
     update();
-    const answer = await postFeedback({ kind: draft.kind, text, version, website: honeypotValue(),
+    const answer = await postFeedbackForTicket({ kind: draft.kind, text, version, website: honeypotValue(),
       context: actions.feedbackContext() });
-    if (answer === 201 && draft.text === text) draft.text = '';
-    draft.sending = false;
-    draft.status = feedbackAnswer(answer);
+    if (answer.status === 201 && draft.text === text) draft.text = '';
+    feedbackAnswer(draft, answer);
     update();
   },
   async sendCardReport() {
     const draft = app.flagDraft;
     if (draft.card === null || draft.reason === null) return;
-    draft.sending = true;
-    draft.status = t('feedbackSending');
+    Object.assign(draft, { sending: true, ticket: null, status: t('feedbackSending') });
     update();
-    const answer = await postFeedback({ kind: 'card', card: draft.card, reason: draft.reason,
+    const answer = await postFeedbackForTicket({ kind: 'card', card: draft.card, reason: draft.reason,
       text: draft.text, version, website: honeypotValue(), context: actions.feedbackContext() });
-    draft.sending = false;
-    if (answer === 201) Object.assign(draft, { card: null, reason: null, text: '' });
-    draft.status = feedbackAnswer(answer);
+    if (answer.status === 201) Object.assign(draft, { card: null, reason: null, text: '' });
+    feedbackAnswer(draft, answer);
     update();
   },
   openMenuPage(page) {

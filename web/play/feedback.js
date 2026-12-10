@@ -1,7 +1,7 @@
 // FEEDBACK and REPORT A CARD in the ≡ menu: report without leaving the game. The context
 // that goes along is shown on the page before sending; it never holds a code or a name.
 import { t } from './text.js';
-import { characters, feedbackMax, feedbackMin, honeypotField } from '../feedback.js';
+import { characters, feedbackMax, feedbackMin, honeypotField, statusUrl } from '../feedback.js';
 
 const REASONS = ['typo', 'grammar', 'harsh', 'other'];
 
@@ -20,9 +20,16 @@ function choice(text, pressed, onClick) {
   return item;
 }
 
-function status(text) {
-  const item = node('p', 'menu-note', text);
+// The answer, and after sending the status link; it opens in a new tab so the game stays.
+function status(draft) {
+  const item = node('p', 'menu-note', draft.status);
   item.setAttribute('role', 'status');
+  if (!draft.ticket) return item;
+  const link = node('a', 'feedback-ticket', t('feedbackTicket'));
+  link.href = statusUrl(draft.ticket);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  item.append(' ', link);
   return item;
 }
 
@@ -58,7 +65,7 @@ export function feedbackPage(app, actions, back) {
   send.disabled = draft.sending;
   send.addEventListener('click', actions.sendFeedback);
   return [back(), kinds, ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax),
-    honeypotField(), send, status(draft.status), contextNote(actions.feedbackContext()),
+    honeypotField(), send, status(draft), contextNote(actions.feedbackContext()),
     node('p', 'menu-note', t('feedbackPublic'))];
 }
 
@@ -81,10 +88,10 @@ export function flagPage(app, actions, back) {
     for (const card of cards) {
       const item = node('button', 'menu-row flag-card', card);
       item.type = 'button';
-      item.addEventListener('click', () => actions.setFlagDraft({ card, status: '' }));
+      item.addEventListener('click', () => actions.setFlagDraft({ card, status: '', ticket: null }));
       rows.push(item);
     }
-    if (draft.status) rows.push(status(draft.status));
+    if (draft.status) rows.push(status(draft));
     return rows;
   }
   const reasons = node('div', 'proposal-actions');
@@ -99,10 +106,10 @@ export function flagPage(app, actions, back) {
   send.addEventListener('click', actions.sendCardReport);
   const other = node('button', 'mini', t('flagOther'));
   other.type = 'button';
-  other.addEventListener('click', () => actions.setFlagDraft({ card: null, reason: null, status: '' }));
+  other.addEventListener('click', () => actions.setFlagDraft({ card: null, reason: null, status: '', ticket: null }));
   rows.push(node('p', 'proposal-content', draft.card), other, node('p', 'eyebrow', t('flagReason')),
     reasons, ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField(), send,
-    status(draft.status), contextNote(actions.feedbackContext()));
+    status(draft), contextNote(actions.feedbackContext()));
   return rows;
 }
 

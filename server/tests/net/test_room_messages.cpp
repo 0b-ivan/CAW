@@ -197,3 +197,29 @@ TEST_CASE("A card report needs card and reason, and a note is optional") {
                   R"("website":"","card":"Testantwort 1"})")
                   .has_value());
 }
+
+TEST_CASE("A +1 names an open issue and nothing else") {
+  const auto body = [](const std::string& extra, const std::string& text = "") {
+    return R"({"kind":"vote","text":")" + text +
+           R"(","version":"1.5.0","browser":"b","website":"")" + extra + "}";
+  };
+  const auto vote = caw::Messages::readFeedback(body(R"(,"issue":"56")"));
+  REQUIRE(vote.has_value());
+  CHECK(vote->message.kind == "vote");
+  CHECK(vote->message.vote == 56);
+  CHECK_FALSE(caw::Messages::readFeedback(body("")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"issue":"0")")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"issue":"-3")")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"issue":"56a")")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"issue":"99999999999")")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body(R"(,"issue":"56")", "dazu noch Text")).has_value());
+  CHECK_FALSE(
+      caw::Messages::readFeedback(body(R"(,"issue":"56","card":"x","reason":"typo")")).has_value());
+  // Only a +1 may name an issue.
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  R"({"kind":"bug","text":"Genug Text hier","version":"","browser":"",)"
+                  R"("website":"","issue":"56"})")
+                  .has_value());
+  CHECK(caw::Messages::feedbackAccepted("0123456789abcdef") ==
+        R"({"ok":true,"ticket":"0123456789abcdef"})");
+}

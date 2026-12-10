@@ -76,7 +76,13 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
   Browser gehen mit und stehen sichtbar im Hinweis darunter. Der Hinweis
   sagt auch, dass die Nachricht als öffentliches GitHub-Issue erscheint.
   Darunter steht, was gemeldet wurde: OFFEN und ERLEDIGT mit Art und
-  Issue-Titel, verlinkt auf GitHub.
+  Issue-Titel, verlinkt auf GitHub, und „+N“, wenn mehrere es gemeldet haben.
+  Beim Tippen erscheinen bis zu drei offene Einträge mit gleichen Wörtern
+  im Titel, jeweils mit `[ +1 ]`, damit niemand dasselbe neu meldet. Nach dem
+  Senden zeigt die Statuszeile den Status-Link; DEINE MELDUNGEN oben auf der
+  Seite listet die auf diesem Gerät gesendeten (und die aus `?t=`) mit
+  Zustand oder „eingegangen, Issue folgt“. Im Spiel zeigt die Bestätigung
+  `[ STATUS ANSEHEN ]` (neuer Tab, die Partie bleibt offen).
   Im Spiel liegen FEEDBACK und KARTE MELDEN im ≡-Menü (Gruppe SPIEL), nicht
   an den Karten selbst: keine zusätzlichen Tap-Ziele auf der Hand, kein
   versehentliches Melden. KARTE MELDEN listet die Karten, die das Handy

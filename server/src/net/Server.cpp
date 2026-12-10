@@ -13,6 +13,7 @@
 #include "log.h"
 #include "net/Messages.h"
 #include "net/Protocol.h"
+#include "session/Codes.h"
 #include "session/SessionRegistry.h"
 #include "store/PersistQueue.h"
 
@@ -182,12 +183,19 @@ void Server::registerFeedbackRoute(uWS::App& app) {
         jsonReply(response, "400 Bad Request", Messages::errorResponse("invalid_feedback"));
         return;
       }
-      // Card reports come in bursts during a game, so they have their own, wider limit.
-      const bool card = feedback->message.kind == "card";
-      if (!allowedFor(card ? cardReportLimit_ : feedbackLimit_, client, response)) return;
+      // Card reports and +1 come in bursts during a game, so they have their own, wider limit.
+      const bool quick = feedback->message.kind == "card" || feedback->message.kind == "vote";
+      if (!allowedFor(quick ? cardReportLimit_ : feedbackLimit_, client, response)) return;
+      try {
+        feedback->message.ticket = Codes::playerId();
+      } catch (const std::exception&) {
+        jsonReply(response, "503 Service Unavailable",
+                  Messages::errorResponse("feedback_unavailable"));
+        return;
+      }
       // A bot that filled the hidden field gets the same answer, so it learns nothing.
       if (feedback->honeypotFilled) {
-        jsonReply(response, "201 Created", R"({"ok":true})");
+        jsonReply(response, "201 Created", Messages::feedbackAccepted(feedback->message.ticket));
         return;
       }
       if (!feedbackTotal_.allow("all", millisNow())) {
@@ -195,13 +203,14 @@ void Server::registerFeedbackRoute(uWS::App& app) {
         jsonReply(response, "429 Too Many Requests", Messages::errorResponse("rate_limited"));
         return;
       }
+      const std::string ticket = feedback->message.ticket;
       // Thank only for what will reach Postgres: while it is down, say so instead.
       if (!persist_.pushFeedback(std::move(feedback->message))) {
         jsonReply(response, "503 Service Unavailable",
                   Messages::errorResponse("feedback_unavailable"));
         return;
       }
-      jsonReply(response, "201 Created", R"({"ok":true})");
+      jsonReply(response, "201 Created", Messages::feedbackAccepted(ticket));
     });
   });
 }

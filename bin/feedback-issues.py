@@ -2,7 +2,7 @@
 """Feedback messages and GitHub issues (see .github/workflows/feedback-issues.yml).
 
 Usage: feedback-issues.py open EXPORT_FILE MAPPING_FILE
-       feedback-issues.py status OUTPUT_FILE
+       feedback-issues.py status OUTPUT_FILE PUBLISHED_FILE
 
 open: one public issue per message. EXPORT_FILE holds the lines of `bin/feedback export`. For every issue opened, the line
 "<message id> <issue number>" is appended to MAPPING_FILE at once, so a crash halfway
@@ -11,8 +11,11 @@ through still lets the workflow mark the messages that already have an issue.
 The text comes from anonymous visitors. It never goes into the title, and the body puts
 it in code blocks, so mentions, links, images and HTML in it stay inert.
 
+A card that already has an open issue gets a comment there instead of a new issue.
+
 status: the list the feedback page shows, open and closed issues with the label
-feedback. Only the issue title is shown, never the visitor's text: it stays
+feedback, with how many messages (+1 included) each has, and which ticket belongs to
+which issue. PUBLISHED_FILE holds the line of `bin/feedback published`. Only the issue title is shown, never the visitor's text: it stays
 "Feedback #n von der Website" until the operator renames the issue on GitHub.
 """
 import json
@@ -115,16 +118,41 @@ def status_entry(issue):
     }
 
 
-def status_list(issues):
-    entries = [entry for entry in map(status_entry, issues) if entry]
-    return {"items": entries[:100]}
+def status_list(issues, published=None):
+    """The public list. Tickets are random bookmarks, not secrets: they only point to
+    issues that are public anyway."""
+    published = published or {}
+    reports = {int(issue): int(count) for issue, count in (published.get("reports") or {}).items()}
+    entries = [entry for entry in map(status_entry, issues) if entry][:100]
+    for entry in entries:
+        entry["reports"] = reports.get(entry["number"], 1)
+    listed = {entry["number"] for entry in entries}
+    tickets = {ticket: int(issue) for ticket, issue in (published.get("tickets") or {}).items()
+               if re.fullmatch(r"[0-9a-f]{16}", ticket) and int(issue) in listed}
+    return {"items": entries, "tickets": tickets}
 
 
-def write_status(output_file):
+def write_status(output_file, published_file):
     issues = github("GET", f"/issues?labels={LABEL}&state=all&sort=created&direction=desc&per_page=100")
+    with open(published_file, encoding="utf-8") as lines:
+        published = next((json.loads(line) for line in lines if line.strip()), {})
     with open(output_file, "w", encoding="utf-8") as output:
-        json.dump(status_list(issues), output, ensure_ascii=False)
+        json.dump(status_list(issues, published), output, ensure_ascii=False)
     print(f"{len(issues)} feedback issue(s) listed")
+
+
+def card_duplicate(message, open_cards):
+    """The open issue that already reports this card, if any."""
+    block = fenced(message.get("card", ""))
+    return next((issue["number"] for issue in open_cards if block in (issue.get("body") or "")), None)
+
+
+def duplicate_comment(message):
+    reason = REASONS.get(message.get("reason"), "Anderes")
+    parts = [f"+1 aus dem Spiel (Feedback #{int(message['id'])}), Grund: {reason}"]
+    if message["message"]:
+        parts += ["Anmerkung (ungeprüft):", fenced(message["message"])]
+    return "\n\n".join(parts)
 
 
 def open_issues(export_file, mapping_file):
@@ -134,12 +162,20 @@ def open_issues(export_file, mapping_file):
         print("No new feedback.")
         return
     ensure_labels()
+    open_cards = github("GET", "/issues?labels=card&state=open&per_page=100")
     for message in messages:
         issue = issue_for(message)
         if issue is None:
             print(f"Skipping message {message.get('id')}: unknown kind or reason", file=sys.stderr)
             continue
-        number = github("POST", "/issues", issue)["number"]
+        number = card_duplicate(message, open_cards) if message["kind"] == "card" else None
+        if number is not None:
+            github("POST", f"/issues/{number}/comments", {"body": duplicate_comment(message)})
+        else:
+            created = github("POST", "/issues", issue)
+            number = created["number"]
+            if message["kind"] == "card":
+                open_cards.append(created)
         with open(mapping_file, "a", encoding="utf-8") as mapping:
             mapping.write(f"{int(message['id'])} {int(number)}\n")
         print(f"Message {message['id']} -> issue #{number}")
@@ -148,7 +184,7 @@ def open_issues(export_file, mapping_file):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["open"] and len(sys.argv) == 4:
         open_issues(sys.argv[2], sys.argv[3])
-    elif sys.argv[1:2] == ["status"] and len(sys.argv) == 3:
-        write_status(sys.argv[2])
+    elif sys.argv[1:2] == ["status"] and len(sys.argv) == 4:
+        write_status(sys.argv[2], sys.argv[3])
     else:
         sys.exit(__doc__)

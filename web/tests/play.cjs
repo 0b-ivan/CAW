@@ -398,6 +398,10 @@ async function checkFeedbackInGame(page, code) {
   await page.getByLabel('WAS IST PASSIERT, ODER WAS WÜNSCHST DU DIR?').fill('Synthetischer Testbericht aus dem Spiel.');
   await page.getByRole('button', { name: '[ ABSCHICKEN ]' }).click();
   await page.locator('#menu-body', { hasText: 'DANKE, IST ANGEKOMMEN.' }).waitFor();
+  // The status link opens in a new tab, so the match stays open.
+  const statusLink = page.getByRole('link', { name: '[ STATUS ANSEHEN ]' });
+  assert.match(await statusLink.getAttribute('href'), /\/feedback\.html\?t=[0-9a-f]{16}$/);
+  assert.equal(await statusLink.getAttribute('target'), '_blank');
   await page.locator('#menu-close').click();
 
   assert.equal(bodies.length, 2);
