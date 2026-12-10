@@ -67,7 +67,11 @@ nicht ein Grund, ihn zu überspringen.
   Die Cloud Edition unter `assets/cardpacks/cloud-edition/` ist eine
   Bearbeitung von „Cards Against the Cloud“ (Geisersoft, CC BY 4.0) plus
   eigene Karten, opt-in; siehe `docs/cardpacks/CLOUD-EDITION.md`.
-  „Cards Against Downtime“ (Paessler) hat keine Lizenz und bleibt draußen.
+  Das Downtime-Pack unter `assets/cardpacks/downtime/` bearbeitet
+  „Cards Against Downtime“ (Paessler AG, 2017). Das Original hat **keine
+  Lizenz**; Ivan hat entschieden, es trotzdem aufzunehmen und die Zustimmung
+  nachträglich einzuholen (Issue #68, `docs/cardpacks/DOWNTIME.md`). Bei einer
+  Absage fliegt es sofort raus.
   Weitere Fremdsets nur nach Prüfung; Testdaten ausschließlich
   synthetisch („Testfrage 1 ___“).
 - **Performance-Budgets sind Abnahmekriterien.** Eine Änderung, die den

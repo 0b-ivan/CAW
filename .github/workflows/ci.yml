@@ -26,7 +26,7 @@ jobs:
       - name: Audit imported Prior99 deck and attribution
         run: python3 -m unittest discover -s tests -p 'test_vendored_prior99_pack.py'
       - name: Check the Cloud Edition pack, its jokers and the grammar of every pairing
-        run: python3 -m unittest discover -s tests -p 'test_cloud_edition_pack.py'
+        run: python3 -m unittest discover -s tests -p 'test_*_pack.py'
       - name: Create ephemeral test configuration
         run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > deploy/.env
       - name: Validate existing-Tunnel Compose and Caddy origin
@@ -145,12 +145,12 @@ jobs:
           $compose up --detach --wait --wait-timeout 90 server
           test "$(create)" = 201
           echo "PASS: only the container itself can freeze the rooms; a restart ends it"
-      - name: The image loads eight credited card packs, including opt-in Prior99 and Cloud Edition
+      - name: The image loads nine credited card packs, including opt-in Prior99, Cloud Edition and Downtime
         run: |
           curl --fail --silent http://localhost:8080/api/packs | python3 -c '
           import json, sys
           packs = json.load(sys.stdin)["packs"]
-          assert len(packs) == 8, packs
+          assert len(packs) == 9, packs
           original = [p for p in packs if p["id"].startswith("cvh-")]
           assert len(original) == 6
           assert sum(p["prompts"] for p in original) == 585
@@ -163,7 +163,11 @@ jobs:
           assert cloud["prompts"] == 100 and cloud["answers"] == 528, cloud
           assert cloud["license"] == "CC BY 4.0" and "Geisersoft" in cloud["rightsHolder"], cloud
           assert cloud["awsMode"] is True, cloud
-          print("PASS eight packs: 792 prompts, 2317 answers; Prior99 and Cloud Edition credited")'
+          downtime = next(p for p in packs if p["id"] == "downtime")
+          assert downtime["prompts"] == 20 and downtime["answers"] == 100, downtime
+          assert "Keine Lizenz" in downtime["license"] and "Paessler AG" in downtime["rightsHolder"], downtime
+          assert downtime["awsMode"] is True, downtime
+          print("PASS nine packs: 812 prompts, 2417 answers; Prior99, Cloud Edition and Downtime credited")'
       - name: Feedback without an account lands in Postgres; the honeypot and bad input do not
         run: |
           set -euo pipefail

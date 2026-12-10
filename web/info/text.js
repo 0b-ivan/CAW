@@ -55,6 +55,9 @@ export const texts = {
       'CLOUD EDITION: Bearbeitung von „Cards Against the Cloud“ von Geisersoft (CC BY 4.0), von CAW frei ' +
         'auf Deutsch neu geschrieben und um eigene Karten ergänzt (weiße Karten 451–528). Dieselbe Lizenz, ' +
         'keine Verbindung zu Geisersoft.',
+      'DOWNTIME: Bearbeitung von „Cards Against Downtime“ der Paessler AG (2017, heute Paessler GmbH). ' +
+        'Das Original hat keine Lizenz; die Nutzung erfolgt ohne ausdrückliche Zustimmung. ' +
+        'Die Zustimmung ist angefragt, bei einer Absage wird das Pack entfernt. Keine Verbindung zu Paessler.',
     ],
     packsMissing: 'Die Liste der Packs ist gerade nicht erreichbar.',
     codeHeading: 'PROGRAMM',
@@ -192,6 +195,9 @@ export const texts = {
       'CLOUD EDITION: adapted from “Cards Against the Cloud” by Geisersoft (CC BY 4.0), freely rewritten ' +
         'in German by CAW and extended with own cards (white cards 451–528). Same license, ' +
         'not affiliated with Geisersoft.',
+      'DOWNTIME: adapted from “Cards Against Downtime” by Paessler AG (2017, now Paessler GmbH). ' +
+        'The original has no license; it is used without explicit consent. ' +
+        'Consent has been requested; if Paessler declines, the pack is removed. Not affiliated with Paessler.',
     ],
     packsMissing: 'The list of packs cannot be reached right now.',
     codeHeading: 'PROGRAM',

@@ -16,8 +16,8 @@ vorausgewählt und bildet mit `"awsMode": true` das Deck des AWS-Modus
 - Weiße Karten 451–528 sind eigene Karten von CAW (aktuelles AWS, Claude, GPT,
   Vibecoding), ebenfalls unter CC BY 4.0.
 - Den Namen oder das Logo von Geisersoft nicht als Branding verwenden.
-- „Cards Against Downtime“ (Paessler AG, 2017) hat keine Lizenz und bleibt
-  draußen, bis Paessler zustimmt.
+- Das Downtime-Pack (Paessler) folgt denselben Konventionen, hat aber keine
+  Lizenz; siehe [DOWNTIME.md](DOWNTIME.md).
 
 ## Inhalt
 

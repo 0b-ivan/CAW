@@ -1,8 +1,8 @@
 # AWS-Modus
 
 Der Host schaltet ihn unter ≡ → KARTEN-PACKS ein. Dann spielt die Runde nur mit
-den Packs, deren `packs.json` `"awsMode": true` setzt (die Cloud Edition). Das
-Downtime-Deck ist nicht lizenziert und bleibt draußen. Im Kopf jeder Seite und
+den Packs, deren `packs.json` `"awsMode": true` setzt (die Cloud Edition und
+Downtime). Im Kopf jeder Seite und
 auf dem Big Screen steht dann `C/A/WS` mit Smile (siehe unten).
 
 ## Schwarze Karten untermischen

@@ -1,0 +1,10 @@
+# Joker cards of the Downtime pack: one white card per line, exactly as in downtime.csv.
+# A line that matches no card makes the server skip the whole pack.
+Unsicheres Auswerfen
+Spielereien an meinem Bootsektor
+Eine verdächtig klebrige Tastatur
+Das Stöhnen eines 56k-Modems
+Ein Date mit 127.0.0.1
+Darth Vader beim Dirty Talk
+Ein Kondom auf dem USB-Stick
+Schrödingers Backup
