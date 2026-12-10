@@ -31,6 +31,7 @@ bleibt die Kurzvorstellung mit Schnellstart.
 | [KONZEPT.md](KONZEPT.md) | Ziel, Rollen, Ablauf, Spielregeln, Performance-Budgets, Datenmodell. Technik-Abschnitte sind teils veraltet (Node.js), dort gilt das C++-Konzept. |
 | [KONZEPT-CPP-BACKEND.md](KONZEPT-CPP-BACKEND.md) | Backend in C++, Prozessablauf, Protokoll, Deploy mit eingefrorenem Spielstand. **Hat Vorrang** bei Technikfragen. |
 | [UI-KONZEPT.md](UI-KONZEPT.md) | Gestaltung, Design-Tokens, jede Ansicht auf Handy und Big Screen |
+| [KONZEPT-APP.md](KONZEPT-APP.md) | Entwurf: App für iOS/Android mit Offline-Modus, Optionen, Aufwand, Meilensteine (nicht entschieden) |
 
 ### Überblick (diese Struktur)
 
