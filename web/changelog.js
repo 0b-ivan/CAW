@@ -1,0 +1,76 @@
+// What changed for players, newest first. The first entry is the version in the footer.
+// Every release that players notice gets a new entry here, in German and English;
+// operations-only changes stay in the git history.
+export const changelog = [
+  {
+    version: '1.2.0',
+    date: '2026-12-10',
+    de: [
+      'Versionsnummer in der Fußzeile, mit dieser Liste der Änderungen.',
+      'FEEDBACK: Fehler melden oder Ideen vorschlagen, direkt als GitHub-Issue.',
+      'Updates frieren laufende Spiele kurz ein und setzen sie danach fort, statt sie abzubrechen.',
+    ],
+    en: [
+      'Version number in the footer, with this list of changes.',
+      'FEEDBACK: report bugs or suggest ideas, straight into a GitHub issue.',
+      'Updates briefly freeze running games and resume them instead of ending them.',
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-11-03',
+    de: [
+      'Standardmäßig 7 Handkarten; der Host legt vor dem Start 3–10 fest.',
+      'Die ganze Hand scrollt, statt zu blättern.',
+      'Eine goldene Krone zeigt den Host in Lobby und Kopfzeile.',
+      'Eigene Karten pro Raum über den Karten-Editor des Hosts.',
+      'Optionales deutsches Erwachsenen-Deck (Prior99), nur auf Wunsch des Hosts.',
+      'Eingesetzte Antworten erscheinen als geprägtes Plastikband.',
+      'Anleitung auf der Startseite und ein kürzeres Intro.',
+      'QR-Code und Einladungslink nur, wenn die Adresse wirklich erreichbar ist.',
+      'Spielstände überstehen Neustarts und kurze Ausfälle besser; tägliche Backups.',
+    ],
+    en: [
+      '7 cards in hand by default; the host can set 3–10 before the start.',
+      'The whole hand scrolls instead of paging.',
+      'A gold crown marks the host in the lobby and the header.',
+      'Custom cards per room with the host\'s card editor.',
+      'Optional German adult deck (Prior99), only if the host picks it.',
+      'Inserted answers look like embossed plastic label tape.',
+      'A guide on the start page and a shorter intro.',
+      'QR code and invite link only when the address is really reachable.',
+      'Games survive restarts and short outages better; daily backups.',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-10-31',
+    de: [
+      'Erste Version: 3–8 Handys im Browser, optional ein Big Screen für TV oder Beamer.',
+      'Spielregeln aus der CrossPlay-X4-Firmware: Pick 1–3, Abwerfen, Rando, Uhren, Pause, Rematch.',
+      'Sechs deutsche Cards-vs-Humanity-Sets.',
+      'Name·Wort pro Gerät, Siegersätze und Ruhmeshalle.',
+    ],
+    en: [
+      'First version: 3–8 phones in the browser, optionally a big screen for a TV or projector.',
+      'Game rules from the CrossPlay X4 firmware: pick 1–3, discard, Rando, clocks, pause, rematch.',
+      'Six German Cards vs Humanity sets.',
+      'Name·word per device, winning sentences and the Wall of Fame.',
+    ],
+  },
+];
+
+export const currentVersion = changelog[0].version;
+
+// The deployed image tag from the server: a release tag stays, a commit is shortened.
+// Optional: after two seconds the pages render without it rather than wait.
+export async function fetchBuild() {
+  try {
+    const response = await fetch('/api/version', { cache: 'no-store', signal: AbortSignal.timeout(2000) });
+    if (!response.ok) return null;
+    const { build } = await response.json();
+    return build.startsWith('sha-') ? build.slice(4, 11) : build;
+  } catch {
+    return null;
+  }
+}

@@ -27,6 +27,7 @@ TEST_CASE("Public room metadata never carries host tokens") {
   CHECK(publicRoom.find(R"("phase":"lobby")") != std::string::npos);
   CHECK(publicRoom.find(R"("language":"en")") != std::string::npos);
   CHECK(caw::Messages::errorResponse("invalid_request") == R"({"error":"invalid_request"})");
+  CHECK(caw::Messages::version("sha-abc123") == R"({"build":"sha-abc123"})");
 }
 
 TEST_CASE("custom cards use the same syntax limits as CSV packs") {

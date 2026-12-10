@@ -399,3 +399,13 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [ ] Erster Produktiv-Rollout (alter Server ohne Route, SIGTERM-Neustart) mit HTTPS-/WSS-Test nachweisen
 - [ ] Zweiter Rollout mit offener Partie auf echten Handys: Reconnect-Dauer messen, Spielstand erhalten
 - [ ] Danach den Übergangszweig (HTTP 404) aus `bin/deploy-hetzner` entfernen
+
+## Version, Änderungen und Feedback (10.12.2026)
+
+- [x] `web/changelog.js`: Änderungen DE/EN, neuester Eintrag ist die Version in der Fußzeile; Seite `/changelog.html`
+- [x] `GET /api/version` aus `CAW_BUILD` (Compose setzt es aus `CAW_VERSION`, also `sha-<commit>`); doctest für Config und JSON
+- [x] `/feedback.html` öffnet GitHub-Issue-Formulare `bug_report.yml` (Label `bug`) und `feature_request.yml` (Label `enhancement`), vorausgefüllt mit Version, Build, Browser; Blanko-Issues aus
+- [x] Datenschutztext um FEEDBACK/GitHub ergänzt
+- [x] Lokal: CTest 20/20, Landing-Browsertest 320/390/1280 inkl. Änderungen und Feedback (gegen Mock-API)
+- [ ] PR-CI vollständig grün (Compose, echter `/api/version`)
+- [ ] Nach dem Rollout: Build auf caw.obivan.org/changelog.html prüfen, je ein Test-Issue über beide Formulare

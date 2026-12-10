@@ -168,6 +168,8 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
 - `GET  /api/sessions/{code}` → existiert? Sprache, Phase (für die Startseite)
 - `GET  /api/fame` → Ruhmeshalle (Namen mit Wort, Zähler, Siegersätze), aus dem Speicher
 - `GET  /api/packs` → alle geladenen Packs mit Titel, Sprache, Lizenz, Rechteinhaber, Quelle, Kartenzahl
+- `GET  /api/version` → `{ build }`: Image-Tag aus `CAW_BUILD` (`sha-<commit>` oder
+  `v1.2.0`, sonst `dev`), für Änderungsseite und Fehlerberichte
 - `GET  /healthz` → 200, wenn Redis und Postgres erreichbar sind
 - `POST /internal/quiesce` → 200, sobald alle Räume eingefroren und von Redis
   bestätigt sind; 503 sonst. Nur von Loopback, Caddy leitet `/internal` nicht weiter
