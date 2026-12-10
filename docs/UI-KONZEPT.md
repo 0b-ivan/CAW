@@ -73,7 +73,8 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
   die Änderungen (`web/changelog.js`, neuester Eintrag = angezeigte Version).
   FEEDBACK ist ein Formular direkt auf der Seite, ohne Konto: Fehler oder
   Idee wählen, Text (10–4000 Zeichen), abschicken. Version, Build und
-  Browser gehen mit und stehen sichtbar im Hinweis darunter.
+  Browser gehen mit und stehen sichtbar im Hinweis darunter. Der Hinweis
+  sagt auch, dass die Nachricht als öffentliches GitHub-Issue erscheint.
 - **Ruhe:** Neu gezeichnet wird nur, wenn sich wirklich etwas ändert.
   Keine Endlosschleifen oder Lade-Animationen. Ausnahme: einmaliger
   CAW-Bootscreen beim ersten Seitenaufruf der Browser-Sitzung; kurze

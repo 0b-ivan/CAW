@@ -429,8 +429,9 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Missbrauchsschutz: Rate-Limit pro Adresse, globale Obergrenze 60/h, Längen- und Zeichenregeln, Honeypot
 - [x] `bin/feedback` zum Lesen und Löschen; Datenschutztext und Changelog 1.3.0
 - [x] doctest für `readFeedback` und die Warteschlange; CI prüft Endpoint, Honeypot, 400/429 und Postgres; Browsertest schickt das Formular ab
+- [x] Ivans Entscheidung: zusätzlich öffentliche Issues. Workflow `feedback-issues.yml` (alle 15 min, SSH, `bin/feedback export`/`mark`), Text nur in Codeblöcken; Unittest `tests/test_feedback_issues.py`
 - [ ] PR-CI vollständig grün
-- [ ] Nach dem Rollout: eine Testnachricht über caw.obivan.org/feedback.html, mit `bin/feedback` lesen und löschen
+- [ ] Nach dem Rollout: eine Testnachricht über caw.obivan.org/feedback.html, Workflow `feedback-issues.yml` von Hand starten, Issue prüfen
 
 ## CI/CD: schnellere Pipeline (10.12.2026)
 

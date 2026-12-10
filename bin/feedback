@@ -1,24 +1,42 @@
 #!/bin/sh
 # Reads the messages from the feedback page (web/feedback.html) on the server.
-#   bin/feedback               the 50 newest messages
-#   bin/feedback 200           the 200 newest
-#   bin/feedback delete 17     delete message 17 once it is handled
+#   bin/feedback                 the 50 newest messages
+#   bin/feedback 200             the 200 newest
+#   bin/feedback delete 17       delete message 17
+#   bin/feedback export          up to 20 messages without an issue yet, one JSON object per line
+#   bin/feedback mark 17 123 ... note that message 17 became issue 123 (pairs of numbers)
+# export and mark are for .github/workflows/feedback-issues.yml.
 # On Hetzner, in /opt/caw: COMPOSE_PROJECT_NAME=caw bin/feedback
 set -eu
 compose() { docker compose -f "${CAW_COMPOSE_FILE:-deploy/compose.yml}" "$@"; }
 psql() { compose exec -T postgres psql --username caw --dbname caw --no-psqlrc "$@"; }
+number() {
+  case "$1" in '' | *[!0-9]*) echo "not a number: $1" >&2; exit 2 ;; esac
+}
 case "${1:-50}" in
   delete)
-    id=${2:?id of the message to delete}
-    case "$id" in *[!0-9]*) echo "id must be a number" >&2; exit 2 ;; esac
-    psql -c "DELETE FROM feedback WHERE id = $id"
+    number "${2:-}"
+    psql -c "DELETE FROM feedback WHERE id = $2"
+    ;;
+  export)
+    psql -tA -c "SELECT json_build_object('id', id, 'kind', kind, 'message', message,
+                   'version', version, 'browser', browser)
+                 FROM feedback WHERE issue IS NULL ORDER BY id LIMIT 20"
+    ;;
+  mark)
+    shift
+    while [ $# -ge 2 ]; do
+      number "$1"; number "$2"
+      psql -q -c "UPDATE feedback SET issue = $2 WHERE id = $1 AND issue IS NULL"
+      shift 2
+    done
     ;;
   *[!0-9]*)
-    echo "usage: bin/feedback [count] | bin/feedback delete <id>" >&2
+    echo "usage: bin/feedback [count] | delete <id> | export | mark <id> <issue> ..." >&2
     exit 2
     ;;
   *)
-    psql -x -c "SELECT id, created_at, kind, version, browser, message FROM feedback
+    psql -x -c "SELECT id, created_at, kind, issue, version, browser, message FROM feedback
                 ORDER BY id DESC LIMIT $1"
     ;;
 esac

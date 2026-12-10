@@ -34,6 +34,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_local_restore.py'
           python3 -m unittest discover -s tests -p 'test_redis_backup.py'
           python3 -m unittest discover -s tests -p 'test_release_candidate.py'
+          python3 -m unittest discover -s tests -p 'test_feedback_issues.py'
           docker compose -f deploy/compose.yml -f deploy/compose.hetzner.yml config --format json | python3 -c '
           import json, sys
           model = json.load(sys.stdin)
@@ -56,7 +57,7 @@ jobs:
         run: |
           # Validate workflow structure and expressions, not only shell syntax.
           docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 \
-            -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/deploy-hetzner.yml .github/workflows/hetzner-ssh-preflight.yml .github/workflows/release-candidate.yml .github/workflows/redis-backup-audit.yml .github/workflows/probe-hetzner.yml
+            -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/deploy-hetzner.yml .github/workflows/hetzner-ssh-preflight.yml .github/workflows/release-candidate.yml .github/workflows/redis-backup-audit.yml .github/workflows/probe-hetzner.yml .github/workflows/feedback-issues.yml
       # Layer cache in the GitHub Actions cache: apt, dependencies and an unchanged server
       # build are reused; pull requests read the cache that main wrote.
       - uses: docker/setup-buildx-action@v3
@@ -202,6 +203,18 @@ jobs:
           $compose exec -T postgres psql -U caw -d caw -tAc \
             "SELECT kind, version FROM feedback WHERE message LIKE 'CI-Feedback%'" | grep -qx 'bug|ci'
           CAW_COMPOSE_FILE=deploy/compose.yml ./bin/feedback 5 | grep -q 'CI-Feedback: synthetischer Fehler'
+          # The issue workflow's side: export as JSON lines, then mark, then nothing is left.
+          exported="$(./bin/feedback export)"
+          echo "$exported" | python3 -c '
+          import json, sys
+          rows = [json.loads(line) for line in sys.stdin if line.strip()]
+          assert len(rows) == 1 and rows[0]["kind"] == "bug", rows
+          assert rows[0]["message"] == "CI-Feedback: synthetischer Fehler", rows
+          print(rows[0]["id"])' > /tmp/feedback-id
+          ./bin/feedback mark "$(cat /tmp/feedback-id)" 4242
+          test -z "$(./bin/feedback export)"
+          $compose exec -T postgres psql -U caw -d caw -tAc \
+            "SELECT issue FROM feedback WHERE message LIKE 'CI-Feedback%'" | grep -qx 4242
           echo "PASS: feedback stored once; honeypot, short text and missing field rejected or dropped"
       # Node 22 brings a built-in WebSocket client; the bots need no npm packages.
       - uses: actions/setup-node@v4

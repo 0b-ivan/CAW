@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS feedback (
   browser text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- The GitHub issue a scheduled workflow opened for the message; NULL until then.
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS issue integer;
 )SQL";
 
 void recordEvent(pqxx::work& tx, const HistoryEvent& event) {

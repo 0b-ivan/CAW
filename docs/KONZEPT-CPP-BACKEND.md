@@ -179,7 +179,12 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
   dazu höchstens 60 Nachrichten pro Stunde über alle Besucher. Gespeichert
   über die Persistenz-Warteschlange in Postgres (`feedback`), ohne IP und
   Geräte-ID, 180 Tage. Kein GitHub-Token auf dem Server; der Betreiber liest
-  mit `bin/feedback`. Fällt Postgres aus, gehen Nachrichten verloren wie
+  mit `bin/feedback`. Der Workflow `feedback-issues.yml` holt alle 15 Minuten
+  per SSH (`bin/feedback export`) neue Nachrichten, öffnet je ein **öffentliches**
+  Issue (Label `bug`/`enhancement` und `feedback`) mit dem `GITHUB_TOKEN` der
+  Action und schreibt die Issue-Nummer zurück (`bin/feedback mark`). Der Titel
+  enthält keinen Besuchertext; Text, Version und Browser stehen in Codeblöcken,
+  damit Erwähnungen, Links und HTML wirkungslos bleiben. Fällt Postgres aus, gehen Nachrichten verloren wie
   Statistik-Ereignisse; der Besucher sieht trotzdem 201.
 - `GET  /healthz` → 200, wenn Redis und Postgres erreichbar sind
 - `POST /internal/quiesce` → 200, sobald alle Räume eingefroren und von Redis

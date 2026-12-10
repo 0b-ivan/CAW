@@ -6,10 +6,10 @@ export const changelog = [
     version: '1.3.0',
     date: '2026-12-10',
     de: [
-      'FEEDBACK direkt auf der Seite: Fehler oder Idee abschicken, ohne GitHub-Konto.',
+      'FEEDBACK direkt auf der Seite: Fehler oder Idee abschicken, ohne GitHub-Konto. Es erscheint als öffentliches Issue.',
     ],
     en: [
-      'FEEDBACK right on the site: send a bug or an idea without a GitHub account.',
+      'FEEDBACK right on the site: send a bug or an idea without a GitHub account. It appears as a public issue.',
     ],
   },
   {

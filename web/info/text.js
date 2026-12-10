@@ -22,8 +22,8 @@ export const texts = {
     feedbackTooMany: 'Gerade zu viele Nachrichten. Versuch es in ein paar Minuten noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0} und die Browser-Kennung. ' +
-      'Nur der Betreiber liest das; nichts wird veröffentlicht. Keine Namen, Session-Codes oder ' +
-      'Kontaktdaten eintragen.',
+      'Alles drei erscheint öffentlich als Issue im GitHub-Repository von CAW, ohne Namen und ohne ' +
+      'IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
     packsNotes: [
@@ -58,8 +58,9 @@ export const texts = {
       'IP-Adressen werden nicht gespeichert. Für die Begrenzung von Anfragen hält der Server sie kurz im ' +
         'Arbeitsspeicher.',
       'FEEDBACK speichert in Postgres: deinen Text, ob Fehler oder Idee, Version, Build und ' +
-        'Browser-Kennung. Keine IP-Adresse, keine Geräte-ID. Nur der Betreiber liest es; nach 180 Tagen ' +
-        'wird es gelöscht.',
+        'Browser-Kennung. Keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
+        'Text, Version und Browser-Kennung werden außerdem als öffentliches Issue im ' +
+        'GitHub-Repository von CAW veröffentlicht; dort gilt der Datenschutz von GitHub.',
       'Verantwortlich ist der Betreiber, siehe Impressum.',
     ],
     imprintMissing: 'Die Betreiberangaben fehlen noch. Vor dem öffentlichen Betrieb web/operator.json ausfüllen.',
@@ -86,8 +87,8 @@ export const texts = {
     feedbackTooMany: 'Too many messages right now. Try again in a few minutes.',
     feedbackFailed: 'Could not be sent. Try again later.',
     feedbackNote: 'Only your text, version {0} and your browser are sent. ' +
-      'Only the operator reads it; nothing is published. Do not enter names, session codes or ' +
-      'contact details.',
+      'All three appear publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
+      'address. Do not enter names, session codes or contact details.',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
     packsNotes: [
@@ -120,7 +121,9 @@ export const texts = {
         'newest winning sentences are kept. The device id is never sent to other devices.',
       'IP addresses are not stored. To limit requests the server keeps them briefly in memory.',
       'FEEDBACK stores in Postgres: your text, whether it is a bug or an idea, version, build and ' +
-        'browser. No IP address, no device id. Only the operator reads it; it is deleted after 180 days.',
+        'browser. No IP address, no device id. It is deleted there after 180 days. Text, version and ' +
+        'browser are also published as a public issue in the CAW repository on GitHub; ' +
+        'GitHub\'s privacy statement applies there.',
       'The operator is responsible, see the imprint.',
     ],
     imprintMissing: 'The operator details are missing. Fill in web/operator.json before going public.',
