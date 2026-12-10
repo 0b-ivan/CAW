@@ -28,7 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: read
+      # Write only for the changelog tags (refs/tags/changelog-*); the ruleset guards main.
+      contents: write
       actions: read
       packages: write
     env:
@@ -40,6 +41,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.DEPLOY_SHA }}
+          # Full history and tags: bin/changelog tag walks main since the newest changelog tag.
+          fetch-depth: 0
+          fetch-tags: true
           persist-credentials: false
       # Build while CI still runs: the gate waits several minutes anyway. Nothing leaves
       # the runner before the gate passes; the registry login happens only afterwards.
@@ -58,6 +62,22 @@ jobs:
           bash bin/verify-main-ci "$DEPLOY_SHA"
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
+      # Only a tested commit that is still the main HEAD gets here, one run at a time
+      # (concurrency above), so versions follow the order of the merges and are given once.
+      - name: Give merged changelog fragments their version tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          created="$(bin/changelog tag)"
+          if [ -z "$created" ]; then
+            echo "No new changelog fragments"
+            exit 0
+          fi
+          mapfile -t tags <<< "$created"
+          git push --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "${tags[@]/#/refs/tags/}"
+          printf '### Changelog: %s\n' "${tags[*]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish an immutable GHCR image
         env:
           GH_TOKEN: ${{ github.token }}

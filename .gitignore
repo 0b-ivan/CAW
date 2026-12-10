@@ -19,3 +19,6 @@ web/operator.json
 
 # Written by .github/workflows/feedback-issues.yml on the server: titles and state of feedback issues.
 web/feedback-status.json
+
+# Written by bin/changelog build during the deploy: releases from changelog fragments.
+web/changelog-releases.json

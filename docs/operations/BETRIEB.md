@@ -13,7 +13,9 @@ eingefrorenem Spielstand in
 2. Merge nach `main` → CI läuft erneut auf `main`.
 3. **Deploy CAW to Hetzner** (`deploy-hetzner.yml`) baut parallel das Image
    `ghcr.io/0b-ivan/caw-server:sha-<commit>`, wartet auf grüne `main`-CI
-   (`bin/verify-main-ci`), pusht erst dann und ruft per SSH `bin/deploy-hetzner` auf.
+   (`bin/verify-main-ci`), vergibt Changelog-Versionen als Tags `changelog-X.Y.Z`
+   ([CHANGELOG.md](CHANGELOG.md)), pusht erst dann und ruft per SSH
+   `bin/deploy-hetzner` auf. Der Host schreibt daraus `web/changelog-releases.json`.
 4. Auf dem Host: Räume einfrieren (`POST /internal/quiesce`), auf Redis-Bestätigung
    warten, Server neu starten, HTTPS- und WSS-Prüfung über Cloudflare. Schlägt sie
    fehl, `bin/rollback-hetzner`. Redis, Postgres und Tunnel bleiben stehen.
@@ -35,11 +37,12 @@ eins, ändert ein Merge keinen Server.
 | Workflow | Auslöser | Zweck |
 |---|---|---|
 | `ci.yml` | PR, Push auf `main` | alle Prüfungen, Gate für den Deploy |
-| `deploy-hetzner.yml` | Push auf `main`, von Hand | Image bauen, ausrollen, prüfen, ggf. zurückrollen |
+| `deploy-hetzner.yml` | Push auf `main`, von Hand | Changelog-Tags setzen, Image bauen, ausrollen, prüfen, ggf. zurückrollen |
 | `probe-hetzner.yml` | stündlich (:17), von Hand | `/healthz`, `/metrics` extern 404, WSS-Probe; ohne Secrets. Roter Lauf = Alarm |
 | `redis-backup-audit.yml` | täglich 07:17 UTC, von Hand | Redis-Backup in isolierter Umgebung wiederherstellen |
 | `feedback-issues.yml` | alle 5 min, von Hand | Feedback → Issues ([FEEDBACK.md](FEEDBACK.md)) |
 | `hetzner-ssh-preflight.yml` | Push auf `main`, von Hand | SSH-Zugang nur lesend prüfen |
+| `changelog-fragment.yml` | PR | Changelog-Fragment vorhanden und gültig, `changelog.js` unberührt ([CHANGELOG.md](CHANGELOG.md)) |
 | `release.yml` | Tag `v*` | Release-Image in GHCR |
 | `release-candidate.yml` | von Hand | Release-Kandidat bauen, GHCR-Zugriff prüfen, ohne Deploy |
 | `cvh-source-bundle.yml` | von Hand | CVH-Quelldateien herunterladen |

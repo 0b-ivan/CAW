@@ -56,6 +56,12 @@ mv "$temporary_env" deploy/.env
 # Repository was clean and is still the exact release under test. Local image
 # for the previous version was intentionally retained by the deploy script.
 git reset --hard "$previous_sha" >/dev/null
+# Show only the versions the restored commit contains; older commits lack the tool.
+if [[ -f bin/changelog ]]; then
+  python3 bin/changelog build
+else
+  rm -f web/changelog-releases.json
+fi
 compose up --no-deps --no-build --detach --wait --wait-timeout 180 server caddy
 
 port="$(sed -n 's/^CAW_ORIGIN_PORT=//p' deploy/.env | tail -1)"

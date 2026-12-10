@@ -1,0 +1,30 @@
+name: Changelog fragment
+
+# Every PR brings a changelog fragment changelog.d/<topic>.json and leaves
+# web/changelog.js to the release workflow (docs/operations/CHANGELOG.md).
+# PRs players do not notice (CI, docs, tests) set the label "changelog: keiner".
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  fragment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR head, not the merge ref: only this PR's own changes count.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the fragments
+        run: bin/changelog check
+      - name: Require a fragment from this PR
+        if: "!contains(github.event.pull_request.labels.*.name, 'changelog: keiner')"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bin/changelog check --base "$BASE_SHA"
