@@ -17,13 +17,13 @@ export const texts = {
     feedbackCounter: '{0} / {1} Zeichen',
     feedbackSend: '[ ABSCHICKEN ]',
     feedbackSending: 'Wird gesendet …',
-    feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es meist innerhalb einer halben Stunde.',
+    feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es, sobald der Betreiber es gelesen und freigegeben hat.',
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
     feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0}, Browser-Kennung, ' +
-      'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Alles erscheint öffentlich ' +
-      'als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
+      'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Nach Freigabe durch ' +
+      'den Betreiber erscheint alles öffentlich als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
       'Kontaktdaten eintragen. Im Spiel geht es auch über ≡ → FEEDBACK oder KARTE MELDEN.',
     reportedOpen: 'OFFEN ({0})',
     reportedClosed: 'ERLEDIGT ({0})',
@@ -41,7 +41,8 @@ export const texts = {
     voteTooMany: 'zu viele, später',
     voteFailed: 'fehlgeschlagen',
     ticketSaved: 'Status-Link (auf diesem Gerät gemerkt):',
-    ticketPending: 'eingegangen, Issue folgt',
+    ticketPending: 'eingegangen, wartet auf Freigabe',
+    reportedPending: '{0} Meldung(en) warten auf Freigabe.',
     ownHeading: 'DEINE MELDUNGEN',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
@@ -86,21 +87,25 @@ export const texts = {
       'Im Speicher deines Browsers (localStorage) liegt nur, was die Seite für dich braucht: dein Sitz-Ticket ' +
         'und ggf. der Host-Schlüssel je Session, damit du nach einem Verbindungsabbruch an deinen Platz ' +
         'zurückkommst; die Einladungsadresse je Session; deine Sprachwahl; die Status-Links deiner Meldungen ' +
-        'und die Nummern der Issues, die du mit +1 unterstützt hast; und eine zufällige Geräte-ID, mit der ' +
-        'die Ruhmeshalle deine Spiele zählt. Nichts davon verlässt den Browser, außer wenn du die jeweilige ' +
-        'Funktion nutzt. Du kannst alles über die Browser-Einstellungen löschen. ' +
-        'Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG.',
+        'und die Nummern der Issues, die du mit +1 unterstützt hast; deine Wahl zur Ruhmeshalle; und nur wenn ' +
+        'du die Ruhmeshalle gewählt hast, eine zufällige Geräte-ID, mit der sie deine Spiele zählt. Nichts ' +
+        'davon verlässt den Browser, außer wenn du die jeweilige Funktion nutzt. Du kannst alles über die ' +
+        'Browser-Einstellungen löschen. Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG, für die Geräte-ID deine ' +
+        'Einwilligung nach § 25 Abs. 1 TDDDG.',
       '# SPIELEN',
       'Während einer Session hält der Server den Spielstand mit deinem Namen und den Karten der Runde in ' +
         'Redis. Er wird 24 Stunden nach der letzten Aktivität gelöscht; tägliche Sicherungskopien werden ' +
         'nach höchstens 14 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, ohne diese Daten ' +
         'gibt es kein Spiel.',
       '# RUHMESHALLE',
-      'Der Server speichert in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege und Runden sowie ' +
-        'Siegersätze. Name, Wort, Zahlen und Siegersätze sind öffentlich abrufbar, die Geräte-ID nie. ' +
-        'Spieler, die 180 Tage nicht gespielt haben, werden gelöscht; es bleiben höchstens die 500 neuesten ' +
-        'Siegersätze. Sicherungskopien werden nach höchstens 14 Tagen gelöscht. ' +
-        'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.',
+      'Nur wer beim Beitreten das Häkchen „In die Ruhmeshalle“ setzt oder sich im Menü aufnehmen lässt, ' +
+        'kommt hinein. Dann speichert der Server in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege ' +
+        'und Runden sowie Siegersätze. Name, Wort, Zahlen und Siegersätze sind öffentlich abrufbar, die ' +
+        'Geräte-ID nie. Runden mit eigenen Karten zählen nie. Über ≡ → RUHMESHALLE → MICH AUSTRAGEN ' +
+        'löschst du jederzeit alles zu deinem Gerät. Sonst werden Spieler, die 180 Tage nicht gespielt ' +
+        'haben, gelöscht; es bleiben höchstens die 500 neuesten Siegersätze. Sicherungskopien werden nach ' +
+        'höchstens 14 Tagen gelöscht. Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), ' +
+        'die du mit dem Austragen widerrufst.',
       '# SCHUTZ VOR MISSBRAUCH',
       'Damit niemand die Seite mit Anfragen flutet, zählt der Server Anfragen je IP-Adresse. Die Adresse ' +
         'liegt dafür nur im Arbeitsspeicher und wird vergessen, sobald ihr Kontingent wieder voll ist, ' +
@@ -109,13 +114,15 @@ export const texts = {
       '# FEEDBACK UND KARTE MELDEN',
       'Gespeichert werden in Postgres: dein Text, ob Fehler, Idee oder welche Karte aus welchem Grund, ' +
         'Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem Spiel dazu Phase, Runde, ' +
-        'Spielerzahl, deine Rolle, die Packs und die letzten Skriptfehler der Seite. Was mitgeht, steht ' +
+        'Spielerzahl, die Packs und die Art der letzten Skriptfehler der Seite. Was mitgeht, steht ' +
         'vor dem Absenden auf der Seite. Ein +1 speichert nur die Issue-Nummer. Zu jeder Meldung gehört ' +
         'eine Zufallsnummer für den Status-Link; sie steht in der öffentlichen Statusliste, verrät aber ' +
         'nichts über dich. Keine IP-Adresse, keine Geräte-ID, kein Session-Code. Nach 180 Tagen wird die ' +
         'Meldung gelöscht, Sicherungskopien nach höchstens 14 weiteren Tagen.',
-      'Text, Karte, Anmerkung, der mitgeschickte Kontext, Version und Browser-Kennung werden als ' +
-        'öffentliches Issue im GitHub-Repository von CAW veröffentlicht. Empfänger ist GitHub, Inc. (USA), ' +
+      'Der Betreiber liest jede Meldung, bevor sie veröffentlicht wird, und gibt sie frei oder löscht sie. ' +
+        'Freigegeben werden Text, Karte, Anmerkung, der mitgeschickte Kontext, Version sowie Browser und ' +
+        'System ohne Details (etwa „Chrome 158 / macOS“) als öffentliches Issue im GitHub-Repository von CAW ' +
+        'veröffentlicht. Gemeldet werden können nur Karten aus öffentlichen Packs, nie die eigenen Karten einer Runde. Empfänger ist GitHub, Inc. (USA), ' +
         'zertifiziert unter dem EU-US Data Privacy Framework. Das Issue bleibt, bis wir es löschen. ' +
         'Schreib uns mit dem Status-Link, dann löschen wir Meldung und Issue. ' +
         'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO, unser Interesse, Fehler zu finden und das Spiel ' +
@@ -147,13 +154,13 @@ export const texts = {
     feedbackCounter: '{0} / {1} characters',
     feedbackSend: '[ SEND ]',
     feedbackSending: 'Sending …',
-    feedbackThanks: 'Thanks, it arrived. It usually shows up as an issue on GitHub within half an hour.',
+    feedbackThanks: 'Thanks, it arrived. It shows up as an issue on GitHub once the operator has read and released it.',
     feedbackLength: 'Please write {0} to {1} characters.',
     feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
     feedbackNote: 'Only your text, version {0}, browser, screen size, language and this page\'s last ' +
-      'script errors are sent. All of it appears publicly as an issue in the CAW repository on GitHub, ' +
-      'without an IP address. Do not enter names, session codes or contact details. In the game, use ' +
+      'script errors are sent. Once the operator has released it, all of it appears publicly as an ' +
+      'issue in the CAW repository on GitHub, without an IP address. Do not enter names, session codes or contact details. In the game, use ' +
       '≡ → FEEDBACK or REPORT A CARD.',
     reportedOpen: 'OPEN ({0})',
     reportedClosed: 'DONE ({0})',
@@ -171,7 +178,8 @@ export const texts = {
     voteTooMany: 'too many, later',
     voteFailed: 'failed',
     ticketSaved: 'Status link (remembered on this device):',
-    ticketPending: 'received, issue follows',
+    ticketPending: 'received, waiting for release',
+    reportedPending: '{0} report(s) waiting for release.',
     ownHeading: 'YOUR REPORTS',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
@@ -215,31 +223,37 @@ export const texts = {
       'Your browser\'s storage (localStorage) only holds what the site needs for you: your seat ticket and, ' +
         'if you host, the host key per session, so you get your seat back after losing the connection; the ' +
         'invite address per session; your language; the status links of your reports and the numbers of ' +
-        'the issues you gave a +1; and a random device id the Wall of Fame counts your games with. None of ' +
-        'it leaves the browser unless you use that feature. You can delete all of it in your browser ' +
-        'settings. Legal basis: § 25(2) no. 2 TDDDG.',
+        'the issues you gave a +1; your Wall of Fame choice; and, only if you chose the Wall of Fame, a ' +
+        'random device id it counts your games with. None of it leaves the browser unless you use that ' +
+        'feature. You can delete all of it in your browser settings. Legal basis: § 25(2) no. 2 TDDDG, ' +
+        'for the device id your consent under § 25(1) TDDDG.',
       '# PLAYING',
       'During a session the server keeps the game state with your name and the round\'s cards in Redis. ' +
         'It is deleted 24 hours after the last activity; daily backups are deleted after 14 days at most. ' +
         'Legal basis: Art. 6(1)(b) GDPR, there is no game without this data.',
       '# WALL OF FAME',
-      'The server stores in Postgres: device id, name, word, number of games, wins and rounds, and winning ' +
-        'sentences. Name, word, numbers and winning sentences are public; the device id never is. Players ' +
-        'who have not played for 180 days are deleted; at most the 500 newest winning sentences are kept. ' +
-        'Backups are deleted after 14 days at most. Legal basis: Art. 6(1)(f) GDPR.',
+      'Only those who tick “Wall of Fame” when joining or add themselves in the menu are in it. Then the ' +
+        'server stores in Postgres: device id, name, word, number of games, wins and rounds, and winning ' +
+        'sentences. Name, word, numbers and winning sentences are public; the device id never is. Rounds ' +
+        'with a room\'s own cards never count. ≡ → WALL OF FAME → REMOVE ME deletes everything about your ' +
+        'device at any time. Otherwise players who have not played for 180 days are deleted; at most the ' +
+        '500 newest winning sentences are kept. Backups are deleted after 14 days at most. Legal basis: ' +
+        'your consent (Art. 6(1)(a) GDPR), which you withdraw by removing yourself.',
       '# PROTECTION FROM ABUSE',
       'So nobody can flood the site, the server counts requests per IP address. The address is only kept ' +
         'in memory for this and forgotten once its allowance is full again, after a little over an hour at ' +
         'most. It is never stored. Legal basis: Art. 6(1)(f) GDPR.',
       '# FEEDBACK AND REPORT A CARD',
       'Stored in Postgres: your text, whether it is a bug, an idea or which card for which reason, version, ' +
-        'build, browser, screen size and language; from the game also phase, round, number of players, your ' +
-        'role, the packs and the page\'s last script errors. What goes along is shown on the page before ' +
+        'build, browser, screen size and language; from the game also phase, round, number of players, the ' +
+        'packs and the kind of the page\'s last script errors. What goes along is shown on the page before ' +
         'sending. A +1 stores only the issue number. Each report gets a random number for its status link; ' +
         'it is in the public status list but says nothing about you. No IP address, no device id, no ' +
         'session code. The report is deleted after 180 days, backups after at most 14 more days.',
-      'Text, card, note, the context sent along, version and browser are published as a public issue in ' +
-        'the CAW repository on GitHub. The recipient is GitHub, Inc. (USA), certified under the EU-US Data ' +
+      'The operator reads every report before it is published and releases or deletes it. Once released, ' +
+        'text, card, note, the context sent along, version and the browser and system without details ' +
+        '(such as “Chrome 158 / macOS”) are published as a public issue in the CAW repository on GitHub. ' +
+        'Only cards from public packs can be reported, never a room\'s own cards. The recipient is GitHub, Inc. (USA), certified under the EU-US Data ' +
         'Privacy Framework. The issue stays until we delete it. Write to us with the status link and we ' +
         'delete the report and the issue. Legal basis: Art. 6(1)(f) GDPR, our interest in finding bugs and ' +
         'improving the game in the open.',

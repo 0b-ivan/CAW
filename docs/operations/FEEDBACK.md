@@ -1,7 +1,8 @@
 # Feedback-System
 
-Besucher melden Fehler, Ideen und Karten ohne GitHub-Konto. Jede Meldung wird
-ein öffentliches GitHub-Issue. Seit 1.3.0, erweitert in 1.4.0, 1.6.0 und 1.7.0
+Besucher melden Fehler, Ideen und Karten ohne GitHub-Konto. Jede Meldung wird,
+**nachdem der Betreiber sie gelesen und freigegeben hat**, ein öffentliches
+GitHub-Issue. Seit 1.3.0, erweitert in 1.4.0, 1.6.0, 1.7.0 und 1.9.0 (Freigabe)
 (siehe [`web/changelog.js`](../../web/changelog.js)).
 
 ## Weg einer Meldung
@@ -9,8 +10,10 @@ ein öffentliches GitHub-Issue. Seit 1.3.0, erweitert in 1.4.0, 1.6.0 und 1.7.0
 ```
 Browser ── POST /api/feedback ──► Server ──► PersistQueue ──► Postgres `feedback`
                                                                    │
+Betreiber: bin/feedback pending ─► approve <id> | reject <id> ◄────┤
+                                                                   │
 GitHub Actions `feedback-issues.yml` (alle 5 min, SSH auf Hetzner) ◄─┘
-  bin/feedback export ─► bin/feedback-issues.py open ─► Issue (Label feedback)
+  bin/feedback export (nur freigegebene) ─► bin/feedback-issues.py open ─► Issue (Label feedback)
   bin/feedback mark   ◄─ Issue-Nummer zurück an die Meldung
   bin/feedback published ─► bin/feedback-issues.py status ─► web/feedback-status.json
 ```
@@ -20,8 +23,15 @@ GitHub Actions `feedback-issues.yml` (alle 5 min, SSH auf Hetzner) ◄─┘
   Label `card`, `vote` = +1 auf ein bestehendes Issue (kein neues Issue).
 - **Gespeichert:** Art, Text, Version, Browser-Kennung, bei Bedarf Kontext
   (Spielphase, Packs, Bildschirm, letzte Fehler; vor dem Senden sichtbar),
-  Karte und Grund, Ticket, Issue-Nummer. **Keine IP, keine Geräte-ID.**
-  Löschung nach 180 Tagen (`PostgresStore::kKeepDays`).
+  Karte und Grund, Ticket, Freigabe (`approved`), Issue-Nummer. **Keine IP, keine
+  Geräte-ID, keine Rolle.** Löschung nach 180 Tagen (`PostgresStore::kKeepDays`),
+  Backups nach 14 weiteren Tagen.
+- **Im Issue:** Text, Karte, Anmerkung, Kontext, Version und der Browser nur grob
+  („Chrome 158 / macOS“, `short_browser`). Der volle User-Agent bleibt in Postgres.
+- **Skriptfehler** gehen nur bis zum ersten Anführungszeichen mit (`errorKind` in
+  `web/feedback.js`): Browser zitieren darin Daten, etwa Spielernamen aus JSON.
+- **Kartenmeldungen** nur für Karten aus öffentlichen Packs; eigene Karten einer
+  Runde lehnt der Server mit 422 ab (`PackLibrary::isPublicCard`).
 - **Ticket:** Jede Meldung bekommt eine zufällige 16-stellige Hex-Kennung;
   `/feedback.html?t=<ticket>` zeigt, was daraus wurde (DEINE MELDUNGEN).
 - **Doppelte Kartenmeldung:** Gibt es zur Karte schon ein offenes Issue, wird
@@ -47,6 +57,12 @@ nicht (VPN, CGNAT). Eine zusätzliche Cloudflare-Regel ist offen:
 
 ## Moderation
 
+- **Nichts geht ungelesen raus.** Neue Meldungen warten, bis du sie freigibst
+  (`bin/feedback pending`, dann `approve` oder `reject`). Die Feedback-Seite zeigt
+  „N Meldung(en) warten auf Freigabe“. Eine Benachrichtigung gibt es noch nicht.
+  +1 haben keinen Freitext und laufen ohne Freigabe.
+- Was einmal als Issue steht, bleibt in der öffentlichen Bearbeitungshistorie,
+  auch nach dem Umbenennen oder Bearbeiten. Im Zweifel `reject`.
 - Neue Issues heißen „Feedback #n von der Website“; der Text des Besuchers
   steht nur im Body, in Codeblöcken (Erwähnungen, Links, HTML bleiben wirkungslos).
 - **Öffentlich auf der Feedback-Seite erscheint nur der Issue-Titel.** Wer
@@ -61,6 +77,9 @@ cd /opt/caw
 COMPOSE_PROJECT_NAME=caw bin/feedback          # die 50 neuesten Meldungen
 COMPOSE_PROJECT_NAME=caw bin/feedback 200      # die 200 neuesten
 COMPOSE_PROJECT_NAME=caw bin/feedback delete 17
+COMPOSE_PROJECT_NAME=caw bin/feedback pending      # was auf Freigabe wartet, mit allem, was öffentlich würde
+COMPOSE_PROJECT_NAME=caw bin/feedback approve 17 18
+COMPOSE_PROJECT_NAME=caw bin/feedback reject 19    # löscht, ohne zu veröffentlichen
 ```
 
 `export`, `mark` und `published` ruft nur der Workflow auf.
@@ -71,5 +90,6 @@ COMPOSE_PROJECT_NAME=caw bin/feedback delete 17
   nachsehen, oder den Workflow „Feedback to GitHub issues“ von Hand starten.
 - Der Workflow braucht das Environment `production` (SSH-Schlüssel,
   `known_hosts`), dasselbe wie der Deploy.
-- `bin/feedback` auf dem Server zeigt, ob die Meldung in Postgres liegt und ob
-  sie schon eine Issue-Nummer hat.
+- `bin/feedback` auf dem Server zeigt, ob die Meldung in Postgres liegt, ob sie
+  freigegeben ist (`approved`) und ob sie schon eine Issue-Nummer hat. Meist
+  fehlt nur die Freigabe.

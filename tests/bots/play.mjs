@@ -104,9 +104,10 @@ const room = await (await fetch(`${base}/api/sessions`, { method: "POST", body: 
 console.log(`room ${room.code}`);
 let host = await claimHost(room.code, room.hostToken);
 let players = [];
-for (const name of names) {
+// The bots chose the Wall of Fame (a device id), so the match fills it for the backup check.
+for (const [i, name] of names.entries()) {
   const tab = await openTab(room.code);
-  tab.send({ type: "join", name });
+  tab.send({ type: "join", name, player: (0xb0700000 + i + 1).toString(16).padStart(16, "0") });
   players.push(tab);
 }
 await until("8 seats", () => players.every((p) => p.state && p.state.players.length === 8));

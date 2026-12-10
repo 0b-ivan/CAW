@@ -297,6 +297,10 @@ const FAME_PAGE = 8;
 
 function famePage(app, actions) {
   const rows = [backRow(actions)];
+  if (actions.fameChosen())
+    rows.push(confirmRow(app, actions, 'leaveFame', t('fameLeave'), () => actions.leaveFame()));
+  else rows.push(row(t('fameJoin'), '', () => actions.joinFame()));
+  if (app.fameNote) rows.push(note(app.fameNote));
   if (!app.fame) {
     actions.loadFame();
     return [...rows, note(t('fameLoading'))];

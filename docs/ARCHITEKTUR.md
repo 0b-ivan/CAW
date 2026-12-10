@@ -67,7 +67,8 @@ Ablaufdiagramm: [KONZEPT-CPP-BACKEND.md Abschnitt 6](KONZEPT-CPP-BACKEND.md#6-ab
 | `POST /api/sessions` | Raum anlegen, gibt Code und Host-Token | [README: Server-Protokoll](../README.md#server-protokoll) |
 | `GET /api/sessions/{code}` | öffentlicher Raumstatus | dito |
 | `WS /ws/{code}` | Live-Spiel: `join`, `resume`, `host`, `start`, `submit`, `judge`, … | [KONZEPT-CPP-BACKEND.md Abschnitt 7](KONZEPT-CPP-BACKEND.md#7-schnittstellen) |
-| `GET /api/fame` | Ruhmeshalle aus dem Cache | KONZEPT-CPP-BACKEND.md Abschnitt 7 |
+| `GET /api/fame` | Ruhmeshalle aus dem Cache (nur wer eingewilligt hat, `players.listed`) | KONZEPT-CPP-BACKEND.md Abschnitt 7 |
+| `POST /api/fame/forget` | Austragen: löscht alles zur Geräte-ID | dito |
 | `GET /api/packs` | geladene Packs mit Lizenz und Rechteinhaber | [cardpacks/README.md](cardpacks/README.md) |
 | `GET/PUT /api/sessions/{code}/cards` | eigene Karten des Raums (Host-Editor, nur mit Host-Token) | KONZEPT-CPP-BACKEND.md Abschnitt 14 |
 | `GET/POST /api/sessions/{code}/proposals[/review]` | Kartenvorschläge der Spieler, Freigabe durch den Host | KONZEPT-CPP-BACKEND.md Abschnitt 14a |

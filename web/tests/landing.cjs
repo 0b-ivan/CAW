@@ -236,7 +236,7 @@ async function checkInfoPages(browser) {
     const ticket = ticketHref.slice(-16);
     await page.goto(`${target}/feedback.html`);
     await page.getByText('DEINE MELDUNGEN', { exact: true }).waitFor();
-    assert.match(await page.locator('#content').textContent(), /eingegangen, Issue folgt/);
+    assert.match(await page.locator('#content').textContent(), /eingegangen, wartet auf Freigabe/);
 
     // Without a list from the issue workflow, both sections are empty.
     await page.route('**/feedback-status.json', (route) => route.fulfill({ status: 404, body: '' }));

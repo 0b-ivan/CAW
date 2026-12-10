@@ -70,6 +70,11 @@ const texts = {
     hostPause: 'PAUSE', hostResume: 'WEITER', tapAgain: 'NOCHMAL TIPPEN',
     remove: 'ENTFERNEN', copyLinkRow: 'LINK KOPIEREN', shareRow: 'TEILEN', homeRow: 'STARTSEITE',
     privacyLink: 'DATENSCHUTZ', imprintLink: 'IMPRESSUM',
+    fameOptIn: 'IN DIE RUHMESHALLE: NAME, SIEGE UND SIEGERSÄTZE ÖFFENTLICH ZEIGEN',
+    fameJoin: 'MICH IN DIE RUHMESHALLE AUFNEHMEN', fameLeave: 'MICH AUSTRAGEN UND ALLES LÖSCHEN',
+    fameFromNextJoin: 'GILT AB DEINEM NÄCHSTEN BEITRITT.',
+    fameForgotten: 'AUSGETRAGEN. ALLES ZU DIESEM GERÄT IST GELÖSCHT.',
+    fameForgetFailed: 'KONNTE NICHT GELÖSCHT WERDEN. VERSUCH ES SPÄTER NOCH EINMAL.',
     handRule: 'HANDKARTEN', rounds: 'RUNDEN', answerClock: 'ANTWORT-UHR', extension: 'VERLÄNGERUNG',
     jurorClock: 'JUROR-UHR', autoNext: 'AUTO-WEITER', randoRule: 'RANDO',
     off: 'AUS', on: 'AN', seconds: '{0} S', fewer: 'Weniger', more: 'Mehr',
@@ -100,6 +105,7 @@ const texts = {
     feedbackContext: 'WAS MITGESCHICKT WIRD',
     feedbackPublic: 'ERSCHEINT ÖFFENTLICH ALS ISSUE AUF GITHUB, SAMT DEM, WAS OBEN MITGESCHICKT WIRD. ' +
       'KEINE NAMEN ODER KONTAKTDATEN HINEINSCHREIBEN. SESSION-CODE UND IP-ADRESSE GEHEN NICHT MIT.',
+    flagNotPublic: 'EIGENE KARTEN DIESER RUNDE GEHEN NICHT ÖFFENTLICH. SAG ES DEM HOST.',
     flagPublic: 'KARTE, ANMERKUNG UND WAS MITGESCHICKT WIRD ERSCHEINEN ÖFFENTLICH ALS ISSUE AUF GITHUB. ' +
       'KEINE NAMEN HINEINSCHREIBEN.',
     flagPick: 'WELCHE KARTE?', flagNone: 'GERADE IST KEINE KARTE ZU SEHEN.',
@@ -214,6 +220,11 @@ const texts = {
     hostPause: 'PAUSE', hostResume: 'RESUME', tapAgain: 'TAP AGAIN',
     remove: 'REMOVE', copyLinkRow: 'COPY LINK', shareRow: 'SHARE', homeRow: 'START PAGE',
     privacyLink: 'PRIVACY', imprintLink: 'IMPRINT',
+    fameOptIn: 'WALL OF FAME: SHOW MY NAME, WINS AND WINNING SENTENCES PUBLICLY',
+    fameJoin: 'ADD ME TO THE WALL OF FAME', fameLeave: 'REMOVE ME AND DELETE EVERYTHING',
+    fameFromNextJoin: 'APPLIES FROM YOUR NEXT JOIN.',
+    fameForgotten: 'REMOVED. EVERYTHING ABOUT THIS DEVICE IS DELETED.',
+    fameForgetFailed: 'COULD NOT BE DELETED. TRY AGAIN LATER.',
     handRule: 'HAND CARDS', rounds: 'ROUNDS', answerClock: 'ANSWER CLOCK', extension: 'EXTENSION',
     jurorClock: 'JUDGE CLOCK', autoNext: 'AUTO NEXT', randoRule: 'RANDO',
     off: 'OFF', on: 'ON', seconds: '{0} S', fewer: 'Less', more: 'More',
@@ -244,6 +255,7 @@ const texts = {
     feedbackContext: 'WHAT IS SENT ALONG',
     feedbackPublic: 'APPEARS PUBLICLY AS AN ISSUE ON GITHUB, TOGETHER WITH WHAT IS SENT ALONG ABOVE. ' +
       'DO NOT WRITE NAMES OR CONTACT DETAILS. THE SESSION CODE AND IP ADDRESS ARE NOT SENT.',
+    flagNotPublic: 'THIS ROOM\'S OWN CARDS ARE NOT REPORTED PUBLICLY. TELL THE HOST.',
     flagPublic: 'THE CARD, YOUR NOTE AND WHAT IS SENT ALONG APPEAR PUBLICLY AS AN ISSUE ON GITHUB. ' +
       'DO NOT WRITE NAMES.',
     flagPick: 'WHICH CARD?', flagNone: 'NO CARD ON SCREEN RIGHT NOW.',

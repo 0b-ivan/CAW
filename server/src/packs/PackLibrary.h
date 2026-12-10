@@ -34,6 +34,9 @@ class PackLibrary final {
 
   const std::vector<std::unique_ptr<CardPack>>& packs() const { return packs_; }
   const CardPack* find(const std::string& id) const;
+  // True if this text is a card of a pack everyone can read. Room-only cards are the
+  // host's own and may be about people at the table; they never go into a public report.
+  bool isPublicCard(const std::string& text) const;
   // Remove a room-only pack after its active session has switched away from it.
   void remove(const std::string& id);
 
