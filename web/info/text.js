@@ -9,24 +9,42 @@ export const texts = {
     changelogTitle: 'ÄNDERUNGEN',
     buildLine: 'Läuft gerade: Version {0}, Build {1}.',
     feedbackTitle: 'FEEDBACK',
-    feedbackIntro: 'Etwas kaputt oder eine Idee? Beides landet als Issue im öffentlichen GitHub-Repository von CAW.',
-    reportBug: '[ FEHLER MELDEN ]',
-    suggestIdea: '[ IDEE VORSCHLAGEN ]',
-    feedbackNote: 'Dafür brauchst du ein GitHub-Konto. Schon beim Öffnen gehen Version, Build und ' +
-      'Browser-Kennung in der Adresse an GitHub; öffentlich wird erst, was du dort abschickst. ' +
-      'Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
+    feedbackIntro: 'Etwas kaputt oder eine Idee? Schreib es hier hinein. Du brauchst kein Konto.',
+    feedbackKind: 'Art der Rückmeldung',
+    reportBug: '[ FEHLER ]',
+    suggestIdea: '[ IDEE ]',
+    feedbackLabel: 'Was ist passiert, oder was wünschst du dir?',
+    feedbackCounter: '{0} / {1} Zeichen',
+    feedbackSend: '[ ABSCHICKEN ]',
+    feedbackSending: 'Wird gesendet …',
+    feedbackThanks: 'Danke, ist angekommen.',
+    feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
+    feedbackTooMany: 'Gerade zu viele Nachrichten. Versuch es in ein paar Minuten noch einmal.',
+    feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
+    feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0} und die Browser-Kennung. ' +
+      'Alles drei erscheint öffentlich als Issue im GitHub-Repository von CAW, ohne Namen und ohne ' +
+      'IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
     packsHeading: 'KARTEN',
-    packLine: '{0} – {1}, Rechteinhaber: {2}',
-    packsNote: 'Die Karten stehen unter ihrer eigenen Lizenz, unabhängig vom Programmcode. ' +
-      'CC BY-NC-SA 2.0 erlaubt keine kommerzielle Nutzung.',
+    packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
+    packsNotes: [
+      'Alle Karten gehen auf Cards Against Humanity zurück. Sie stehen unter eigener Lizenz, nicht unter der von CAW.',
+      'NC: keine kommerzielle Nutzung, auch nicht über Werbung oder Bezahlfunktionen. ' +
+        'SA: Wer aus den Karten eigene Sets ableitet, muss sie ebenfalls unter CC BY-NC-SA 2.0 weitergeben.',
+      'NSFW: Prior99 nennt GPL-3.0-or-later auf einer falschen Prämisse; das CAH-Original steht unter CC BY-NC-SA 2.0. ' +
+        'Die Rechte an Übersetzungen und Fanbeiträgen sind weiterhin nicht abschließend geklärt.',
+    ],
     packsMissing: 'Die Liste der Packs ist gerade nicht erreichbar.',
     codeHeading: 'PROGRAMM',
-    codeLines: [
-      'Spielregeln: portiert aus der CrossPlay-X4-Firmware (MIT-Lizenz).',
-      'uWebSockets und redis-plus-plus: Apache-2.0. nlohmann/json und doctest: MIT. ' +
-        'libpqxx und hiredis: BSD. Die Lizenztexte liegen im Server-Image unter /usr/share/doc/caw.',
-      'CAW selbst steht unter der MIT-Lizenz (Datei LICENSE im Quellcode); sie gilt nicht für die Karten.',
+    codeColumns: ['TEIL', 'LIZENZ'],
+    // The first row is CAW itself; its license links to the LICENSE file.
+    codeRows: [
+      ['CAW (ohne Karten)', 'MIT'],
+      ['Spielregeln aus der CrossPlay-X4-Firmware', 'MIT'],
+      ['uWebSockets, redis-plus-plus', 'Apache-2.0'],
+      ['nlohmann/json, doctest', 'MIT'],
+      ['libpqxx, hiredis', 'BSD'],
     ],
+    codeNote: 'Die Lizenztexte der Bibliotheken liegen im Server-Image unter /usr/share/doc/caw.',
     privacyParagraphs: [
       'Diese Seite braucht kein Konto und setzt keine Cookies. Es gibt kein Tracking und keine Werbung.',
       'Im Browser (localStorage) liegen: eine zufällige Geräte-ID für die Statistik, dein Sitz-Ticket und ' +
@@ -39,9 +57,10 @@ export const texts = {
         'höchstens die 500 neuesten Siegersätze. Die Geräte-ID wird nie an andere Geräte geschickt.',
       'IP-Adressen werden nicht gespeichert. Für die Begrenzung von Anfragen hält der Server sie kurz im ' +
         'Arbeitsspeicher.',
-      'FEEDBACK öffnet ein Formular auf GitHub. Dabei gehen Version, Build und Browser-Kennung in der ' +
-        'Adresse an GitHub, auch wenn du nichts abschickst. Was du dort mit deinem GitHub-Konto abschickst, ' +
-        'ist öffentlich. Es gilt der Datenschutz von GitHub.',
+      'FEEDBACK speichert in Postgres: deinen Text, ob Fehler oder Idee, Version, Build und ' +
+        'Browser-Kennung. Keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
+        'Text, Version und Browser-Kennung werden außerdem als öffentliches Issue im ' +
+        'GitHub-Repository von CAW veröffentlicht; dort gilt der Datenschutz von GitHub.',
       'Verantwortlich ist der Betreiber, siehe Impressum.',
     ],
     imprintMissing: 'Die Betreiberangaben fehlen noch. Vor dem öffentlichen Betrieb web/operator.json ausfüllen.',
@@ -55,24 +74,42 @@ export const texts = {
     changelogTitle: 'CHANGES',
     buildLine: 'Running now: version {0}, build {1}.',
     feedbackTitle: 'FEEDBACK',
-    feedbackIntro: 'Something broken or an idea? Both end up as an issue in the public CAW repository on GitHub.',
-    reportBug: '[ REPORT A BUG ]',
-    suggestIdea: '[ SUGGEST AN IDEA ]',
-    feedbackNote: 'You need a GitHub account for this. Opening the form already sends version, build and ' +
-      'browser in the address to GitHub; only what you submit there becomes public. ' +
-      'Do not enter names, session codes or contact details.',
+    feedbackIntro: 'Something broken or an idea? Write it here. You do not need an account.',
+    feedbackKind: 'Kind of feedback',
+    reportBug: '[ BUG ]',
+    suggestIdea: '[ IDEA ]',
+    feedbackLabel: 'What happened, or what would you like?',
+    feedbackCounter: '{0} / {1} characters',
+    feedbackSend: '[ SEND ]',
+    feedbackSending: 'Sending …',
+    feedbackThanks: 'Thanks, it arrived.',
+    feedbackLength: 'Please write {0} to {1} characters.',
+    feedbackTooMany: 'Too many messages right now. Try again in a few minutes.',
+    feedbackFailed: 'Could not be sent. Try again later.',
+    feedbackNote: 'Only your text, version {0} and your browser are sent. ' +
+      'All three appear publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
+      'address. Do not enter names, session codes or contact details.',
     packsHeading: 'CARDS',
-    packLine: '{0} – {1}, rights holder: {2}',
-    packsNote: 'The cards have their own license, separate from the program code. ' +
-      'CC BY-NC-SA 2.0 does not allow commercial use.',
+    packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
+    packsNotes: [
+      'All cards go back to Cards Against Humanity. They have their own license, not the one of CAW.',
+      'NC: no commercial use, not even through ads or paid features. ' +
+        'SA: anyone who derives their own sets from these cards must share them under CC BY-NC-SA 2.0 as well.',
+      'NSFW: Prior99 says GPL-3.0-or-later because it takes the original for GPL. That is wrong; ' +
+        'CC BY-NC-SA 2.0 by Cards Against Humanity applies.',
+    ],
     packsMissing: 'The list of packs cannot be reached right now.',
     codeHeading: 'PROGRAM',
-    codeLines: [
-      'Game rules: ported from the CrossPlay X4 firmware (MIT license).',
-      'uWebSockets and redis-plus-plus: Apache-2.0. nlohmann/json and doctest: MIT. ' +
-        'libpqxx and hiredis: BSD. The license texts are in the server image under /usr/share/doc/caw.',
-      'CAW itself is under the MIT license (LICENSE in the source); it does not cover the cards.',
+    codeColumns: ['PART', 'LICENSE'],
+    // The first row is CAW itself; its license links to the LICENSE file.
+    codeRows: [
+      ['CAW (without the cards)', 'MIT'],
+      ['Game rules from the CrossPlay X4 firmware', 'MIT'],
+      ['uWebSockets, redis-plus-plus', 'Apache-2.0'],
+      ['nlohmann/json, doctest', 'MIT'],
+      ['libpqxx, hiredis', 'BSD'],
     ],
+    codeNote: 'The license texts of the libraries are in the server image under /usr/share/doc/caw.',
     privacyParagraphs: [
       'This site needs no account and sets no cookies. There is no tracking and no advertising.',
       'Your browser (localStorage) keeps: a random device id for the statistics, your seat ticket and, if ' +
@@ -83,9 +120,10 @@ export const texts = {
         'rounds, and winning sentences. Players who have not played for 180 days are deleted; at most the 500 ' +
         'newest winning sentences are kept. The device id is never sent to other devices.',
       'IP addresses are not stored. To limit requests the server keeps them briefly in memory.',
-      'FEEDBACK opens a form on GitHub. Version, build and browser go to GitHub in the address, even if ' +
-        'you submit nothing. What you submit there with your GitHub account is public. ' +
-        'GitHub\'s privacy statement applies.',
+      'FEEDBACK stores in Postgres: your text, whether it is a bug or an idea, version, build and ' +
+        'browser. No IP address, no device id. It is deleted there after 180 days. Text, version and ' +
+        'browser are also published as a public issue in the CAW repository on GitHub; ' +
+        'GitHub\'s privacy statement applies there.',
       'The operator is responsible, see the imprint.',
     ],
     imprintMissing: 'The operator details are missing. Fill in web/operator.json before going public.',

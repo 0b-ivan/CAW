@@ -1,4 +1,4 @@
-# Opened from the CAW feedback page (web/feedback.html), which prefills version and browser.
+# For people with a GitHub account; the feedback page (web/feedback.html) needs none.
 name: Idee vorschlagen / Suggest an idea
 description: Neue Funktion oder Verbesserung. / A new feature or an improvement.
 title: "[Idee] "
@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Wird von der Feedback-Seite ausgefüllt. / Filled in by the feedback page.
+      description: Steht in der Fußzeile der Website. / Shown in the footer of the website.
   - type: input
     id: browser
     attributes:

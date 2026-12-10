@@ -165,8 +165,16 @@ async function checkInfoPages(browser) {
   const page = await browser.newPage({ locale: 'de-DE' });
   try {
     await page.goto(`${target}/lizenzen.html`);
-    await page.locator('.info-list li').first().waitFor();
-    assert.match(await page.locator('.info-list').textContent(), /CC BY-NC-SA 2\.0/);
+    // One row per card source, not per pack, and the CC license links to its text.
+    const packTable = page.locator('.info-table').first();
+    await packTable.locator('tbody tr').first().waitFor();
+    const { packs } = await (await page.request.get(`${target}/api/packs`)).json();
+    const sources = new Set(packs.map((pack) => `${pack.rightsHolder}|${pack.license}`));
+    assert.equal(await packTable.locator('tbody tr').count(), sources.size);
+    const ccLink = packTable.getByRole('link', { name: 'CC BY-NC-SA 2.0' }).first();
+    assert.equal(await ccLink.getAttribute('href'), 'https://creativecommons.org/licenses/by-nc-sa/2.0/');
+    assert.doesNotMatch(await page.locator('#content').textContent(), /GPL-3\.0-or-later \(Prior99 claim\)/);
+    assert.match(await page.locator('.info-table').nth(1).textContent(), /Apache-2\.0/);
     await page.goto(`${target}/datenschutz.html`);
     await page.locator('#content p').nth(4).waitFor();
     assert.match(await page.locator('#content').textContent(), /keine Cookies/);
@@ -186,28 +194,45 @@ async function checkInfoPages(browser) {
     // The server reports the image it runs, so a report can name the exact commit.
     assert.match(await page.locator('#content p').first().textContent(), /^Läuft gerade: Version .+, Build \S+\.$/);
 
-    // Feedback opens prefilled GitHub issue forms; the labels come from the templates.
+    // Feedback is a form on the page itself: no GitHub account, nothing leaves for GitHub.
     await page.goto(`${target}/feedback.html`);
-    const bug = page.getByRole('link', { name: '[ FEHLER MELDEN ]' });
-    const idea = page.getByRole('link', { name: '[ IDEE VORSCHLAGEN ]' });
-    await bug.waitFor();
-    for (const [link, template] of [[bug, 'bug_report.yml'], [idea, 'feature_request.yml']]) {
-      const url = new URL(await link.getAttribute('href'));
-      assert.equal(`${url.origin}${url.pathname}`, 'https://github.com/0b-ivan/CAW/issues/new');
-      assert.equal(url.searchParams.get('template'), template);
-      assert.match(url.searchParams.get('version'), new RegExp(`^${footerVersion.slice(1)}`));
-      assert.ok(url.searchParams.get('browser').length > 0);
-      assert.equal(url.searchParams.has('labels'), false, 'labels come from the issue forms');
-      assert.equal(await link.getAttribute('rel'), 'noopener');
-      assert.ok((await link.boundingBox()).height >= 48);
-    }
-    assert.match(await page.locator('#content').textContent(), /GitHub-Konto/);
-    assert.match(await page.locator('#content').textContent(), /Schon beim Öffnen/);
+    const bug = page.getByRole('button', { name: '[ FEHLER ]' });
+    const idea = page.getByRole('button', { name: '[ IDEE ]' });
+    const text = page.getByLabel('Was ist passiert, oder was wünschst du dir?');
+    const send = page.getByRole('button', { name: '[ ABSCHICKEN ]' });
+    const status = page.locator('#content [role="status"]');
+    await text.waitFor();
+    assert.equal(await page.locator('#content a[href*="github.com"]').count(), 0);
+    assert.equal(await bug.getAttribute('aria-pressed'), 'true');
+    for (const control of [bug, idea, send]) assert.ok((await control.boundingBox()).height >= 48);
+    assert.match(await page.locator('#content').textContent(), new RegExp(`Version ${footerVersion.slice(1)}`));
+    // The hidden field stays off screen and out of the tab order.
+    const trap = page.locator('input[name="website"]');
+    assert.equal(await trap.getAttribute('tabindex'), '-1');
+    assert.ok((await trap.boundingBox()).x < 0);
 
-    // A stalled version lookup must not keep the feedback links from appearing.
+    await text.fill('zu kurz');
+    await send.click();
+    await status.filter({ hasText: 'Bitte 10 bis 4000 Zeichen schreiben.' }).waitFor();
+
+    await idea.click();
+    assert.equal(await idea.getAttribute('aria-pressed'), 'true');
+    assert.equal(await bug.getAttribute('aria-pressed'), 'false');
+    await text.fill('Synthetische Testnachricht aus dem Browsertest.');
+    assert.equal(await page.locator('.feedback-counter').textContent(), '47 / 4000 Zeichen');
+    const posted = page.waitForRequest((request) => request.url().endsWith('/api/feedback'));
+    await send.click();
+    const body = JSON.parse((await posted).postData());
+    assert.deepEqual(Object.keys(body).sort(), ['browser', 'kind', 'text', 'version', 'website']);
+    assert.equal(body.kind, 'idea');
+    assert.equal(body.website, '');
+    await status.filter({ hasText: 'Danke, ist angekommen.' }).waitFor();
+    assert.equal(await text.inputValue(), '');
+
+    // A stalled version lookup must not keep the form from appearing.
     await page.route('**/api/version', () => {});
     await page.goto(`${target}/feedback.html`);
-    await page.getByRole('link', { name: '[ FEHLER MELDEN ]' }).waitFor({ timeout: 4000 });
+    await page.getByRole('button', { name: '[ ABSCHICKEN ]' }).waitFor({ timeout: 4000 });
     await page.unroute('**/api/version');
     console.log('PASS info pages: licenses with packs, privacy, imprint, changelog, feedback');
   } finally {

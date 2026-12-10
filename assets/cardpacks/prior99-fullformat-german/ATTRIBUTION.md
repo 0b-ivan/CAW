@@ -25,8 +25,9 @@ relicense every card.
 - https://s3.amazonaws.com/cah/CAH_MainGame.pdf (official CAH usage terms)
 - https://creativecommons.org/licenses/by-nc-sa/2.0/
 
-The licence field in `packs.json` names **both source notices**, not
-a legal finding of compatibility or permission for commercial use.
+The licence field in `packs.json` names only **CC BY-NC-SA 2.0**, because
+the GPL label rests on the wrong premise above. It is not a legal finding
+of compatibility or permission for commercial use.
 **Third-party rights remain unresolved**, especially for translations
 and fan contributions. Review before public hosting, further
 redistribution, or commercial deployment. CAW's own MIT license does
