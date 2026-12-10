@@ -225,19 +225,26 @@ json linesJson(const StateFrame& frame) {
   return lines;
 }
 
-// The submitted plays, anonymous until the reveal names their authors.
+// The submitted plays, anonymous until the reveal names their authors. Jokers stay hidden
+// while the Juror decides: the gold frame must not pick the winner instead of the joke.
 json playsJson(const StateFrame& frame) {
   json plays = json::array();
   const PublicView& view = frame.view;
   if (view.phase != Phase::Judging && view.phase != Phase::Reveal) return plays;
   for (std::uint8_t i = 0; i < view.plays; ++i) {
     json cards = json::array();
+    json jokers = json::array();
     for (std::uint8_t c = 0; c < view.pick; ++c) {
       const std::uint16_t card = view.pile[i].cards[c];
-      if (card < frame.deck->answersCount) cards.push_back(frame.deck->answers[card].text);
+      if (card >= frame.deck->answersCount) continue;
+      cards.push_back(frame.deck->answers[card].text);
+      jokers.push_back(frame.deck->answers[card].joker);
     }
     json play = {{"cards", cards}};
-    if (view.phase == Phase::Reveal) play["author"] = seatName(view, view.pile[i].author);
+    if (view.phase == Phase::Reveal) {
+      play["author"] = seatName(view, view.pile[i].author);
+      play["jokers"] = jokers;
+    }
     plays.push_back(play);
   }
   return plays;
@@ -275,9 +282,13 @@ json ownJson(const StateFrame& frame) {
   json own = {{"seat", frame.seat}, {"isHost", frame.isHost}, {"revision", frame.revision}};
   if (frame.seat >= kPlayers) return own;
   json hand = json::array();
-  for (std::uint8_t i = 0; i < frame.hand.size; ++i)
+  json jokers = json::array();  // one flag per hand slot
+  for (std::uint8_t i = 0; i < frame.hand.size; ++i) {
     hand.push_back(frame.deck->answers[frame.hand.cards[i]].text);
+    jokers.push_back(frame.deck->answers[frame.hand.cards[i]].joker);
+  }
   own["hand"] = hand;
+  own["jokers"] = jokers;
   own["isJuror"] = frame.hand.judge;
   own["submitted"] = frame.hand.submitted;
   own["swapped"] = frame.hand.swapped;
@@ -342,6 +353,8 @@ json publicJson(const StateFrame& frame) {
       view.prompt < frame.deck->promptsCount ? frame.deck->prompts[view.prompt].text : "";
   state["selected"] = view.selected == kNone ? json(nullptr) : json(view.selected);
   state["winner"] = seatName(view, view.winner);
+  // Only where the client can show it: the reveal of a winning play with a joker.
+  if (view.phase == Phase::Reveal) state["jokerBonus"] = cardparty::kJokerBonus;
   return state;
 }
 }  // namespace

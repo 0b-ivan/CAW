@@ -455,3 +455,11 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [ ] Cloud-Edition-Pack mit `"awsMode": true` ins Repo (eigener PR)
 - [ ] Playwright-Fall für den Schalter, sobald das Cloud-Pack im Repo liegt
 
+## Joker-Karten (10.12.2026)
+
+- [x] Joker-Liste pro Pack als optionale Datei (`"jokers"` in `packs.json`), CSV bleibt `typ,text`
+- [x] Regel: Gewinn mit Joker = 1 + `kJokerBonus` (1) Punkte, ein Bonus pro Runde; doctest im Kern, in der Pack-Bibliothek und in der Session
+- [x] Frame-Protokoll: `me.jokers` (pro Handkarte), `plays[].jokers` und `jokerBonus` nur bei der Auflösung
+- [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 13), Anleitung DE/EN
+- [ ] Joker-Liste für die Cloud Edition, sobald das Pack im Repo liegt
+- [ ] PR-CI vollständig grün (Compose, Playwright)

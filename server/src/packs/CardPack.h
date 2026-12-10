@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -22,8 +23,9 @@ struct CardPack {
   std::string sourceUrl;
   std::vector<PromptCard> prompts;
   std::vector<std::string> answers;
-  bool defaultSelected = true;  // adult/special packs require explicit host selection
-  bool awsMode = false;         // part of the AWS mode's own deck
+  std::set<std::string> jokers = {};  // answers, word for word, that score a bonus when they win
+  bool defaultSelected = true;        // adult/special packs require explicit host selection
+  bool awsMode = false;               // part of the AWS mode's own deck
 };
 
 // What a manifest says about one pack file.
@@ -37,6 +39,7 @@ struct PackEntry {
   std::string sourceUrl;
   bool defaultSelected = true;
   bool awsMode = false;
+  std::string jokers = {};  // optional file name of the joker list, empty for none
 };
 
 }  // namespace caw

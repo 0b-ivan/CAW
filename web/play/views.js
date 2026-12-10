@@ -157,9 +157,10 @@ function renderAnswer(app, actions) {
   const frame = app.frame;
   const hand = frame.me.hand;
   const chosen = app.selection.map((slot) => hand[slot]);
+  const jokers = frame.me.jokers ?? [];
   $('answer-eyebrow').textContent = t('pick', frame.pick);
   // The prompt doubles as the preview: chosen cards appear in the blanks.
-  fillSentence($('answer-prompt'), frame.prompt, chosen);
+  fillSentence($('answer-prompt'), frame.prompt, chosen, app.selection.map((slot) => jokers[slot]));
 
   // Render every server slot in one scrolling hand. Remember the scroll offset
   // across picks, but reset it when the round or hand changes.
@@ -188,12 +189,25 @@ function cardButton(app, actions, card, slot) {
   button.className = 'card';
   const position = app.selection.indexOf(slot);
   button.setAttribute('aria-pressed', String(position >= 0));
+  // Gold frame plus the visible word JOKER: the color alone never carries the meaning.
+  const joker = app.frame.me.jokers?.[slot] === true;
+  if (joker) {
+    button.classList.add('card--joker');
+    const label = document.createElement('span');
+    label.className = 'joker-mark';
+    label.textContent = t('joker');
+    button.append(label);
+  }
   if (position >= 0) {
     const mark = document.createElement('span');
     mark.className = 'slot-mark';
     mark.textContent = t('slot', position + 1, app.frame.pick);
     button.append(mark, ' ');
     button.setAttribute('aria-label', t('slotLabel', position + 1, app.frame.pick, card));
+  }
+  if (joker) {
+    const label = button.getAttribute('aria-label') ?? card;
+    button.setAttribute('aria-label', `${t('joker')}: ${label}`);
   }
   // Keep the hand card plain; embossing is reserved for answers shown in sentences.
   button.append(card);
@@ -272,11 +286,11 @@ function renderReveal(app) {
   const frame = app.frame;
   $('reveal-eyebrow').textContent = t('revealTitle', frame.round, frame.rounds);
   const winning = frame.selected === null ? null : frame.plays[frame.selected];
-  if (winning) fillSentence($('reveal-sentence'), frame.prompt, winning.cards);
+  if (winning) fillSentence($('reveal-sentence'), frame.prompt, winning.cards, winning.jokers ?? []);
   else $('reveal-sentence').textContent = t('roundAborted');
   // Rando has no seat and so no name in the state.
   const winner = winning ? frame.winner || t('rando') : '';
-  $('reveal-winner').textContent = winner ? t('winner', winner) : '';
+  $('reveal-winner').textContent = winner ? winnerText(frame, winning, winner) : '';
   const iWon = isSeated(app) && winner !== '' && winner === myName(app);
   $('reveal-flash').hidden = !iWon;
   if (iWon && app.flashedRound !== frame.round) {
@@ -288,6 +302,12 @@ function renderReveal(app) {
   $('next-button').hidden = !app.isHost || frame.clock === 'next';
   $('next-button').textContent = t(last ? 'toResult' : 'nextRound');
   if (frame.clock !== 'next') $('reveal-status').textContent = app.isHost ? '' : t('hostContinues');
+}
+
+// "GEWINNER: ADA · JOKER +1": Rando scores nothing, so its joker earns no bonus line.
+export function winnerText(frame, winning, winner) {
+  const joker = frame.winner && (winning.jokers ?? []).includes(true) && frame.jokerBonus > 0;
+  return joker ? `${t('winner', winner)} · ${t('jokerBonus', frame.jokerBonus)}` : t('winner', winner);
 }
 
 function myName(app) {
