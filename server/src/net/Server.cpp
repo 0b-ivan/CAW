@@ -186,6 +186,11 @@ void Server::registerFeedbackRoute(uWS::App& app) {
       // Card reports and +1 come in bursts during a game, so they have their own, wider limit.
       const bool quick = feedback->message.kind == "card" || feedback->message.kind == "vote";
       if (!allowedFor(quick ? cardReportLimit_ : feedbackLimit_, client, response)) return;
+      // A report goes public, so it may only quote cards that are public anyway.
+      if (feedback->message.kind == "card" && !packs_.isPublicCard(feedback->message.card)) {
+        jsonReply(response, "422 Unprocessable Entity", Messages::errorResponse("card_not_public"));
+        return;
+      }
       try {
         feedback->message.ticket = Codes::playerId();
       } catch (const std::exception&) {

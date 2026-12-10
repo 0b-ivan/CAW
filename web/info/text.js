@@ -17,13 +17,13 @@ export const texts = {
     feedbackCounter: '{0} / {1} Zeichen',
     feedbackSend: '[ ABSCHICKEN ]',
     feedbackSending: 'Wird gesendet …',
-    feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es meist innerhalb einer halben Stunde.',
+    feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es, sobald der Betreiber es gelesen und freigegeben hat.',
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
     feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0}, Browser-Kennung, ' +
-      'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Alles erscheint öffentlich ' +
-      'als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
+      'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Nach Freigabe durch ' +
+      'den Betreiber erscheint alles öffentlich als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
       'Kontaktdaten eintragen. Im Spiel geht es auch über ≡ → FEEDBACK oder KARTE MELDEN.',
     reportedOpen: 'OFFEN ({0})',
     reportedClosed: 'ERLEDIGT ({0})',
@@ -41,7 +41,8 @@ export const texts = {
     voteTooMany: 'zu viele, später',
     voteFailed: 'fehlgeschlagen',
     ticketSaved: 'Status-Link (auf diesem Gerät gemerkt):',
-    ticketPending: 'eingegangen, Issue folgt',
+    ticketPending: 'eingegangen, wartet auf Freigabe',
+    reportedPending: '{0} Meldung(en) warten auf Freigabe.',
     ownHeading: 'DEINE MELDUNGEN',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
@@ -109,13 +110,15 @@ export const texts = {
       '# FEEDBACK UND KARTE MELDEN',
       'Gespeichert werden in Postgres: dein Text, ob Fehler, Idee oder welche Karte aus welchem Grund, ' +
         'Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem Spiel dazu Phase, Runde, ' +
-        'Spielerzahl, deine Rolle, die Packs und die letzten Skriptfehler der Seite. Was mitgeht, steht ' +
+        'Spielerzahl, die Packs und die Art der letzten Skriptfehler der Seite. Was mitgeht, steht ' +
         'vor dem Absenden auf der Seite. Ein +1 speichert nur die Issue-Nummer. Zu jeder Meldung gehört ' +
         'eine Zufallsnummer für den Status-Link; sie steht in der öffentlichen Statusliste, verrät aber ' +
         'nichts über dich. Keine IP-Adresse, keine Geräte-ID, kein Session-Code. Nach 180 Tagen wird die ' +
         'Meldung gelöscht, Sicherungskopien nach höchstens 14 weiteren Tagen.',
-      'Text, Karte, Anmerkung, der mitgeschickte Kontext, Version und Browser-Kennung werden als ' +
-        'öffentliches Issue im GitHub-Repository von CAW veröffentlicht. Empfänger ist GitHub, Inc. (USA), ' +
+      'Der Betreiber liest jede Meldung, bevor sie veröffentlicht wird, und gibt sie frei oder löscht sie. ' +
+        'Freigegeben werden Text, Karte, Anmerkung, der mitgeschickte Kontext, Version sowie Browser und ' +
+        'System ohne Details (etwa „Chrome 158 / macOS“) als öffentliches Issue im GitHub-Repository von CAW ' +
+        'veröffentlicht. Gemeldet werden können nur Karten aus öffentlichen Packs, nie die eigenen Karten einer Runde. Empfänger ist GitHub, Inc. (USA), ' +
         'zertifiziert unter dem EU-US Data Privacy Framework. Das Issue bleibt, bis wir es löschen. ' +
         'Schreib uns mit dem Status-Link, dann löschen wir Meldung und Issue. ' +
         'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO, unser Interesse, Fehler zu finden und das Spiel ' +
@@ -147,13 +150,13 @@ export const texts = {
     feedbackCounter: '{0} / {1} characters',
     feedbackSend: '[ SEND ]',
     feedbackSending: 'Sending …',
-    feedbackThanks: 'Thanks, it arrived. It usually shows up as an issue on GitHub within half an hour.',
+    feedbackThanks: 'Thanks, it arrived. It shows up as an issue on GitHub once the operator has read and released it.',
     feedbackLength: 'Please write {0} to {1} characters.',
     feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
     feedbackNote: 'Only your text, version {0}, browser, screen size, language and this page\'s last ' +
-      'script errors are sent. All of it appears publicly as an issue in the CAW repository on GitHub, ' +
-      'without an IP address. Do not enter names, session codes or contact details. In the game, use ' +
+      'script errors are sent. Once the operator has released it, all of it appears publicly as an ' +
+      'issue in the CAW repository on GitHub, without an IP address. Do not enter names, session codes or contact details. In the game, use ' +
       '≡ → FEEDBACK or REPORT A CARD.',
     reportedOpen: 'OPEN ({0})',
     reportedClosed: 'DONE ({0})',
@@ -171,7 +174,8 @@ export const texts = {
     voteTooMany: 'too many, later',
     voteFailed: 'failed',
     ticketSaved: 'Status link (remembered on this device):',
-    ticketPending: 'received, issue follows',
+    ticketPending: 'received, waiting for release',
+    reportedPending: '{0} report(s) waiting for release.',
     ownHeading: 'YOUR REPORTS',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
@@ -233,13 +237,15 @@ export const texts = {
         'most. It is never stored. Legal basis: Art. 6(1)(f) GDPR.',
       '# FEEDBACK AND REPORT A CARD',
       'Stored in Postgres: your text, whether it is a bug, an idea or which card for which reason, version, ' +
-        'build, browser, screen size and language; from the game also phase, round, number of players, your ' +
-        'role, the packs and the page\'s last script errors. What goes along is shown on the page before ' +
+        'build, browser, screen size and language; from the game also phase, round, number of players, the ' +
+        'packs and the kind of the page\'s last script errors. What goes along is shown on the page before ' +
         'sending. A +1 stores only the issue number. Each report gets a random number for its status link; ' +
         'it is in the public status list but says nothing about you. No IP address, no device id, no ' +
         'session code. The report is deleted after 180 days, backups after at most 14 more days.',
-      'Text, card, note, the context sent along, version and browser are published as a public issue in ' +
-        'the CAW repository on GitHub. The recipient is GitHub, Inc. (USA), certified under the EU-US Data ' +
+      'The operator reads every report before it is published and releases or deletes it. Once released, ' +
+        'text, card, note, the context sent along, version and the browser and system without details ' +
+        '(such as “Chrome 158 / macOS”) are published as a public issue in the CAW repository on GitHub. ' +
+        'Only cards from public packs can be reported, never a room\'s own cards. The recipient is GitHub, Inc. (USA), certified under the EU-US Data ' +
         'Privacy Framework. The issue stays until we delete it. Write to us with the status link and we ' +
         'delete the report and the issue. Legal basis: Art. 6(1)(f) GDPR, our interest in finding bugs and ' +
         'improving the game in the open.',

@@ -3,6 +3,22 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.9.0',
+    date: '2026-12-10',
+    de: [
+      'FEEDBACK und KARTE MELDEN erscheinen erst öffentlich, wenn der Betreiber sie gelesen und freigegeben hat.',
+      'Das Issue nennt den Browser nur noch grob („Chrome 158 / macOS“), und der Spielkontext verrät deine Rolle nicht mehr.',
+      'Skriptfehler gehen nur noch mit ihrer Art mit, ohne die Daten, die der Browser darin zitiert.',
+      'Eigene Karten einer Runde lassen sich nicht mehr öffentlich melden.',
+    ],
+    en: [
+      'FEEDBACK and REPORT A CARD only go public once the operator has read and released them.',
+      'The issue names the browser only roughly (“Chrome 158 / macOS”), and the game context no longer reveals your role.',
+      'Script errors are sent only as their kind, without the data the browser quotes in them.',
+      'A room\'s own cards can no longer be reported publicly.',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-10',
     de: [

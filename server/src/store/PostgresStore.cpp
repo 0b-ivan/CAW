@@ -40,6 +40,8 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS context text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS card text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reason text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS ticket text NOT NULL DEFAULT '';
+-- Set by the operator (bin/feedback approve); only approved messages become public issues.
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS approved boolean NOT NULL DEFAULT false;
 )SQL";
 
 void recordEvent(pqxx::work& tx, const HistoryEvent& event) {

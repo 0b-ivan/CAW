@@ -189,7 +189,7 @@ function feedbackAnswer(draft, answer) {
   draft.sending = false;
   draft.ticket = answer.ticket;
   if (answer.ticket) rememberTicket(answer.ticket);
-  const key = { 201: 'feedbackThanks', 400: 'feedbackLength', 429: 'feedbackTooMany' }[answer.status];
+  const key = { 201: 'feedbackThanks', 400: 'feedbackLength', 422: 'flagNotPublic', 429: 'feedbackTooMany' }[answer.status];
   draft.status = t(key ?? 'feedbackFailed');
 }
 
@@ -426,12 +426,11 @@ const actions = {
   // Phase, round, players, own role, packs and screen: enough to retrace a report.
   feedbackContext() {
     const frame = app.frame;
-    const role = app.isHost ? 'host' : !isSeated(app) ? 'viewer'
-      : frame?.me?.isJuror ? 'juror' : 'player';
     const lines = [['page', 'game'], ['connected', String(app.connected)]];
     if (frame) {
       lines.push(['phase', frame.phase], ['round', `${frame.round}/${frame.rounds}`],
-        ['players', String(frame.players.length)], ['role', role],
+        // No role: "host" or "juror" plus the time of the issue would name the sender to the table.
+        ['players', String(frame.players.length)],
         ['packs', app.lastPacks.join(', ') || '-'],
         ['hand', String(frame.settings?.hand ?? '-')], ['rando', String(!!frame.settings?.rando)]);
     }

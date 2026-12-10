@@ -252,14 +252,15 @@ function ownReports(reported) {
 }
 
 // Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
-function reportedList(items) {
+function reportedList(items, pending = 0) {
   const section = (heading, entries) => {
     const parts = [element('p', fill(heading, entries.length), 'eyebrow')];
     if (!entries.length) return [...parts, element('p', copy.reportedNone)];
     return [...parts, list(entries.map((item) =>
       itemRow(item, item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '')))];
   };
-  return [...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
+  const waiting = pending > 0 ? [element('p', fill(copy.reportedPending, pending))] : [];
+  return [...waiting, ...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
           ...section(copy.reportedClosed, items.filter((item) => item.state !== 'open'))];
 }
 
@@ -302,7 +303,7 @@ async function feedback() {
   const privacyLink = element('a', copy.privacyTitle);
   privacyLink.href = '/datenschutz.html';
   return [...ownReports(reported), element('p', copy.feedbackIntro), form,
-          element('p', fill(copy.feedbackNote, version)), privacyLink, ...reportedList(reported.items)];
+          element('p', fill(copy.feedbackNote, version)), privacyLink, ...reportedList(reported.items, reported.pending)];
 }
 
 async function start() {
