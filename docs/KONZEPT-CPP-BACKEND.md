@@ -370,9 +370,9 @@ verbindlich.
 ## 15. Deployment nach erfolgreichem main-CI-Lauf (geplant)
 
 Die GitHub-Actions-CI bleibt alleiniger Qualitäts-Gate. Ein separater
-Workflow startet bei einem Push auf `main`, wartet aber **vor jedem
-Image-Build** auf die erfolgreiche vollständige `main`-Push-CI für
-**exakt denselben Commit**. Die Bestätigung kommt über die GitHub-Actions-
+Workflow startet bei einem Push auf `main`, wartet aber **vor jeder
+Veröffentlichung eines Images** auf die erfolgreiche vollständige
+`main`-Push-CI für **exakt denselben Commit**. Die Bestätigung kommt über die GitHub-Actions-
 Run-API und wird bei Zeitüberschreitung oder fehlgeschlagener CI abgelehnt.
 PR-CI gilt ausdrücklich nicht als Produktionsnachweis. Ein manueller
 Wiederanlauf über `workflow_dispatch` muss dieselbe grüne Push-CI für
@@ -383,6 +383,13 @@ Starts mit `startup_failure` vor der Job-Erstellung, obwohl die eigentliche
 `main`-CI funktionierte und die Workflow-Dateien `actionlint` bestanden.
 Der direkte Push-Trigger beseitigt die Abhängigkeit von diesem fehlerhaften
 Dispatch-Pfad, **nicht** die Qualitäts- oder Produktionsfreigabe.
+
+Das Image wird schon **während** der Wartezeit lokal auf dem Runner gebaut
+(geändert 10.12.2026): Der Gate wartet ohnehin mehrere Minuten auf die CI,
+und der anschließende Build kostete fast drei Minuten bis zum Rollout. Der
+Build-Schritt hat kein Token und keinen Registry-Login; das Image verlässt
+den Runner erst im Push-Schritt nach bestandenem Gate. Ein Build ohne grüne
+CI wird also nur weggeworfen, nie veröffentlicht.
 
 Der CD-Workflow baut ein immutables Server-Image
 `ghcr.io/0b-ivan/caw-server:sha-<40-stelliger Git-Commit>` und überträgt
@@ -511,7 +518,8 @@ ginge verloren. Die Quiesce-Barriere schließt diese Lücke.
    wieder auf und antwortet `503 snapshot_unavailable`. Der Deploy bricht ab,
    **bevor** etwas geändert wurde.
 5. Eingefroren endet **nur durch einen Neustart**. Kommt binnen 60 Sekunden
-   kein SIGTERM (Deploy abgebrochen), fährt der Server sich selbst sauber
+   (`FREEZE_TIMEOUT_SECONDS`, nur die CI verkürzt es, damit der Test nicht eine
+   Minute wartet) kein SIGTERM (Deploy abgebrochen), fährt der Server sich selbst sauber
    herunter, Docker startet ihn (`restart: unless-stopped`) mit demselben
    Image neu, und er lädt die bestätigten Räume aus Redis. Auftauen im Prozess
    wäre falsch: Die Uhren des Tischs sind absolute Zeitpunkte und wären nach

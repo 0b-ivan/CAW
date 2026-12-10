@@ -322,7 +322,8 @@ Prometheus (nur auf `127.0.0.1:9090`).
   `redis-cli ping`, `pg_isready`.
 - **Konfiguration** nur per Umgebungsvariablen (`deploy/.env`, nicht im Repo):
   `POSTGRES_PASSWORD`, `PUBLIC_URL`, `CADDY_ADDRESS`, `SESSION_TTL_HOURS`,
-  `RATE_LIMIT_PER_MINUTE`, `LOG_LEVEL`, `CAW_VERSION`. Betreiberangaben fürs
+  `RATE_LIMIT_PER_MINUTE`, `FREEZE_TIMEOUT_SECONDS` (Standard 60), `LOG_LEVEL`,
+  `CAW_VERSION`. Betreiberangaben fürs
   Impressum in `web/operator.json` (Vorlage `web/operator.example.json`).
 - **Logs** als JSON auf stdout, keine Spielinhalte, Tickets oder Tokens.
 - **Release:** Tag `v*` baut das Server-Image nach

@@ -41,6 +41,13 @@ jobs:
         with:
           ref: ${{ env.DEPLOY_SHA }}
           persist-credentials: false
+      # Build while CI still runs: the gate waits several minutes anyway. Nothing leaves
+      # the runner before the gate passes; the registry login happens only afterwards.
+      - name: Build the runtime image while CI runs
+        run: |
+          set -euo pipefail
+          docker build --target runtime -t "ghcr.io/0b-ivan/caw-server:sha-$DEPLOY_SHA" \
+            -f deploy/server.Dockerfile .
       - name: Verify that this exact commit passed CI on main
         id: commit
         env:
@@ -51,7 +58,7 @@ jobs:
           bash bin/verify-main-ci "$DEPLOY_SHA"
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
-      - name: Build and publish an immutable GHCR image
+      - name: Publish an immutable GHCR image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -61,7 +68,6 @@ jobs:
           if docker manifest inspect "$image" >/dev/null 2>&1; then
             echo "PASS: immutable GHCR image already exists"
           else
-            docker build --target runtime -t "$image" -f deploy/server.Dockerfile .
             docker push "$image"
           fi
 
