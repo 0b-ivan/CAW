@@ -1535,3 +1535,5 @@ mark.answer-tape.answer-tape--joker {
   outline: 2px solid var(--joker-gold);
   outline-offset: 2px;
 }
+.feedback-similar .info-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.feedback-vote { min-height: 48px; }

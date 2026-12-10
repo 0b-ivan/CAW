@@ -177,13 +177,19 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
   Spielerzahl, Rolle, Packs, Viewport, Sprache, letzte Skriptfehler; nie
   Session-Code oder Namen, der Client zeigt ihn vor dem Senden). Kartenmeldung:
   `kind` `"card"` mit `card` (≤ 300 Zeichen, eine Zeile) und `reason`
-  (`typo`/`grammar`/`harsh`/`other`), Text dann optional.
+  (`typo`/`grammar`/`harsh`/`other`), Text dann optional. Unterstützung:
+  `kind` `"vote"` mit `issue` (Issue-Nummer als String), leerem Text, ohne
+  Kontext-Pflicht; gespeichert als Zeile mit gesetztem `issue`, öffnet kein
+  neues Issue und zählt nur in der Statusliste („+N“).
+  Antwort `{"ok":true,"ticket":"<16 hex>"}`: zufälliges Ticket für den
+  Status-Link `/feedback.html?t=<ticket>`; der Browser merkt sich die
+  letzten 20 Tickets und +1 in localStorage.
   Text 10–4000 Zeichen (getrimmt, UTF-8, nur Zeilenumbruch und Tab als
   Steuerzeichen), Version ≤ 64, Browser ≤ 512 Byte, Body ≤ 40 KiB.
   `website` ist ein Honeypot: gefüllt → gleiche 201-Antwort, nichts gespeichert.
   Rate-Limit pro Adresse `RATE_LIMIT_PER_MINUTE`/1200 pro Minute (Burst 3,
   in Produktion also 3 pro Stunde; Kartenmeldungen eigener Topf: 5 sofort,
-  dann 10 pro Stunde),
+  dann 10 pro Stunde; +1 teilen sich diesen Topf),
   dazu höchstens 60 Nachrichten pro Stunde über alle Besucher. Gespeichert
   über die Persistenz-Warteschlange in Postgres (`feedback`), ohne IP und
   Geräte-ID, 180 Tage. Kein GitHub-Token auf dem Server; der Betreiber liest
@@ -199,6 +205,12 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
   (nicht versioniert, wie `operator.json`); die Feedback-Seite zeigt sie.
   Besuchertext erscheint dort nie: Der Titel bleibt „Feedback #n von der
   Website“, bis der Betreiber das Issue umbenennt.
+  Vor der Liste holt der Workflow `bin/feedback published` (Ticket → Issue,
+  Zahl der Meldungen je Issue); die Liste enthält dann `reports` je Eintrag
+  und `tickets` nur für gelistete Issues. Tickets sind Lesezeichen, keine
+  Geheimnisse: Sie zeigen nur auf ohnehin öffentliche Issues.
+  Kartenmeldungen zu einer Karte, die schon ein offenes `card`-Issue hat,
+  werden dort als Kommentar „+1 aus dem Spiel“ angehängt statt neu eröffnet.
   Grenzen des Limits ohne Konto: Es zählt pro IP-Adresse im Arbeitsspeicher
   (nie gespeichert, weg nach Neustart). Wer die Adresse wechselt (VPN,
   Mobilfunk neu verbinden), bekommt neue Versuche; Nutzer hinter derselben
