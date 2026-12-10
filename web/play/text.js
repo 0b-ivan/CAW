@@ -13,7 +13,7 @@ const texts = {
     home: '[ ZUR STARTSEITE ]',
 
     yourName: 'DEIN NAME', namePlaceholder: 'NAME', join: '[ BEITRETEN ]',
-    joinHint: '3–8 SPIELER', playAlong: '[ MITSPIELEN ]', hostName: 'MITSPIELEN ALS',
+    joinHint: '3–12 SPIELER', playAlong: '[ MITSPIELEN ]', hostName: 'MITSPIELEN ALS',
     nameTooLong: 'NAME ZU LANG (MAX. 23 ZEICHEN)',
     seatExpired: 'DEIN PLATZ IST ABGELAUFEN. NEU BEITRETEN.',
 
@@ -48,7 +48,7 @@ const texts = {
     nextIn: 'NÄCHSTE RUNDE IN {0}', hostContinues: 'DER HOST MACHT WEITER',
     scoresLabel: 'Punktestand', points: '{0}',
 
-    gameOver: 'SPIELENDE', wins: 'GEWINNT', winTie: 'GEWINNEN',
+    gameOver: 'SPIELENDE', wins: 'GEWINNT', winTie: 'GEWINNEN', winShared: '{0} TEILEN DEN SIEG',
     votes: '{0} VON {1} WOLLEN NOCHMAL', again: '[ NOCHMAL ]', againDone: '[ DABEI ]',
     rematch: '[ REMATCH ]', standingsLabel: 'Endstand',
 
@@ -148,6 +148,7 @@ const texts = {
     errors: {
       rejected: 'NICHT MÖGLICH', not_host: 'NUR DER HOST', already_joined: 'BEREITS BEIGETRETEN',
       game_running: 'SPIEL LÄUFT BEREITS · NÄCHSTE LOBBY ABWARTEN', session_full: 'SESSION VOLL',
+      deck_too_small: 'ZU WENIG ANTWORTKARTEN FÜR SO VIELE SPIELER · PACK ODER KATEGORIE DAZUNEHMEN',
       locked: 'LOBBY GESPERRT · FRAG DEN HOST', rate_limited: 'ZU VIELE VERSUCHE · KURZ WARTEN',
       server_draining: 'UPDATE · GLEICH GEHT ES WEITER',
     },
@@ -165,7 +166,7 @@ const texts = {
     home: '[ TO THE START PAGE ]',
 
     yourName: 'YOUR NAME', namePlaceholder: 'NAME', join: '[ JOIN ]',
-    joinHint: '3–8 PLAYERS', playAlong: '[ PLAY ALONG ]', hostName: 'PLAY ALONG AS',
+    joinHint: '3–12 PLAYERS', playAlong: '[ PLAY ALONG ]', hostName: 'PLAY ALONG AS',
     nameTooLong: 'NAME TOO LONG (MAX 23 CHARACTERS)',
     seatExpired: 'YOUR SEAT HAS EXPIRED. JOIN AGAIN.',
 
@@ -200,7 +201,7 @@ const texts = {
     nextIn: 'NEXT ROUND IN {0}', hostContinues: 'THE HOST CONTINUES',
     scoresLabel: 'Scores', points: '{0}',
 
-    gameOver: 'GAME OVER', wins: 'WINS', winTie: 'WIN',
+    gameOver: 'GAME OVER', wins: 'WINS', winTie: 'WIN', winShared: '{0} SHARE THE WIN',
     votes: '{0} OF {1} WANT TO PLAY AGAIN', again: '[ AGAIN ]', againDone: '[ IN ]',
     rematch: '[ REMATCH ]', standingsLabel: 'Final standings',
 
@@ -300,6 +301,7 @@ const texts = {
     errors: {
       rejected: 'NOT POSSIBLE', not_host: 'HOST ONLY', already_joined: 'ALREADY JOINED',
       game_running: 'GAME ALREADY RUNNING · WAIT FOR THE NEXT LOBBY', session_full: 'SESSION FULL',
+      deck_too_small: 'NOT ENOUGH ANSWER CARDS FOR THIS MANY PLAYERS · ADD A PACK OR CATEGORY',
       locked: 'LOBBY LOCKED · ASK THE HOST', rate_limited: 'TOO MANY TRIES · WAIT A MOMENT',
       server_draining: 'UPDATING · BACK IN A MOMENT',
     },

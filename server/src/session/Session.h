@@ -98,6 +98,7 @@ class Session final {
   void matchEnded(const cardparty::PublicView& view);
   std::string playerName(std::uint8_t seat) const;
   std::string joinError(ConnectionId connection) const;
+  std::string hostError(const Command& command) const;
 
   // Sends the current state to every seat and every host connection.
   void publishAll(std::uint32_t now);
