@@ -1,6 +1,7 @@
 // Whole matches through Session: frames, rights, revisions, tickets and privacy.
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <set>
@@ -9,6 +10,7 @@
 
 #include "TestPacks.h"
 #include "net/Messages.h"
+#include "session/RecentCards.h"
 #include "session/Session.h"
 
 using caw::Command;
@@ -662,4 +664,85 @@ TEST_CASE("deployment gate treats an unfinished match as active even after disco
   CHECK(table.session.inProgress());
   table.host(9, Command::Type::End);
   CHECK_FALSE(table.session.inProgress());
+}
+
+namespace {
+std::set<std::string> seenAtStart(Table& table) {
+  std::set<std::string> seen{table.lastState(9).at("prompt").get<std::string>()};
+  for (ConnectionId c : {1u, 2u, 3u}) {
+    const json state = table.lastState(c);
+    for (const json& card : state.at("me").at("hand")) seen.insert(card.get<std::string>());
+  }
+  return seen;
+}
+
+// The host's browser sends what it saw, newest first, in chunks below the message limit.
+void sendRecent(Table& table, const std::vector<std::string>& texts) {
+  Command command;
+  command.type = Command::Type::Recent;
+  for (const std::string& text : texts) {
+    command.cards.push_back(caw::RecentCards::hash(text.c_str()));
+    if (command.cards.size() == caw::RecentCards::kMaxPerMessage) {
+      table.send(9, command);
+      command.cards.clear();
+    }
+  }
+  if (!command.cards.empty()) table.send(9, command);
+}
+
+void seatThree(Table& table) {
+  table.join(1, "Ada");
+  table.join(2, "Bert");
+  table.join(3, "Cyra");
+  table.claimHost(9);
+}
+}  // namespace
+
+TEST_CASE("card hashes match web/play/recent.js") {
+  CHECK(caw::RecentCards::hash("") == 2166136261u);
+  CHECK(caw::RecentCards::hash("Testantwort 1") == 2010993093u);
+  CHECK(caw::RecentCards::hash("Ein YAML-Arschgeweih") == 313995949u);
+  CHECK(caw::RecentCards::hash("Wärme für ___.") == 3896801399u);
+}
+
+TEST_CASE("cards the host saw in an earlier room are not dealt again at the start") {
+  Table earlier;
+  earlier.startThree();
+  const std::set<std::string> seen = seenAtStart(earlier);
+  REQUIRE(seen.size() == 1 + 3 * 7);
+
+  // Same seed without the list: the very same prompt and hands, so the check below means something.
+  Table control;
+  control.startThree();
+  CHECK(seenAtStart(control) == seen);
+
+  Table next;
+  seatThree(next);
+  const std::size_t frames = next.inbox[1].size() + next.inbox[9].size();
+  sendRecent(next, std::vector<std::string>(seen.begin(), seen.end()));
+  CHECK(next.inbox[1].size() + next.inbox[9].size() == frames);  // the list itself sends nothing
+  next.host(9, Command::Type::Start);
+  REQUIRE(next.lastState(9).at("phase") == "playing");
+  for (const std::string& card : seenAtStart(next)) CHECK(seen.count(card) == 0);
+}
+
+TEST_CASE("at most half of each pile is held back, and only in the lobby") {
+  const cardparty::Deck& deck = *testPacks().deck(kTestPacks);
+  std::vector<std::string> prompts;
+  for (std::uint16_t i = 0; i < deck.promptsCount; ++i) prompts.push_back(deck.prompts[i].text);
+
+  Table table;
+  seatThree(table);
+  sendRecent(table, prompts);  // every prompt: only the newest half stays back
+  table.host(9, Command::Type::Start);
+  REQUIRE(table.lastState(9).at("phase") == "playing");
+  const std::string prompt = table.lastState(9).at("prompt");
+  const auto at = std::find(prompts.begin(), prompts.end(), prompt) - prompts.begin();
+  CHECK(at >= deck.promptsCount / 2);
+
+  Command late;
+  late.type = Command::Type::Recent;
+  late.cards = {1, 2, 3};
+  table.send(9, late);
+  CHECK(table.last(9).at("code") == "rejected");
 }

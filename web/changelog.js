@@ -3,6 +3,16 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.11.0',
+    date: '2026-12-10',
+    de: [
+      'Weniger Wiederholungen: Der Browser des Hosts merkt sich die Karten seiner letzten Runden, der nächste Raum startet mit anderen Fragen und Antworten.',
+    ],
+    en: [
+      'Fewer repeats: the host\'s browser remembers the cards of its last games, so the next room starts with other prompts and answers.',
+    ],
+  },
+  {
     version: '1.7.2',
     date: '2026-12-10',
     de: [

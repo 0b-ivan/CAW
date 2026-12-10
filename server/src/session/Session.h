@@ -13,6 +13,7 @@
 #include "game/CardPartyTable.h"
 #include "net/Protocol.h"
 #include "packs/PackLibrary.h"
+#include "session/RecentCards.h"
 #include "store/HistoryEvent.h"
 
 namespace caw {
@@ -86,6 +87,7 @@ class Session final {
   bool kick(std::uint8_t seat);
   bool applySettings(const cardparty::Settings& settings, std::uint32_t now);
   bool selectPacks(const std::vector<std::string>& ids);
+  bool start();
   void assignIdentity(std::uint8_t seat, const std::string& requested);
   // Turns a newly reached reveal or end of match into history events.
   void noteProgress();
@@ -128,6 +130,8 @@ class Session final {
   std::uint16_t lastRound_ = 0;
   bool changed_ = false;
   bool locked_ = false;
+  // Sent by the host before the start; held back from the first draws.
+  RecentCards recent_;
 };
 
 }  // namespace caw

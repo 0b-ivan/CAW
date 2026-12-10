@@ -5,6 +5,7 @@ import { applyStaticTexts, errorText, setTextLanguage, t } from './text.js';
 import { isRunning, isSeated, render } from './views.js';
 import { saveInviteOrigin, shareableSessionUrl } from './invite.js';
 import { renderMenu } from './menu.js';
+import { recentMessages, rememberCards } from './recent.js';
 import { pageContext, postFeedbackForTicket, rememberTicket, watchErrors } from '../feedback.js';
 import { feedbackLengthOk } from './feedback.js';
 import { currentVersion, fetchBuild } from '../changelog.js';
@@ -140,6 +141,7 @@ function onFrame(frame) {
 
 function acceptState(frame) {
   app.frame = frame;
+  if (app.isHost) rememberCards(frame);
   app.pending = false;
   if (frame.packs?.length) app.lastPacks = frame.packs.map((pack) => pack.id);
   // A selection belongs to one hand in one round; a swap or a new round clears it.
@@ -210,6 +212,8 @@ const actions = {
   },
   host(type) {
     closeMenu();
+    // Cards from this host's earlier rooms are held back for the new match.
+    if (type === 'start') for (const message of recentMessages()) sendHost(message);
     sendHost({ type });
   },
   choosePacks(ids) {

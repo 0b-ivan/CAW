@@ -265,6 +265,20 @@ class Game {
     ++round_;
     return beginRound();
   }
+  // Lobby only: treat a card as already drawn, so the first draws of the
+  // match skip it. The next reshuffle brings it back like any other card.
+  // Used for cards this table saw in its last rooms (CAW addition, not in
+  // the X4 firmware).
+  bool holdBackPrompt(uint16_t i) {
+    if (phase_ != Phase::Lobby || !deck_ || i >= deck_->promptsCount) return false;
+    markDrawn(drawnPrompts_, i);
+    return true;
+  }
+  bool holdBackAnswer(uint16_t i) {
+    if (phase_ != Phase::Lobby || !deck_ || i >= deck_->answersCount) return false;
+    markDrawn(drawnAnswers_, i);
+    return true;
+  }
   // Same seats and names, fresh match: hands, points and round state reset.
   // Keeps the network session alive so phones need not rejoin the hotspot.
   bool rematch() {

@@ -65,6 +65,8 @@ void Session::handle(ConnectionId connection, const Command& command, std::uint3
   } else {
     if (hosts_.count(connection) == 0) return send(connection, Protocol::error("not_host"));
     if (!hostCommand(command, now)) return send(connection, Protocol::error("rejected"));
+    // Seen cards change nothing anyone sees until the start.
+    if (command.type == Command::Type::Recent) return;
   }
   table_.tick(now);
   publishAll(now);
@@ -159,7 +161,7 @@ bool Session::playerMove(ConnectionId connection, const Command& command, std::u
 bool Session::hostCommand(const Command& command, std::uint32_t now) {
   switch (command.type) {
     case Command::Type::Start:
-      return seats_.hostStart();
+      return start();
     case Command::Type::Next:
       return seats_.hostNext();
     case Command::Type::Close:
@@ -191,6 +193,10 @@ bool Session::hostCommand(const Command& command, std::uint32_t now) {
       if (locked_ == (command.type == Command::Type::Lock)) return false;
       locked_ = command.type == Command::Type::Lock;
       return true;
+    case Command::Type::Recent:
+      if (game_.phase() != Phase::Lobby) return false;
+      recent_.add(command.cards);
+      return true;
     default:
       return false;
   }
@@ -205,6 +211,16 @@ bool Session::applySettings(const Settings& settings, std::uint32_t now) {
   if (handChanged && !game_.setHand(settings.hand)) return false;
   if (roundsChanged && !game_.setRounds(settings.rounds)) return false;
   table_.apply(settings, now);
+  return true;
+}
+
+// Cards the host saw in earlier rooms wait until the pile is used up once.
+// Applied here, after the last pack change, because a new deck forgets them.
+bool Session::start() {
+  if (game_.phase() != Phase::Lobby) return false;
+  recent_.holdBack(game_, deck_);
+  if (!seats_.hostStart()) return false;
+  recent_.clear();
   return true;
 }
 

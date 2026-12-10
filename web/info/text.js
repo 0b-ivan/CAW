@@ -70,7 +70,7 @@ export const texts = {
     privacyParagraphs: [
       'Diese Seite braucht kein Konto und setzt keine Cookies. Es gibt kein Tracking und keine Werbung.',
       'Im Browser (localStorage) liegen: eine zufällige Geräte-ID für die Statistik, dein Sitz-Ticket und ' +
-        'ggf. der Host-Schlüssel je Session, deine Sprachwahl sowie die Status-Links deiner Feedbacks ' +
+        'ggf. der Host-Schlüssel je Session und Kurzwerte (Hashes) der zuletzt gesehenen Karten, deine Sprachwahl sowie die Status-Links deiner Feedbacks ' +
         'und die Nummern der Issues, die du mit +1 unterstützt hast. Du kannst sie über die ' +
         'Browser-Einstellungen löschen.',
       'Während einer Session speichert der Server den Spielstand mit deinem Namen in Redis. Er verfällt ' +
@@ -162,7 +162,7 @@ export const texts = {
     privacyParagraphs: [
       'This site needs no account and sets no cookies. There is no tracking and no advertising.',
       'Your browser (localStorage) keeps: a random device id for the statistics, your seat ticket and, if ' +
-        'you host, the host key per session, your language, ' +
+        'you host, the host key per session and short values (hashes) of the cards seen last, your language, ' +
         'the status links of your feedback and the numbers of the issues you gave a +1. You can delete them in your browser settings.',
       'During a session the server keeps the game state with your name in Redis. It expires 24 hours after ' +
         'the last activity.',
