@@ -3,6 +3,16 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.3.0',
+    date: '2026-12-10',
+    de: [
+      'FEEDBACK direkt auf der Seite: Fehler oder Idee abschicken, ohne GitHub-Konto.',
+    ],
+    en: [
+      'FEEDBACK right on the site: send a bug or an idea without a GitHub account.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-10',
     de: [
