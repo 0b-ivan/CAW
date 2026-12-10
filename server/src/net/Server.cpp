@@ -180,7 +180,12 @@ void Server::registerFeedbackRoute(uWS::App& app) {
         jsonReply(response, "429 Too Many Requests", Messages::errorResponse("rate_limited"));
         return;
       }
-      persist_.pushFeedback(std::move(feedback->message));
+      // Thank only for what will reach Postgres: while it is down, say so instead.
+      if (!persist_.pushFeedback(std::move(feedback->message))) {
+        jsonReply(response, "503 Service Unavailable",
+                  Messages::errorResponse("feedback_unavailable"));
+        return;
+      }
       jsonReply(response, "201 Created", R"({"ok":true})");
     });
   });
