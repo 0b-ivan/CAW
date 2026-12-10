@@ -12,6 +12,7 @@
 #include "packs/CardPack.h"
 #include "session/RoomExtras.h"
 #include "store/Fame.h"
+#include "store/Feedback.h"
 
 namespace caw {
 
@@ -26,6 +27,12 @@ struct RoomRecord {
   bool locked = false;
   std::optional<CardPack> customPack = std::nullopt;  // only this room may use these texts
   std::vector<CardProposal> proposals = {};
+};
+
+// POST /api/feedback. `website` is a field people never see; only bots fill it in.
+struct FeedbackRequest {
+  Feedback message;
+  bool honeypotFilled = false;
 };
 
 class Messages {
@@ -51,6 +58,13 @@ class Messages {
   static std::string customCards(const CardPack* pack);
   static std::optional<CardProposal> readProposal(std::string_view body);
   static std::optional<ProposalDecision> readProposalDecision(std::string_view body);
+  // Limits for a feedback message in characters, as the page counts them.
+  static constexpr std::size_t kFeedbackMinCharacters = 10;
+  static constexpr std::size_t kFeedbackMaxCharacters = 4000;
+  // {"kind":"bug"|"idea","text","version","browser","website"}; nothing if any field is
+  // missing, extra, too long, or carries control characters (text may hold line breaks).
+  // Version and browser are limited to 64 and 512 bytes.
+  static std::optional<FeedbackRequest> readFeedback(std::string_view body);
   static std::string proposalQueue(const std::vector<CardProposal>& proposals);
   // Contains the host token and private hands: only for Redis.
   static std::string saveRoom(const RoomRecord& room);

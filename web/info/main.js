@@ -3,9 +3,6 @@
 import { texts } from './text.js';
 import { changelog, currentVersion, fetchBuild } from '../changelog.js';
 
-// Issue forms live in .github/ISSUE_TEMPLATE; their labels sort reports into bug and enhancement.
-const issuesUrl = 'https://github.com/0b-ivan/CAW/issues/new';
-
 const page = document.body.dataset.page;
 const content = document.getElementById('content');
 
@@ -117,27 +114,111 @@ async function changes() {
   return parts;
 }
 
-// Only fields the reporter can see and edit on GitHub; opening the link sends them to GitHub.
-function issueLink(template, text, version) {
-  const url = new URL(issuesUrl);
-  url.searchParams.set('template', template);
-  url.searchParams.set('version', version);
-  url.searchParams.set('browser', navigator.userAgent);
-  const link = element('a', text, 'button');
-  link.href = url.href;
-  link.target = '_blank';
-  link.rel = 'noopener';
-  return link;
+// The server counts characters the same way and rejects anything outside these limits.
+const feedbackMin = 10;
+const feedbackMax = 4000;
+const characters = (text) => [...text.trim()].length;
+
+function kindButton(kind, text, form) {
+  const button = element('button', text);
+  button.type = 'button';
+  button.dataset.kind = kind;
+  button.setAttribute('aria-pressed', String(kind === 'bug'));
+  button.addEventListener('click', () => {
+    for (const other of form.querySelectorAll('[data-kind]'))
+      other.setAttribute('aria-pressed', String(other === button));
+  });
+  return button;
+}
+
+// Bots fill every field they find; people never see this one.
+function honeypot() {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'feedback-trap';
+  wrapper.setAttribute('aria-hidden', 'true');
+  const input = document.createElement('input');
+  input.name = 'website';
+  input.tabIndex = -1;
+  input.autocomplete = 'off';
+  wrapper.append(element('label', 'Website'), input);
+  return wrapper;
+}
+
+async function sendFeedback(form, version, status, submit) {
+  const text = form.elements.text.value;
+  if (characters(text) < feedbackMin || characters(text) > feedbackMax) {
+    status.textContent = fill(copy.feedbackLength, feedbackMin, feedbackMax);
+    return;
+  }
+  submit.disabled = true;
+  status.textContent = copy.feedbackSending;
+  const body = {
+    kind: form.querySelector('[aria-pressed="true"]').dataset.kind,
+    text,
+    version,
+    browser: navigator.userAgent.slice(0, 512),
+    website: form.elements.website.value,
+  };
+  try {
+    const response = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (response.status === 201) {
+      form.elements.text.value = '';
+      form.elements.text.dispatchEvent(new Event('input'));
+      status.textContent = copy.feedbackThanks;
+    } else if (response.status === 429) {
+      status.textContent = copy.feedbackTooMany;
+    } else if (response.status === 400) {
+      status.textContent = fill(copy.feedbackLength, feedbackMin, feedbackMax);
+    } else {
+      status.textContent = copy.feedbackFailed;
+    }
+  } catch {
+    status.textContent = copy.feedbackFailed;
+  } finally {
+    submit.disabled = false;
+  }
 }
 
 async function feedback() {
   const build = await fetchBuild();
   const version = build ? `${currentVersion} (build ${build})` : currentVersion;
-  const actions = document.createElement('div');
-  actions.className = 'info-actions';
-  actions.append(issueLink('bug_report.yml', copy.reportBug, version),
-                 issueLink('feature_request.yml', copy.suggestIdea, version));
-  return [element('p', copy.feedbackIntro), actions, element('p', copy.feedbackNote)];
+  const form = document.createElement('form');
+  form.className = 'feedback-form';
+  form.noValidate = true;
+
+  const kinds = document.createElement('div');
+  kinds.className = 'info-actions';
+  kinds.setAttribute('role', 'group');
+  kinds.setAttribute('aria-label', copy.feedbackKind);
+  kinds.append(kindButton('bug', copy.reportBug, form), kindButton('idea', copy.suggestIdea, form));
+
+  const label = element('label', copy.feedbackLabel);
+  label.htmlFor = 'feedback-text';
+  const text = document.createElement('textarea');
+  text.id = 'feedback-text';
+  text.name = 'text';
+  text.className = 'feedback-text';
+  text.rows = 8;
+  text.required = true;
+  const counter = element('p', fill(copy.feedbackCounter, 0, feedbackMax), 'feedback-counter');
+  text.addEventListener('input', () => {
+    counter.textContent = fill(copy.feedbackCounter, characters(text.value), feedbackMax);
+  });
+
+  const submit = element('button', copy.feedbackSend);
+  submit.type = 'submit';
+  const status = element('p', '', 'feedback-status');
+  status.setAttribute('role', 'status');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    sendFeedback(form, version, status, submit);
+  });
+  form.append(kinds, label, text, counter, honeypot(), submit, status);
+  return [element('p', copy.feedbackIntro), form, element('p', fill(copy.feedbackNote, version))];
 }
 
 async function start() {

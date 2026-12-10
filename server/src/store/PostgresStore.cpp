@@ -26,6 +26,16 @@ CREATE TABLE IF NOT EXISTS winning_lines (
   sentence text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS feedback (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL,
+  message text NOT NULL,
+  version text NOT NULL,
+  browser text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+-- The GitHub issue a scheduled workflow opened for the message; NULL until then.
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS issue integer;
 )SQL";
 
 void recordEvent(pqxx::work& tx, const HistoryEvent& event) {
@@ -52,6 +62,12 @@ void dropOldRows(pqxx::work& tx) {
       "DELETE FROM winning_lines WHERE id <= (SELECT id FROM winning_lines ORDER BY id DESC "
       "OFFSET " +
       std::to_string(PostgresStore::kKeepLines) + " LIMIT 1)");
+}
+
+void saveMessage(pqxx::work& tx, const Feedback& message) {
+  tx.exec("INSERT INTO feedback (kind, message, version, browser) VALUES (" +
+          tx.quote(message.kind) + ", " + tx.quote(message.text) + ", " +
+          tx.quote(message.version) + ", " + tx.quote(message.browser) + ")");
 }
 
 }  // namespace
@@ -100,6 +116,25 @@ bool PostgresStore::record(const std::vector<HistoryEvent>& events) {
       return true;
     } catch (const std::exception& error) {
       log::warn(std::string("Statistics not saved: ") + error.what());
+      connection_.reset();
+    }
+  }
+  return false;
+}
+
+// Like the statistics: one fresh attempt after a dropped connection, old messages expire.
+bool PostgresStore::saveFeedback(const std::vector<Feedback>& messages) {
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    if (!connect()) return false;
+    try {
+      pqxx::work tx(*connection_);
+      for (const Feedback& message : messages) saveMessage(tx, message);
+      tx.exec("DELETE FROM feedback WHERE created_at < now() - interval '" +
+              std::to_string(kKeepDays) + " days'");
+      tx.commit();
+      return true;
+    } catch (const std::exception& error) {
+      log::warn(std::string("Feedback not saved: ") + error.what());
       connection_.reset();
     }
   }

@@ -1,5 +1,6 @@
 // Statistics in Postgres: players by device id, rounds and matches won, recent winning
-// sentences. Used only from the persistence thread; it owns its connection.
+// sentences; and feedback from the website. Used only from the persistence thread; it owns its
+// connection.
 #pragma once
 
 #include <memory>
@@ -17,7 +18,8 @@ namespace caw {
 
 class PostgresStore final : public HistoryStore {
  public:
-  // Kept: players seen within this time, and this many recent winning sentences.
+  // Kept: players seen and feedback sent within this time, and this many recent winning
+  // sentences.
   static constexpr int kKeepDays = 180;
   static constexpr int kKeepLines = 500;
 
@@ -30,6 +32,7 @@ class PostgresStore final : public HistoryStore {
   // the game runs anyway and the statistics wait for the next successful record().
   bool prepare();
   bool record(const std::vector<HistoryEvent>& events) override;
+  bool saveFeedback(const std::vector<Feedback>& messages) override;
 
  private:
   bool connect();

@@ -655,6 +655,15 @@ div.choice { min-height: 48px; }
 .info-table :is(th, td):last-child { padding-right: 0; }
 .info .button { align-self: flex-start; }
 .info-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.feedback-form { display: flex; flex-direction: column; gap: 8px; }
+.feedback-form label { margin: 0; }
+.feedback-form button[type="submit"] { align-self: flex-start; }
+.feedback-text { width: 100%; min-height: 160px; resize: vertical; font: inherit; color: var(--ink);
+  background: var(--paper); border: var(--line); padding: 8px; }
+.feedback-text:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.info-content .feedback-counter { font-size: 12px; text-align: right; }
+/* Off screen, not display:none, so bots that skip hidden fields still fill it. */
+.feedback-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 /* Footer links get the same 48px touch target as every other control. */
 footer a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 /* The version sits apart from the legal links and opens the changelog. */

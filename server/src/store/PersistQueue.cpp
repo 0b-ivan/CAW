@@ -1,4 +1,5 @@
-// The state shared between threads is `waiting_`, `events_` and `saving_`, always under `mutex_`.
+// The state shared between threads is `waiting_`, `events_`, `feedback_` and `saving_`, always
+// under `mutex_`.
 #include "PersistQueue.h"
 
 #include <chrono>
@@ -33,6 +34,14 @@ void PersistQueue::pushHistory(std::vector<HistoryEvent> events) {
   wake_.notify_one();
 }
 
+void PersistQueue::pushFeedback(Feedback message) {
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    feedback_.push_back(std::move(message));
+  }
+  wake_.notify_one();
+}
+
 bool PersistQueue::flush(std::chrono::milliseconds timeout) {
   std::unique_lock<std::mutex> lock(mutex_);
   const bool done = saved_.wait_for(lock, timeout, [this] { return waiting_.empty() && !saving_; });
@@ -53,12 +62,17 @@ void PersistQueue::run() {
   while (true) {
     std::map<std::string, std::string> batch;
     std::vector<HistoryEvent> events;
+    std::vector<Feedback> feedback;
     {
       std::unique_lock<std::mutex> lock(mutex_);
-      wake_.wait(lock, [this] { return stopping_ || !waiting_.empty() || !events_.empty(); });
-      if (waiting_.empty() && events_.empty()) return;  // stopping, and nothing left to save
+      wake_.wait(lock, [this] {
+        return stopping_ || !waiting_.empty() || !events_.empty() || !feedback_.empty();
+      });
+      // Stopping, and nothing left to save.
+      if (waiting_.empty() && events_.empty() && feedback_.empty()) return;
       batch.swap(waiting_);
       events.swap(events_);
+      feedback.swap(feedback_);
       saving_ = true;
     }
     // Saved outside the lock, so the game thread can keep pushing meanwhile.
@@ -71,6 +85,7 @@ void PersistQueue::run() {
       waiting_.try_emplace(code, snapshot);
     }
     if (!events.empty()) history_.record(events);
+    if (!feedback.empty()) history_.saveFeedback(feedback);
     {
       std::lock_guard<std::mutex> lock(mutex_);
       saving_ = false;

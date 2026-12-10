@@ -91,3 +91,60 @@ TEST_CASE("player proposals reuse card validation and strict review decisions") 
   CHECK_FALSE(caw::Messages::readProposalDecision(R"({"id":"ABC234","approve":true,"token":"x"})"));
   CHECK_FALSE(caw::Messages::readProposalDecision(R"({"id":"wrong","approve":false})"));
 }
+
+TEST_CASE("Feedback accepts a short plain message with version and browser") {
+  const auto feedback = caw::Messages::readFeedback(
+      R"json({"kind":"bug","text":"  Die Karten\nflackern.  ","version":"1.2.0 (build sha-1)",)json"
+      R"json("browser":"Mozilla/5.0","website":""})json");
+  REQUIRE(feedback.has_value());
+  CHECK(feedback->message.kind == "bug");
+  CHECK(feedback->message.text == "Die Karten\nflackern.");
+  CHECK(feedback->message.version == "1.2.0 (build sha-1)");
+  CHECK(feedback->message.browser == "Mozilla/5.0");
+  CHECK_FALSE(feedback->honeypotFilled);
+}
+
+TEST_CASE("Feedback marks a filled hidden field instead of rejecting it") {
+  const auto feedback = caw::Messages::readFeedback(
+      R"({"kind":"idea","text":"Mehr Karten bitte","version":"","browser":"",)"
+      R"("website":"http://spam.example"})");
+  REQUIRE(feedback.has_value());
+  CHECK(feedback->honeypotFilled);
+}
+
+TEST_CASE("Feedback rejects anything outside the strict shape and limits") {
+  const auto body = [](const std::string& kind, const std::string& text,
+                       const std::string& version = "1.2.0",
+                       const std::string& browser = "Mozilla/5.0") {
+    return R"({"kind":")" + kind + R"(","text":")" + text + R"(","version":")" + version +
+           R"(","browser":")" + browser + R"(","website":""})";
+  };
+  CHECK(caw::Messages::readFeedback(body("idea", "Zehn Zeich")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body("spam", "Zehn Zeich")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body("bug", "zu kurz")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body("bug", "          kurz     ")).has_value());
+  std::string longest;
+  for (std::size_t i = 0; i < caw::Messages::kFeedbackMaxCharacters; ++i) longest += "ä";
+  CHECK(caw::Messages::readFeedback(body("bug", longest)).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body("bug", longest + "x")).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body("bug", "Steuer\\u0007zeichen")).has_value());
+  CHECK_FALSE(
+      caw::Messages::readFeedback(body("bug", "Genug Text", "1.2.0\\nX-Injected: 1")).has_value());
+  CHECK_FALSE(
+      caw::Messages::readFeedback(body("bug", "Genug Text", std::string(65, '1'))).has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(body("bug", "Genug Text", "1", std::string(513, 'b')))
+                  .has_value());
+  // Missing, extra or wrongly typed fields.
+  CHECK_FALSE(caw::Messages::readFeedback(R"({"kind":"bug","text":"Genug Text"})").has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  R"({"kind":"bug","text":"Genug Text","version":"","browser":"","website":"",)"
+                  R"("email":"a@b.c"})")
+                  .has_value());
+  CHECK_FALSE(caw::Messages::readFeedback(
+                  R"({"kind":"bug","text":42,"version":"","browser":"","website":""})")
+                  .has_value());
+  CHECK_FALSE(caw::Messages::readFeedback("[]").has_value());
+  CHECK_FALSE(caw::Messages::readFeedback("{broken").has_value());
+  // Invalid UTF-8 never reaches Postgres.
+  CHECK_FALSE(caw::Messages::readFeedback(body("bug", "Kaputt \xff\xfe Text")).has_value());
+}

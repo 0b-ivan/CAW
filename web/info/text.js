@@ -9,12 +9,21 @@ export const texts = {
     changelogTitle: 'ÄNDERUNGEN',
     buildLine: 'Läuft gerade: Version {0}, Build {1}.',
     feedbackTitle: 'FEEDBACK',
-    feedbackIntro: 'Etwas kaputt oder eine Idee? Beides landet als Issue im öffentlichen GitHub-Repository von CAW.',
-    reportBug: '[ FEHLER MELDEN ]',
-    suggestIdea: '[ IDEE VORSCHLAGEN ]',
-    feedbackNote: 'Dafür brauchst du ein GitHub-Konto. Schon beim Öffnen gehen Version, Build und ' +
-      'Browser-Kennung in der Adresse an GitHub; öffentlich wird erst, was du dort abschickst. ' +
-      'Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
+    feedbackIntro: 'Etwas kaputt oder eine Idee? Schreib es hier hinein. Du brauchst kein Konto.',
+    feedbackKind: 'Art der Rückmeldung',
+    reportBug: '[ FEHLER ]',
+    suggestIdea: '[ IDEE ]',
+    feedbackLabel: 'Was ist passiert, oder was wünschst du dir?',
+    feedbackCounter: '{0} / {1} Zeichen',
+    feedbackSend: '[ ABSCHICKEN ]',
+    feedbackSending: 'Wird gesendet …',
+    feedbackThanks: 'Danke, ist angekommen.',
+    feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
+    feedbackTooMany: 'Gerade zu viele Nachrichten. Versuch es in ein paar Minuten noch einmal.',
+    feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
+    feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0} und die Browser-Kennung. ' +
+      'Alles drei erscheint öffentlich als Issue im GitHub-Repository von CAW, ohne Namen und ohne ' +
+      'IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten eintragen.',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
     packsNotes: [
@@ -48,9 +57,10 @@ export const texts = {
         'höchstens die 500 neuesten Siegersätze. Die Geräte-ID wird nie an andere Geräte geschickt.',
       'IP-Adressen werden nicht gespeichert. Für die Begrenzung von Anfragen hält der Server sie kurz im ' +
         'Arbeitsspeicher.',
-      'FEEDBACK öffnet ein Formular auf GitHub. Dabei gehen Version, Build und Browser-Kennung in der ' +
-        'Adresse an GitHub, auch wenn du nichts abschickst. Was du dort mit deinem GitHub-Konto abschickst, ' +
-        'ist öffentlich. Es gilt der Datenschutz von GitHub.',
+      'FEEDBACK speichert in Postgres: deinen Text, ob Fehler oder Idee, Version, Build und ' +
+        'Browser-Kennung. Keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
+        'Text, Version und Browser-Kennung werden außerdem als öffentliches Issue im ' +
+        'GitHub-Repository von CAW veröffentlicht; dort gilt der Datenschutz von GitHub.',
       'Verantwortlich ist der Betreiber, siehe Impressum.',
     ],
     imprintMissing: 'Die Betreiberangaben fehlen noch. Vor dem öffentlichen Betrieb web/operator.json ausfüllen.',
@@ -64,12 +74,21 @@ export const texts = {
     changelogTitle: 'CHANGES',
     buildLine: 'Running now: version {0}, build {1}.',
     feedbackTitle: 'FEEDBACK',
-    feedbackIntro: 'Something broken or an idea? Both end up as an issue in the public CAW repository on GitHub.',
-    reportBug: '[ REPORT A BUG ]',
-    suggestIdea: '[ SUGGEST AN IDEA ]',
-    feedbackNote: 'You need a GitHub account for this. Opening the form already sends version, build and ' +
-      'browser in the address to GitHub; only what you submit there becomes public. ' +
-      'Do not enter names, session codes or contact details.',
+    feedbackIntro: 'Something broken or an idea? Write it here. You do not need an account.',
+    feedbackKind: 'Kind of feedback',
+    reportBug: '[ BUG ]',
+    suggestIdea: '[ IDEA ]',
+    feedbackLabel: 'What happened, or what would you like?',
+    feedbackCounter: '{0} / {1} characters',
+    feedbackSend: '[ SEND ]',
+    feedbackSending: 'Sending …',
+    feedbackThanks: 'Thanks, it arrived.',
+    feedbackLength: 'Please write {0} to {1} characters.',
+    feedbackTooMany: 'Too many messages right now. Try again in a few minutes.',
+    feedbackFailed: 'Could not be sent. Try again later.',
+    feedbackNote: 'Only your text, version {0} and your browser are sent. ' +
+      'All three appear publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
+      'address. Do not enter names, session codes or contact details.',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
     packsNotes: [
@@ -101,9 +120,10 @@ export const texts = {
         'rounds, and winning sentences. Players who have not played for 180 days are deleted; at most the 500 ' +
         'newest winning sentences are kept. The device id is never sent to other devices.',
       'IP addresses are not stored. To limit requests the server keeps them briefly in memory.',
-      'FEEDBACK opens a form on GitHub. Version, build and browser go to GitHub in the address, even if ' +
-        'you submit nothing. What you submit there with your GitHub account is public. ' +
-        'GitHub\'s privacy statement applies.',
+      'FEEDBACK stores in Postgres: your text, whether it is a bug or an idea, version, build and ' +
+        'browser. No IP address, no device id. It is deleted there after 180 days. Text, version and ' +
+        'browser are also published as a public issue in the CAW repository on GitHub; ' +
+        'GitHub\'s privacy statement applies there.',
       'The operator is responsible, see the imprint.',
     ],
     imprintMissing: 'The operator details are missing. Fill in web/operator.json before going public.',

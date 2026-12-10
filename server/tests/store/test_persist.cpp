@@ -90,9 +90,15 @@ struct BrokenStore final : caw::SnapshotStore {
 struct FakeHistory final : caw::HistoryStore {
   std::mutex mutex;
   std::vector<caw::HistoryEvent> events;
+  std::vector<caw::Feedback> feedback;
   bool record(const std::vector<caw::HistoryEvent>& batch) override {
     std::lock_guard<std::mutex> lock(mutex);
     events.insert(events.end(), batch.begin(), batch.end());
+    return true;
+  }
+  bool saveFeedback(const std::vector<caw::Feedback>& messages) override {
+    std::lock_guard<std::mutex> lock(mutex);
+    feedback.insert(feedback.end(), messages.begin(), messages.end());
     return true;
   }
 };
@@ -112,6 +118,21 @@ TEST_CASE("statistics are appended, never replaced, and all written on stop") {
   REQUIRE(history.events.size() == 50);
   CHECK(history.events.front().sentence == "Satz 0");
   CHECK(history.events.back().sentence == "Satz 49");
+}
+
+TEST_CASE("feedback is saved in order and all of it on stop") {
+  FakeStore store;
+  FakeHistory history;
+  {
+    PersistQueue queue(store, history);
+    for (int i = 0; i < 20; ++i)
+      queue.pushFeedback({"idea", "Idee " + std::to_string(i), "1.2.0", "Mozilla/5.0"});
+    queue.stop();
+  }
+  REQUIRE(history.feedback.size() == 20);
+  CHECK(history.feedback.front().text == "Idee 0");
+  CHECK(history.feedback.back().text == "Idee 19");
+  CHECK(store.latest.empty());
 }
 
 TEST_CASE("stop saves the newest snapshot of every room") {
