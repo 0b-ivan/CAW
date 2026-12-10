@@ -17,7 +17,11 @@ class CsvPack final {
   static bool read(std::string_view text, CardPack& pack, std::string& error);
 
   // Pick = blanks ("___" or longer); a prompt without a blank takes one answer at the end.
+  // Short blanks ("_", "__") are widened first, see normalizeBlanks.
   static PromptCard prompt(std::string text);
+
+  // Widens "_" and "__" to "___" unless a letter or digit follows ("for_each" stays).
+  static std::string normalizeBlanks(std::string text);
 
   // A prompt that reads well with answers from another pack: one answer, and the blank
   // either missing (a question) or at the very end or right after a colon. Mid-sentence
