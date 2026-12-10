@@ -574,6 +574,8 @@ div.choice { min-height: 48px; }
 .lines { list-style: none; margin: 0; padding: 0; flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: 13px; }
 .lines li { padding: 6px 0; border-bottom: var(--line); overflow-wrap: break-word; hyphens: auto; }
 .fame-row > span:last-child { font-size: 11px; }
+.fame-choice { display: flex; gap: 12px; align-items: center; min-height: 48px; font-size: 12px; }
+.fame-choice input { width: 20px; height: 20px; margin: 0; accent-color: currentColor; flex: none; }
 .legal-links { display: flex; gap: 16px; font-size: 11px; letter-spacing: .03em; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .credits { font-size: 11px; letter-spacing: .03em; overflow-wrap: anywhere; }

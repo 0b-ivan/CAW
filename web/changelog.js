@@ -3,6 +3,20 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.10.0',
+    date: '2026-12-10',
+    de: [
+      'RUHMESHALLE nur noch auf Wunsch: Häkchen beim Beitreten, sonst bleibt dein Name draußen.',
+      'MICH AUSTRAGEN in der Ruhmeshalle löscht alles zu deinem Gerät, auch mitten in der Partie.',
+      'Einträge von vor dieser Version sind versteckt, bis ihr Gerät mit Häkchen wieder mitspielt.',
+    ],
+    en: [
+      'WALL OF FAME only if you want it: tick the box when joining, otherwise your name stays out.',
+      'REMOVE ME on the Wall of Fame deletes everything about your device, even mid-match.',
+      'Entries from before this version are hidden until their device plays again with the box ticked.',
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-10',
     de: [
