@@ -17,6 +17,11 @@ curl --fail --silent "$base_url/" | grep -q 'CARDS AGAINST WHATEVER'
 curl --fail --silent "$base_url/index.js" | grep -q 'translations'
 curl --fail --silent "$base_url/metrics" | grep -q 'caw_health_checks_total'
 printf 'Caddy landing page, JS module and metrics: OK\n'
+# A cached old game page next to new JS modules hangs at "connecting" (1.7.2).
+for path in /s/ABCDEF /s/ABCDEF/screen /play/main.js; do
+  curl --fail --silent --head "$base_url$path" | grep -qi '^cache-control: no-cache'
+done
+printf 'Game pages and modules revalidate: OK\n'
 # The public lookup must not disclose the credential returned by creation.
 created=$(curl --fail --silent --show-error --header 'Content-Type: application/json' \
   --data '{}' "$base_url/api/sessions")

@@ -25,12 +25,16 @@
   @session path_regexp ^/s/[A-Za-z0-9]{6}/?$
   handle @session {
     root * /srv/web
+    # Without this, browsers keep an old page for hours next to new JS modules.
+    header Cache-Control "no-cache"
     rewrite * /play.html
     file_server
   }
   @screen path_regexp ^/s/[A-Za-z0-9]{6}/screen/?$
   handle @screen {
     root * /srv/web
+    # Without this, browsers keep an old page for hours next to new JS modules.
+    header Cache-Control "no-cache"
     rewrite * /screen.html
     file_server
   }

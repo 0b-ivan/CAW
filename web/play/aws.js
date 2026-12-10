@@ -11,7 +11,9 @@ export function applyAwsMode(code, frame) {
     on = !!frame?.awsMode;  // private mode without storage
   }
   document.body.classList.toggle('aws-mode', on);
-  document.getElementById('aws-brand').hidden = !on;
+  // A page cached from before the AWS look has no brand; it must still connect.
+  const brand = document.getElementById('aws-brand');
+  if (brand) brand.hidden = !on;
   return on;
 }
 
