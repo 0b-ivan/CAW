@@ -69,7 +69,7 @@ function render() {
   const view = chooseView();
   for (const name of VIEWS) $(`screen-${name}`).hidden = name !== view;
   $('screen-status').textContent = '';
-  $('mode-logo').hidden = !screen.frame?.awsMode;
+  $('aws-brand').hidden = !screen.frame?.awsMode;
   renderMeta(view);
   // Lobby and end name the packs' rights holders and licenses (CC BY-NC-SA asks for it).
   const credited = view === 'lobby' || view === 'finished';
