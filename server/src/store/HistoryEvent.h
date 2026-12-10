@@ -1,4 +1,5 @@
 // What a match tells the statistics: a round won with its sentence, or a match played.
+// Forget: the player left the Wall of Fame; everything kept about the id is deleted.
 #pragma once
 
 #include <cstdint>
@@ -7,7 +8,7 @@
 namespace caw {
 
 struct HistoryEvent {
-  enum class Kind { RoundWon, MatchPlayed };
+  enum class Kind { RoundWon, MatchPlayed, Forget };
   Kind kind = Kind::RoundWon;
   std::string playerId;  // public label of the device, never sent to other clients
   std::string name;

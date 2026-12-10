@@ -192,6 +192,12 @@ jobs:
           $compose exec -T postgres psql -U caw -d caw -tAc \
             "SELECT kind, version FROM feedback WHERE message LIKE 'CI-Feedback%'" | grep -qx 'bug|ci'
           CAW_COMPOSE_FILE=deploy/compose.yml ./bin/feedback 5 | grep -q 'CI-Feedback: synthetischer Fehler'
+          # Nothing goes public unread: no export before the operator approves.
+          test -z "$(./bin/feedback export)"
+          ./bin/feedback pending | grep -q 'CI-Feedback: synthetischer Fehler'
+          id="$($compose exec -T postgres psql -U caw -d caw -tAc \
+            "SELECT id FROM feedback WHERE message LIKE 'CI-Feedback%'")"
+          ./bin/feedback approve "$id"
           # The issue workflow's side: export as JSON lines, then mark, then nothing is left.
           exported="$(./bin/feedback export)"
           echo "$exported" | python3 -c '
@@ -204,7 +210,9 @@ jobs:
           test -z "$(./bin/feedback export)"
           $compose exec -T postgres psql -U caw -d caw -tAc \
             "SELECT issue FROM feedback WHERE message LIKE 'CI-Feedback%'" | grep -qx 4242
-          echo "PASS: feedback stored once; honeypot, short text and missing field rejected or dropped"
+          # A room's own cards never go into a public report.
+          test "$(post '{"kind":"card","card":"Keine Karte aus einem Pack","reason":"typo","text":"","version":"ci","browser":"curl","website":""}')" = 422
+          echo "PASS: feedback stored once, exported only after approval; honeypot, short text, missing field and private cards rejected or dropped"
       # Node 22 brings a built-in WebSocket client; the bots need no npm packages.
       - uses: actions/setup-node@v4
         with:
@@ -226,6 +234,8 @@ jobs:
           echo "PASS: WSS probe did not create a game room"
       - name: QR encoder against the firmware library's codes
         run: node web/tests/qr.mjs
+      - name: Bug reports carry no quoted data from script errors
+        run: node web/tests/feedback.mjs
       - name: A frozen room keeps its round and clock when no release restarts it
         run: >-
           node tests/bots/freeze-clock.mjs http://localhost:8080

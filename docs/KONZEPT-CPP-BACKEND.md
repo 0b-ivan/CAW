@@ -167,6 +167,7 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
 - `POST /api/sessions` → `{ code, hostToken }`
 - `GET  /api/sessions/{code}` → existiert? Sprache, Phase (für die Startseite)
 - `GET  /api/fame` → Ruhmeshalle (Namen mit Wort, Zähler, Siegersätze), aus dem Speicher
+- `POST /api/fame/forget` `{"player": "<16 Hex>"}` → löscht alles zur Geräte-ID, laufende Partien zählen sie nicht mehr
 - `GET  /api/packs` → alle geladenen Packs mit Titel, Sprache, Lizenz, Rechteinhaber, Quelle, Kartenzahl
 - `GET  /api/version` → `{ build }`: Image-Tag aus `CAW_BUILD` (`sha-<commit>` oder
   `v1.2.0`, sonst `dev`), für Änderungsseite und Fehlerberichte
@@ -243,7 +244,7 @@ Befehle (Client → Server), alle mit `type`:
 
 | type | Felder | Wer |
 |---|---|---|
-| `join` | `name`, optional `player` (Geräte-ID, 16 Hex) | jeder (Lobby); die ID verlässt den Server nie |
+| `join` | `name`, optional `player` (Geräte-ID, 16 Hex; nur wer die Ruhmeshalle gewählt hat) | jeder (Lobby); die ID verlässt den Server nie; ohne ID keine Statistik |
 | `resume` | `token` (Sitz-Ticket) | Spieler nach Reload |
 | `host` | `token` (Host-Token) | macht die Verbindung zum Host |
 | `submit` | `token`, `revision`, `slots` | Spieler |

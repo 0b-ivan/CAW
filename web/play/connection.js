@@ -26,7 +26,15 @@ export const secrets = {
   setTicket: (code, ticket) => write(`caw.ticket.${code}`, ticket),
   hostToken: (code) => (TOKEN.test(read(`caw.host.${code}`) ?? '') ? read(`caw.host.${code}`) : null),
   setHostToken: (code, token) => write(`caw.host.${code}`, token),
-  // A public label for the statistics, made once per browser. It proves nothing.
+  // The Wall of Fame is opt-in. Only then is a device id made, kept and sent at all.
+  fame: () => read('caw.fame') === '1',
+  setFame: (on) => write('caw.fame', on ? '1' : null),
+  savedPlayerId: () => {
+    const saved = read('caw.player');
+    return /^[0-9a-f]{16}$/.test(saved ?? '') && saved !== '0000000000000000' ? saved : null;
+  },
+  forgetPlayerId: () => write('caw.player', null),
+  // A public label for the Wall of Fame, made once per browser. It proves nothing.
   playerId: () => {
     const saved = read('caw.player');
     if (/^[0-9a-f]{16}$/.test(saved ?? '') && saved !== '0000000000000000') return saved;
