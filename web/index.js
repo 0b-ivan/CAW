@@ -38,6 +38,7 @@ function setLanguage(language, remember = false) {
     element.textContent = copy[element.dataset.text];
   }
   document.querySelector('#code').setAttribute('aria-label', copy.codeLabel);
+  document.querySelector('#code').setAttribute('placeholder', copy.codePlaceholder);
   document.querySelector('nav').setAttribute('aria-label', copy.languageLabel);
   replayButton.setAttribute('aria-label', copy.replayIntro);
   versionLink.setAttribute('aria-label', copy.versionLabel.replace('{0}', currentVersion));
