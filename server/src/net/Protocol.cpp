@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include "session/Codes.h"
+#include "session/RecentCards.h"
 
 namespace caw {
 namespace {
@@ -20,7 +21,8 @@ enum Field : unsigned {
   kIndex = 16,
   kSettings = 32,
   kPacks = 64,
-  kPlayer = 128
+  kPlayer = 128,
+  kCards = 256
 };
 
 struct CommandSpec {
@@ -46,6 +48,8 @@ const char* fieldName(unsigned field) {
       return "settings";
     case kPacks:
       return "packs";
+    case kCards:
+      return "cards";
     default:
       return "player";
   }
@@ -76,6 +80,7 @@ constexpr CommandSpec kCommands[] = {
     {"packs", Command::Type::Packs, kPacks},
     {"lock", Command::Type::Lock, 0},
     {"unlock", Command::Type::Unlock, 0},
+    {"recent", Command::Type::Recent, kCards},
 };
 
 const CommandSpec* findCommand(const std::string& name) {
@@ -158,6 +163,17 @@ bool readField(const json& message, unsigned field, Command& command) {
       for (const json& id : packs) {
         if (!id.is_string() || id.get<std::string>().size() > 40) return false;
         command.packs.push_back(id.get<std::string>());
+      }
+      return true;
+    }
+    case kCards: {
+      // Card hashes only; the session matches them against its deck.
+      const json& cards = message.at("cards");
+      if (!cards.is_array() || cards.empty() || cards.size() > RecentCards::kMaxPerMessage)
+        return false;
+      for (const json& card : cards) {
+        if (!smallNumber(card, UINT32_MAX)) return false;
+        command.cards.push_back(card.get<std::uint32_t>());
       }
       return true;
     }
@@ -309,7 +325,8 @@ std::optional<Command> Protocol::parse(std::string_view text) {
     Command command;
     command.type = spec->type;
     std::size_t expectedKeys = 1;
-    for (unsigned field : {kName, kToken, kRevision, kSlots, kIndex, kSettings, kPacks, kPlayer}) {
+    for (unsigned field :
+         {kName, kToken, kRevision, kSlots, kIndex, kSettings, kPacks, kPlayer, kCards}) {
       const bool required = (spec->fields & field) != 0;
       const bool given = (spec->optional & field) != 0 && message.contains(fieldName(field));
       if (!required && !given) continue;
