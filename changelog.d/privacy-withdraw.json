@@ -1,0 +1,11 @@
+{
+  "type": "feat",
+  "de": [
+    "Feedback: Eigene Meldungen lassen sich auf der Feedback-Seite mit dem Status-Link zurückziehen.",
+    "Datenschutz: Geschlossene Feedback-Issues verlieren nach 30 Tagen Kontext und Browser, Sicherungen laufender Partien werden nach 3 statt 14 Tagen gelöscht."
+  ],
+  "en": [
+    "Feedback: you can withdraw your own reports on the feedback page with their status link.",
+    "Privacy: closed feedback issues lose context and browser after 30 days, backups of running games are deleted after 3 instead of 14 days."
+  ]
+}

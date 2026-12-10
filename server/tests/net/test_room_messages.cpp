@@ -232,3 +232,18 @@ TEST_CASE("leaving the Wall of Fame needs exactly one valid device id") {
   CHECK_FALSE(caw::Messages::readPlayerId(R"({"player":7})"));
   CHECK_FALSE(caw::Messages::readPlayerId("not json"));
 }
+
+TEST_CASE("withdrawing a report needs exactly one valid ticket") {
+  CHECK(caw::Messages::readTicket(R"({"ticket":"0123456789abcdef"})") == "0123456789abcdef");
+  CHECK_FALSE(caw::Messages::readTicket(R"({"ticket":"0000000000000000"})"));
+  CHECK_FALSE(caw::Messages::readTicket(R"({"ticket":"0123456789ABCDEF"})"));
+  CHECK_FALSE(caw::Messages::readTicket(R"({"ticket":"0123456789abcdef","issue":"3"})"));
+  CHECK_FALSE(caw::Messages::readTicket(R"({"player":"0123456789abcdef"})"));
+  CHECK_FALSE(caw::Messages::readTicket("not json"));
+}
+
+TEST_CASE("the feedback endpoint never takes a withdrawal") {
+  const auto request = caw::Messages::readFeedback(
+      R"({"kind":"withdraw","text":"","version":"1.0.0","browser":"Mozilla/5.0","website":""})");
+  CHECK_FALSE(request);
+}

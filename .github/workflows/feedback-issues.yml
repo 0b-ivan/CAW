@@ -8,6 +8,9 @@ name: Feedback to GitHub issues
 # Last, it copies the list of feedback issues (titles, state, number of reports
 # and which status ticket belongs to which issue) to the host as
 # web/feedback-status.json, which the feedback page shows.
+# Along the way it empties and closes issues whose senders withdrew them, trims
+# issues closed for 30 days, and keeps one issue (label betrieb) open for the
+# owner while reports wait for release.
 on:
   schedule:
     - cron: '2-57/5 * * * *'
@@ -76,6 +79,35 @@ jobs:
             -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$CAW_SSH_USER@$CAW_SSH_HOST" \
             "cd /opt/caw && COMPOSE_PROJECT_NAME=caw bin/feedback mark $pairs"
+      # After the marks: a report withdrawn while its issue was being opened has its number now.
+      - name: Empty the issues of withdrawn reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ssh -T -i "$HOME/.ssh/caw_deploy" \
+            -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$CAW_SSH_USER@$CAW_SSH_HOST" \
+            "cd /opt/caw && COMPOSE_PROJECT_NAME=caw bin/feedback withdrawn" > "$RUNNER_TEMP/withdrawn.jsonl"
+          python3 bin/feedback-issues.py withdraw "$RUNNER_TEMP/withdrawn.jsonl" "$RUNNER_TEMP/forget.txt"
+      - name: Delete the withdrawn messages on the host
+        if: always()
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/forget.txt" || exit 0
+          ids="$(tr '\n' ' ' < "$RUNNER_TEMP/forget.txt")"
+          if [[ ! "$ids" =~ ^([0-9]+\ )+$ ]]; then
+            echo "FAIL: unexpected ids: $ids" >&2
+            exit 1
+          fi
+          ssh -T -i "$HOME/.ssh/caw_deploy" \
+            -p "$CAW_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$CAW_SSH_USER@$CAW_SSH_HOST" \
+            "cd /opt/caw && COMPOSE_PROJECT_NAME=caw bin/feedback forget $ids"
+      - name: Remove context and browser from issues closed 30 days ago
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 bin/feedback-issues.py expire
       # web/ is served read-only by Caddy; the file is untracked (.gitignore), like operator.json.
       - name: Publish the open and closed feedback list on the website
         env:
@@ -92,3 +124,7 @@ jobs:
             "$CAW_SSH_USER@$CAW_SSH_HOST" \
             "cd /opt/caw/web && umask 022 && cat > .feedback-status.json.tmp && mv .feedback-status.json.tmp feedback-status.json" \
             < "$RUNNER_TEMP/feedback-status.json"
+      - name: Tell the owner what waits for release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 bin/feedback-issues.py notify "$RUNNER_TEMP/published.json"

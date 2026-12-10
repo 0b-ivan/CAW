@@ -56,6 +56,8 @@ class Server final {
   void registerSessionRoutes(uWS::App& app);
   // POST /api/feedback: a message from the feedback page, saved in Postgres.
   void registerFeedbackRoute(uWS::App& app);
+  // POST /api/feedback/withdraw: the sender takes a report back with its status ticket.
+  void registerWithdrawRoute(uWS::App& app);
   // POST /internal/quiesce from inside the container, before a release restarts us.
   void registerQuiesceRoute(uWS::App& app);
   // Freezes every room and waits until Redis holds all of them. False, and unfrozen

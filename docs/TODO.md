@@ -271,7 +271,7 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 
 - [x] Backend-Konzept für lokale Redis-RDB-Snapshots und Restore-Audit vorab ergänzt
 - [x] Separater Redis-Backup-Worker mit bestehendem Redis-Image und Backup-Volume, ohne Live-Redis-Neustart
-- [x] Snapshot zunächst als partielle Datei, dann atomar veröffentlichen; 14 Tage Aufbewahrung und stündlicher Fehler-Retry
+- [x] Snapshot zunächst als partielle Datei, dann atomar veröffentlichen; 14 Tage Aufbewahrung (seit #84: 3 Tage) und stündlicher Fehler-Retry
 - [x] Isolierten netzwerklosen Redis-Restore-Test mit synthetischem CI-Testschlüssel integriert
 - [x] Tägliche GitHub-Actions-Prüfung auf aktuelle Redis-Backups mit Restore und Workflow-Fehlerstatus erstellt
 - [ ] Vollständige PR-CI einschließlich CTest, Compose, Browser, Lasttest und Restore erfolgreich abschließen
@@ -497,3 +497,11 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Hinweis: öffentlich erst nach Freigabe (seit #74); `[ ABSCHICKEN ]` zeigt „WIRD GESENDET …“
 - [x] „‹ ZURÜCK“ mit Pfeil links auf allen Menüseiten
 - [x] `/feedback.html`: Hinweis und Listen OFFEN/ERLEDIGT zum Aufklappen
+
+## Datenschutz-Restpunkte (#84, 10.12.2026)
+
+- [x] S3: 30 Tage nach dem Schließen entfernt der Workflow Kontext, Version und Browser aus dem Issue (`feedback-issues.py expire`)
+- [x] S4: ZURÜCKZIEHEN mit dem Status-Link (`POST /api/feedback/withdraw`); Workflow leert und schließt das Issue, Statusliste nennt Tickets nur als SHA-256
+- [x] S6: Redis-Backups 3 statt 14 Tage
+- [x] Issue mit Label `betrieb`, solange Feedback auf Freigabe wartet oder ein zurückgezogenes Issue gelöscht werden muss
+- [ ] Nach dem Rollout: einmal selbst zurückziehen und prüfen, dass das Issue im nächsten Lauf leer und geschlossen ist
