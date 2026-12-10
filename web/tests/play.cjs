@@ -398,8 +398,9 @@ async function checkFeedbackInGame(page, code) {
 
   await page.getByRole('button', { name: 'ZURÜCK' }).first().click();
   await page.locator('.menu-row', { hasText: 'FEEDBACK' }).click();
-  await page.locator('#menu-body .feedback-context summary', { hasText: 'WAS MITGESCHICKT WIRD' }).click();
-  const context = await page.locator('.feedback-context pre').textContent();
+  // What is sent sits behind a "?", labelled for screen readers.
+  await page.locator('#menu-body .help-toggle summary[aria-label="WAS MITGESCHICKT WIRD"]').click();
+  const context = await page.locator('#menu-body .feedback-sent').textContent();
   assert.match(context, /^page: game\nconnected: true\nphase: playing\n/);
   assert.match(context, /packs: \S+/);
   await page.getByLabel('WAS IST PASSIERT, ODER WAS WÜNSCHST DU DIR?').fill('Synthetischer Testbericht aus dem Spiel.');

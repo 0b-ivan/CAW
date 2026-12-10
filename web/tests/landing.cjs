@@ -208,11 +208,13 @@ async function checkInfoPages(browser) {
     for (const control of [bug, idea, send]) assert.ok((await control.boundingBox()).height >= 48);
     assert.match(await page.locator('#content').textContent(), new RegExp(`Version ${footerVersion.slice(1)}`));
     // The note on what is sent is folded, read before sending, and says nothing goes public unreleased.
-    const fold = page.locator('#content details.feedback-note');
+    const fold = page.locator('#content details.help-toggle');
     assert.equal(await fold.getAttribute('open'), null);
-    await fold.locator('summary', { hasText: 'Was mitgeschickt wird und wo es landet' }).click();
+    const help = fold.locator('summary[aria-label="Was mitgeschickt wird und wo es landet"]');
+    assert.equal(await help.textContent(), '?');
+    assert.ok((await help.boundingBox()).height >= 48);
+    await help.click();
     assert.match(await fold.locator('p').textContent(), /Nach Freigabe durch den Betreiber/);
-    assert.ok((await fold.locator('summary').boundingBox()).height >= 48);
     // The hidden field stays off screen and out of the tab order.
     const trap = page.locator('input[name="website"]');
     assert.equal(await trap.getAttribute('tabindex'), '-1');

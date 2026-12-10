@@ -88,14 +88,14 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
   versehentliches Melden. KARTE MELDEN listet die Karten, die das Handy
   gerade zeigt (Frage, eigene Hand, gespielte Antworten).
   Aufbau beider Seiten, eine Spalte (höchstens 720 px breit): Abschnitt mit
-  Beschriftung darüber, Textfeld mit Zeichenzähler, aufklappbar „+ WAS
-  MITGESCHICKT WIRD“ zwischen zwei Linien, Hinweis zur Veröffentlichung nach
-  Freigabe, dann `[ ABSCHICKEN ]` (während des Sendens „WIRD GESENDET …“) und
+  Beschriftung darüber, Textfeld mit Zeichenzähler, ein kleines „?“ (gleiche
+  Form wie die Kartenquellen in der Lobby), das den Hinweis zur
+  Veröffentlichung nach Freigabe und genau das Mitgeschickte aufklappt, dann `[ ABSCHICKEN ]` (während des Sendens „WIRD GESENDET …“) und
   die Antwort fett zwischen zwei Linien. Die Zurück-Zeile jeder Menüseite
   heißt „‹ ZURÜCK“, Pfeil links.
-  Auf `/feedback.html` sind der Hinweis „Was mitgeschickt wird und wo es
-  landet“ (vor `[ ABSCHICKEN ]`) und die Listen OFFEN/ERLEDIGT ebenso
-  zugeklappt, damit das Formular oben bleibt.
+  Auf `/feedback.html` liegt der Hinweis „Was mitgeschickt wird und wo es
+  landet“ ebenso hinter einem „?“ vor `[ ABSCHICKEN ]`; die Listen
+  OFFEN/ERLEDIGT klappen mit +/− auf, damit das Formular oben bleibt.
 - **Ruhe:** Neu gezeichnet wird nur, wenn sich wirklich etwas ändert.
   Keine Endlosschleifen oder Lade-Animationen. Ausnahme: einmaliger
   CAW-Bootscreen beim ersten Seitenaufruf der Browser-Sitzung; kurze

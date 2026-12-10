@@ -1,7 +1,7 @@
 // FEEDBACK and REPORT A CARD in the ≡ menu: report without leaving the game. The context
 // that goes along is shown on the page before sending; it never holds a code or a name.
 import { t } from './text.js';
-import { characters, feedbackMax, feedbackMin, honeypotField, statusUrl } from '../feedback.js';
+import { characters, feedbackMax, feedbackMin, helpToggle, honeypotField, statusUrl } from '../feedback.js';
 
 const REASONS = ['typo', 'grammar', 'harsh', 'other'];
 
@@ -70,11 +70,10 @@ function panel(...children) {
   return item;
 }
 
-// "page: game · phase: playing · …": exactly what is sent, shown before sending.
-function contextNote(context) {
-  const details = node('details', 'feedback-context');
-  details.append(node('summary', '', t('feedbackContext')), node('pre', '', context));
-  return details;
+// Behind a "?": where it goes public, then exactly what is sent along. Never a code or a name.
+function aboutSending(publicKey, context) {
+  return helpToggle(t('feedbackContext'), node('p', 'menu-note', t(publicKey)),
+    node('p', 'eyebrow', t('feedbackContext')), node('pre', 'feedback-sent', context));
 }
 
 export function feedbackPage(app, actions, back) {
@@ -87,7 +86,7 @@ export function feedbackPage(app, actions, back) {
       () => actions.setFeedbackDraft({ kind })));
   return [back(), panel(node('p', 'eyebrow feedback-label', t('feedbackKind')), kinds,
     ...textArea('feedback-text', t('feedbackLabel'), draft, feedbackMax), honeypotField(),
-    contextNote(actions.feedbackContext()), node('p', 'menu-note', t('feedbackPublic')),
+    aboutSending('feedbackPublic', actions.feedbackContext()),
     sendButton(t('feedbackSend'), draft, false, actions.sendFeedback), status(draft))];
 }
 
@@ -128,7 +127,7 @@ export function flagPage(app, actions, back) {
   rows.push(panel(node('p', 'proposal-content', draft.card), other,
     node('p', 'eyebrow feedback-label', t('flagReason')), reasons,
     ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField(),
-    contextNote(actions.feedbackContext()), node('p', 'menu-note', t('flagPublic')),
+    aboutSending('flagPublic', actions.feedbackContext()),
     sendButton(t('flagSend'), draft, draft.reason === null, actions.sendCardReport), status(draft)));
   return rows;
 }

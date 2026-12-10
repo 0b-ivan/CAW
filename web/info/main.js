@@ -3,7 +3,7 @@
 import { texts } from './text.js';
 import { changelog, currentVersion, fetchBuild } from '../changelog.js';
 import {
-  characters, feedbackMax, feedbackMin, honeypotField, isTicket, loadReported, ownTickets, pageContext,
+  characters, feedbackMax, feedbackMin, helpToggle, honeypotField, isTicket, loadReported, ownTickets, pageContext,
   postFeedbackForTicket, rememberTicket, rememberVote, similarOpen, statusUrl, votedIssues,
 } from '../feedback.js';
 
@@ -271,15 +271,11 @@ function reportedList(items, pending = 0) {
   return [...waiting, lists];
 }
 
-// What is sent and where it ends up: folded, like in the game, and read before sending.
+// What is sent and where it ends up, behind a "?" like in the game; read before sending.
 function noteFold(version) {
-  const fold = document.createElement('details');
-  fold.className = 'feedback-fold feedback-note';
-  const privacyLink = link(copy.privacyTitle, '/datenschutz.html');
   const note = element('p', `${fill(copy.feedbackNote, version)} `);
-  note.append(privacyLink);
-  fold.append(element('summary', copy.feedbackNoteTitle), note);
-  return fold;
+  note.append(link(copy.privacyTitle, '/datenschutz.html'));
+  return helpToggle(copy.feedbackNoteTitle, note);
 }
 
 async function feedback() {
