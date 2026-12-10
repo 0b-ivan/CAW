@@ -213,6 +213,9 @@ function screenPage(app, actions) {
 
 // --- Packs: a toggle per pack, in the lobby only ---
 
+const MIX = 'mix-';
+const MAX_PACKS = 8;
+
 function packsPage(app, actions) {
   const rows = [backRow(actions)];
   if (!app.catalog) {
@@ -229,17 +232,45 @@ function packsPage(app, actions) {
     ? { id: app.editor.id, title: t('customCards'), prompts: app.editor.prompts.length, answers: app.editor.answers.length }
     : null;
   if (own) available.push(own);
-  for (const pack of available) {
-    const on = chosen.includes(pack.id);
-    const next = on ? chosen.filter((id) => id !== pack.id) : [...chosen, pack.id];
-    const line = row(pack.title, t('packCards', pack.prompts, pack.answers), () => actions.choosePacks(next));
-    line.setAttribute('aria-pressed', String(on));
-    // A choice without answer cards could not deal a hand; the server would refuse it too.
-    const answers = available.filter((p) => next.includes(p.id)).reduce((sum, p) => sum + p.answers, 0);
-    line.disabled = locked || next.length === 0 || next.length > 8 || answers === 0;
+  const awsPacks = available.filter((pack) => pack.awsMode);
+  if (awsPacks.length) rows.push(...awsModeRows(app, actions, available, awsPacks, locked));
+  if (!app.frame.awsMode) {
+    for (const pack of available) rows.push(packRow(pack, pack.id, chosen, available, actions, locked));
+    return rows;
+  }
+  for (const pack of awsPacks) rows.push(packRow(pack, pack.id, chosen, available, actions, locked));
+  rows.push(heading('mixHeading'), note(t('mixHint')));
+  for (const pack of available.filter((p) => !p.awsMode && !p.id.startsWith('custom-'))) {
+    const line = packRow(pack, MIX + pack.id, chosen, available, actions, locked);
+    line.lastChild.textContent = t('mixCards', pack.mixable);
+    if (!pack.mixable) line.disabled = true;
     rows.push(line);
   }
   return rows;
+}
+
+// One switch that swaps the whole choice: all AWS mode packs, or the room's usual default.
+function awsModeRows(app, actions, available, awsPacks, locked) {
+  const on = !!app.frame.awsMode;
+  const usual = available.filter((pack) => pack.defaultSelected && !pack.awsMode).map((pack) => pack.id);
+  const fallback = available.find((pack) => !pack.awsMode && pack.answers > 0)?.id;
+  const next = on ? (usual.length ? usual : [fallback]) : awsPacks.map((pack) => pack.id);
+  const line = row(t('awsMode'), t(on ? 'awsModeOn' : 'awsModeOff'), () => actions.choosePacks(next.slice(0, MAX_PACKS)));
+  line.setAttribute('aria-pressed', String(on));
+  line.disabled = locked || !next[0];
+  return [line, note(t('awsModeHint'))];
+}
+
+function packRow(pack, id, chosen, available, actions, locked) {
+  const on = chosen.includes(id);
+  const next = on ? chosen.filter((other) => other !== id) : [...chosen, id];
+  const line = row(pack.title, t('packCards', pack.prompts, pack.answers), () => actions.choosePacks(next));
+  line.setAttribute('aria-pressed', String(on));
+  // A choice without answer cards could not deal a hand; the server would refuse it too.
+  // Mixed packs ("mix-…") bring prompts only.
+  const answers = available.filter((p) => next.includes(p.id)).reduce((sum, p) => sum + p.answers, 0);
+  line.disabled = locked || next.length === 0 || next.length > MAX_PACKS || answers === 0;
+  return line;
 }
 
 // --- Wall of Fame: eight players per page, then the latest winning sentences ---

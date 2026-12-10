@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "game/CardPartyCore.h"
@@ -16,6 +17,10 @@ class PackLibrary final {
  public:
   // Like the X4's deck set.
   static constexpr std::size_t kMaxPacks = 8;
+  // "mix-<pack id>" in a choice adds only that pack's CsvPack::mixable() prompts,
+  // at most a quarter of all prompts in the deck. Used by the AWS mode.
+  static constexpr std::string_view kMixPrefix = "mix-";
+  static constexpr std::size_t kMixShareDivisor = 3;  // mixed = own / 3, so 25 % of all
 
   PackLibrary() = default;
   PackLibrary(const PackLibrary&) = delete;
@@ -45,6 +50,11 @@ class PackLibrary final {
   // Sorted and without duplicates, as deck() and snapshots use them.
   static std::vector<std::string> normalized(std::vector<std::string> ids);
   static bool validId(const std::string& id);
+  // The pack a choice id draws from: "mix-a" gives "a", every other id itself.
+  static std::string sourceId(const std::string& id);
+  static bool isMix(const std::string& id) { return id.starts_with(kMixPrefix); }
+  // True when the packs in this choice, not counting mixed prompts, are all AWS mode packs.
+  bool awsMode(const std::vector<std::string>& ids) const;
 
  private:
   // One built combination: the game's card arrays point into the packs' strings.
