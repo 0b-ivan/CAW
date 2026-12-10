@@ -17,14 +17,14 @@ export const texts = {
     feedbackCounter: '{0} / {1} Zeichen',
     feedbackSend: '[ ABSCHICKEN ]',
     feedbackSending: 'Wird gesendet …',
-    feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es meist innerhalb einer halben Stunde.',
+    feedbackThanks: 'Danke, ist angekommen. Als Issue auf GitHub erscheint es, sobald der Betreiber es gelesen und freigegeben hat.',
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
     feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0}, Browser-Kennung, ' +
-      'Bildschirmgröße und Sprache. Alles erscheint öffentlich als Issue im GitHub-Repository ' +
-      'von CAW, ohne Namen und ohne IP-Adresse. Keine Namen, Session-Codes oder Kontaktdaten ' +
-      'eintragen. Im Spiel geht es auch über ≡ → FEEDBACK oder KARTE MELDEN.',
+      'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Nach Freigabe durch ' +
+      'den Betreiber erscheint alles öffentlich als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
+      'Kontaktdaten eintragen. Im Spiel geht es auch über ≡ → FEEDBACK oder KARTE MELDEN.',
     reportedOpen: 'OFFEN ({0})',
     reportedClosed: 'ERLEDIGT ({0})',
     reportedNone: 'Nichts.',
@@ -41,7 +41,8 @@ export const texts = {
     voteTooMany: 'zu viele, später',
     voteFailed: 'fehlgeschlagen',
     ticketSaved: 'Status-Link (auf diesem Gerät gemerkt):',
-    ticketPending: 'eingegangen, Issue folgt',
+    ticketPending: 'eingegangen, wartet auf Freigabe',
+    reportedPending: '{0} Meldung(en) warten auf Freigabe.',
     ownHeading: 'DEINE MELDUNGEN',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
@@ -67,28 +68,72 @@ export const texts = {
       ['libpqxx, hiredis', 'BSD'],
     ],
     codeNote: 'Die Lizenztexte der Bibliotheken liegen im Server-Image unter /usr/share/doc/caw.',
+    // Headings are the strings that start with '# '. Keep in step with what the code does.
     privacyParagraphs: [
-      'Diese Seite braucht kein Konto und setzt keine Cookies. Es gibt kein Tracking und keine Werbung.',
-      'Im Browser (localStorage) liegen: eine zufällige Geräte-ID für die Statistik, dein Sitz-Ticket und ' +
-        'ggf. der Host-Schlüssel je Session, deine Sprachwahl sowie die Status-Links deiner Feedbacks ' +
-        'und die Nummern der Issues, die du mit +1 unterstützt hast. Du kannst sie über die ' +
-        'Browser-Einstellungen löschen.',
-      'Während einer Session speichert der Server den Spielstand mit deinem Namen in Redis. Er verfällt ' +
-        '24 Stunden nach der letzten Aktivität.',
-      'Für die Ruhmeshalle speichert der Server in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege ' +
-        'und Runden sowie Siegersätze. Spieler, die 180 Tage nicht gespielt haben, werden gelöscht; es bleiben ' +
-        'höchstens die 500 neuesten Siegersätze. Die Geräte-ID wird nie an andere Geräte geschickt.',
-      'IP-Adressen werden nicht gespeichert. Für die Begrenzung von Anfragen hält der Server sie kurz im ' +
-        'Arbeitsspeicher.',
-      'FEEDBACK und KARTE MELDEN speichern in Postgres: deinen Text, ob Fehler, Idee oder welche ' +
-        'Karte aus welchem Grund, Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem ' +
-        'Spiel dazu Phase, Runde, Spielerzahl, deine Rolle, die Packs und die letzten Skriptfehler der ' +
-        'Seite. Ein +1 speichert nur die Issue-Nummer. Zu jeder Meldung gehört eine Zufallsnummer für den ' +
-        'Status-Link; sie steht öffentlich in der Statusliste, verrät aber nichts über dich. ' +
-        'Keine Namen, kein Session-Code, keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
-        'Text, Version und Browser-Kennung werden außerdem als öffentliches Issue im ' +
-        'GitHub-Repository von CAW veröffentlicht; dort gilt der Datenschutz von GitHub.',
-      'Verantwortlich ist der Betreiber, siehe Impressum.',
+      'Stand: Dezember 2026. Diese Seite braucht kein Konto. Es gibt kein Tracking, keine Werbung und ' +
+        'keine Inhalte von Drittanbietern: Schriften, Skripte und Bilder kommen alle von dieser Seite.',
+      '# VERANTWORTLICH',
+      'Der Betreiber, siehe Impressum. Dort steht auch die E-Mail-Adresse für alle Fragen und Anträge zum Datenschutz.',
+      '# HOSTING UND AUSLIEFERUNG',
+      'Der Server steht bei der Hetzner Online GmbH (Deutschland), die ihn in unserem Auftrag betreibt. ' +
+        'Jeder Aufruf läuft über Cloudflare, Inc. (USA), ebenfalls in unserem Auftrag: Cloudflare verschlüsselt ' +
+        'die Verbindung und wehrt Angriffe ab. Dabei verarbeitet Cloudflare deine IP-Adresse, die aufgerufene ' +
+        'Adresse, die Browser-Kennung und den Zeitpunkt. Für die Übermittlung in die USA gilt der ' +
+        'Angemessenheitsbeschluss der EU-Kommission (EU-US Data Privacy Framework), unter dem Cloudflare ' +
+        'zertifiziert ist. Zur Abwehr von Bots kann Cloudflare ein technisch notwendiges Cookie setzen ' +
+        '(__cf_bm, 30 Minuten). CAW selbst setzt keine Cookies und schreibt keine Zugriffsprotokolle. ' +
+        'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO, unser Interesse an einem sicheren Betrieb.',
+      '# IN DEINEM BROWSER',
+      'Im Speicher deines Browsers (localStorage) liegt nur, was die Seite für dich braucht: dein Sitz-Ticket ' +
+        'und ggf. der Host-Schlüssel je Session, damit du nach einem Verbindungsabbruch an deinen Platz ' +
+        'zurückkommst; die Einladungsadresse je Session; deine Sprachwahl; die Status-Links deiner Meldungen ' +
+        'und die Nummern der Issues, die du mit +1 unterstützt hast; deine Wahl zur Ruhmeshalle; und nur wenn ' +
+        'du die Ruhmeshalle gewählt hast, eine zufällige Geräte-ID, mit der sie deine Spiele zählt. Nichts ' +
+        'davon verlässt den Browser, außer wenn du die jeweilige Funktion nutzt. Du kannst alles über die ' +
+        'Browser-Einstellungen löschen. Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG, für die Geräte-ID deine ' +
+        'Einwilligung nach § 25 Abs. 1 TDDDG.',
+      '# SPIELEN',
+      'Während einer Session hält der Server den Spielstand mit deinem Namen und den Karten der Runde in ' +
+        'Redis. Er wird 24 Stunden nach der letzten Aktivität gelöscht; tägliche Sicherungskopien werden ' +
+        'nach höchstens 14 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, ohne diese Daten ' +
+        'gibt es kein Spiel.',
+      '# RUHMESHALLE',
+      'Nur wer beim Beitreten das Häkchen „In die Ruhmeshalle“ setzt oder sich im Menü aufnehmen lässt, ' +
+        'kommt hinein. Dann speichert der Server in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege ' +
+        'und Runden sowie Siegersätze. Name, Wort, Zahlen und Siegersätze sind öffentlich abrufbar, die ' +
+        'Geräte-ID nie. Runden mit eigenen Karten zählen nie. Über ≡ → RUHMESHALLE → MICH AUSTRAGEN ' +
+        'löschst du jederzeit alles zu deinem Gerät. Sonst werden Spieler, die 180 Tage nicht gespielt ' +
+        'haben, gelöscht; es bleiben höchstens die 500 neuesten Siegersätze. Sicherungskopien werden nach ' +
+        'höchstens 14 Tagen gelöscht. Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), ' +
+        'die du mit dem Austragen widerrufst.',
+      '# SCHUTZ VOR MISSBRAUCH',
+      'Damit niemand die Seite mit Anfragen flutet, zählt der Server Anfragen je IP-Adresse. Die Adresse ' +
+        'liegt dafür nur im Arbeitsspeicher und wird vergessen, sobald ihr Kontingent wieder voll ist, ' +
+        'spätestens nach gut einer Stunde. Sie wird nie gespeichert. ' +
+        'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.',
+      '# FEEDBACK UND KARTE MELDEN',
+      'Gespeichert werden in Postgres: dein Text, ob Fehler, Idee oder welche Karte aus welchem Grund, ' +
+        'Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem Spiel dazu Phase, Runde, ' +
+        'Spielerzahl, die Packs und die Art der letzten Skriptfehler der Seite. Was mitgeht, steht ' +
+        'vor dem Absenden auf der Seite. Ein +1 speichert nur die Issue-Nummer. Zu jeder Meldung gehört ' +
+        'eine Zufallsnummer für den Status-Link; sie steht in der öffentlichen Statusliste, verrät aber ' +
+        'nichts über dich. Keine IP-Adresse, keine Geräte-ID, kein Session-Code. Nach 180 Tagen wird die ' +
+        'Meldung gelöscht, Sicherungskopien nach höchstens 14 weiteren Tagen.',
+      'Der Betreiber liest jede Meldung, bevor sie veröffentlicht wird, und gibt sie frei oder löscht sie. ' +
+        'Freigegeben werden Text, Karte, Anmerkung, der mitgeschickte Kontext, Version sowie Browser und ' +
+        'System ohne Details (etwa „Chrome 158 / macOS“) als öffentliches Issue im GitHub-Repository von CAW ' +
+        'veröffentlicht. Gemeldet werden können nur Karten aus öffentlichen Packs, nie die eigenen Karten einer Runde. Empfänger ist GitHub, Inc. (USA), ' +
+        'zertifiziert unter dem EU-US Data Privacy Framework. Das Issue bleibt, bis wir es löschen. ' +
+        'Schreib uns mit dem Status-Link, dann löschen wir Meldung und Issue. ' +
+        'Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO, unser Interesse, Fehler zu finden und das Spiel ' +
+        'nachvollziehbar zu verbessern.',
+      '# DEINE RECHTE',
+      'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und ' +
+        'Datenübertragbarkeit (Art. 15 bis 20 DSGVO) und kannst jeder Verarbeitung auf Grundlage von ' +
+        'Art. 6 Abs. 1 lit. f widersprechen (Art. 21 DSGVO). Weil es keine Konten gibt, können wir dir ' +
+        'Daten nur zuordnen, wenn du etwas mitbringst, das sie verbindet: den Status-Link einer Meldung ' +
+        'oder deine Geräte-ID (im Browser unter caw.player). Du kannst dich außerdem bei einer ' +
+        'Datenschutz-Aufsichtsbehörde beschweren, etwa der deines Wohnorts (Art. 77 DSGVO).',
     ],
     imprintMissing: 'Die Betreiberangaben fehlen noch. Vor dem öffentlichen Betrieb web/operator.json ausfüllen.',
     imprintLines: ['Verantwortlich: {0}', 'Anschrift: {1}', 'E-Mail: {2}'],
@@ -109,13 +154,13 @@ export const texts = {
     feedbackCounter: '{0} / {1} characters',
     feedbackSend: '[ SEND ]',
     feedbackSending: 'Sending …',
-    feedbackThanks: 'Thanks, it arrived. It usually shows up as an issue on GitHub within half an hour.',
+    feedbackThanks: 'Thanks, it arrived. It shows up as an issue on GitHub once the operator has read and released it.',
     feedbackLength: 'Please write {0} to {1} characters.',
     feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
-    feedbackNote: 'Only your text, version {0}, browser, screen size and language are sent. ' +
-      'All of it appears publicly as an issue in the CAW repository on GitHub, without a name or IP ' +
-      'address. Do not enter names, session codes or contact details. In the game, use ' +
+    feedbackNote: 'Only your text, version {0}, browser, screen size, language and this page\'s last ' +
+      'script errors are sent. Once the operator has released it, all of it appears publicly as an ' +
+      'issue in the CAW repository on GitHub, without an IP address. Do not enter names, session codes or contact details. In the game, use ' +
       '≡ → FEEDBACK or REPORT A CARD.',
     reportedOpen: 'OPEN ({0})',
     reportedClosed: 'DONE ({0})',
@@ -133,7 +178,8 @@ export const texts = {
     voteTooMany: 'too many, later',
     voteFailed: 'failed',
     ticketSaved: 'Status link (remembered on this device):',
-    ticketPending: 'received, issue follows',
+    ticketPending: 'received, waiting for release',
+    reportedPending: '{0} report(s) waiting for release.',
     ownHeading: 'YOUR REPORTS',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
@@ -159,26 +205,64 @@ export const texts = {
       ['libpqxx, hiredis', 'BSD'],
     ],
     codeNote: 'The license texts of the libraries are in the server image under /usr/share/doc/caw.',
+    // Headings are the strings that start with '# '. Keep in step with what the code does.
     privacyParagraphs: [
-      'This site needs no account and sets no cookies. There is no tracking and no advertising.',
-      'Your browser (localStorage) keeps: a random device id for the statistics, your seat ticket and, if ' +
-        'you host, the host key per session, your language, ' +
-        'the status links of your feedback and the numbers of the issues you gave a +1. You can delete them in your browser settings.',
-      'During a session the server keeps the game state with your name in Redis. It expires 24 hours after ' +
-        'the last activity.',
-      'For the Wall of Fame the server stores in Postgres: device id, name, word, number of games, wins and ' +
-        'rounds, and winning sentences. Players who have not played for 180 days are deleted; at most the 500 ' +
-        'newest winning sentences are kept. The device id is never sent to other devices.',
-      'IP addresses are not stored. To limit requests the server keeps them briefly in memory.',
-      'FEEDBACK and REPORT A CARD store in Postgres: your text, whether it is a bug, an idea or which ' +
-        'card for which reason, version, build, browser, screen size and language; from the game also ' +
-        'phase, round, number of players, your role, the packs and the page\'s last script errors. ' +
-        'A +1 stores only the issue number. Each report gets a random number for its status link; it is ' +
-        'public in the status list but says nothing about you. ' +
-        'No names, no session code, no IP address, no device id. It is deleted there after 180 days. Text, version and ' +
-        'browser are also published as a public issue in the CAW repository on GitHub; ' +
-        'GitHub\'s privacy statement applies there.',
-      'The operator is responsible, see the imprint.',
+      'As of December 2026. This site needs no account. There is no tracking, no advertising and no ' +
+        'third-party content: fonts, scripts and images all come from this site.',
+      '# RESPONSIBLE',
+      'The operator, see the imprint. Its email address is also the one for all privacy questions and requests.',
+      '# HOSTING AND DELIVERY',
+      'The server is run on our behalf by Hetzner Online GmbH (Germany). Every request passes through ' +
+        'Cloudflare, Inc. (USA), also on our behalf: Cloudflare encrypts the connection and fends off ' +
+        'attacks. It processes your IP address, the requested address, your browser and the time. Transfers ' +
+        'to the USA rely on the EU Commission\'s adequacy decision (EU-US Data Privacy Framework), under which ' +
+        'Cloudflare is certified. To fend off bots, Cloudflare may set a strictly necessary cookie ' +
+        '(__cf_bm, 30 minutes). CAW itself sets no cookies and writes no access logs. ' +
+        'Legal basis: Art. 6(1)(f) GDPR, our interest in running the site securely.',
+      '# IN YOUR BROWSER',
+      'Your browser\'s storage (localStorage) only holds what the site needs for you: your seat ticket and, ' +
+        'if you host, the host key per session, so you get your seat back after losing the connection; the ' +
+        'invite address per session; your language; the status links of your reports and the numbers of ' +
+        'the issues you gave a +1; your Wall of Fame choice; and, only if you chose the Wall of Fame, a ' +
+        'random device id it counts your games with. None of it leaves the browser unless you use that ' +
+        'feature. You can delete all of it in your browser settings. Legal basis: § 25(2) no. 2 TDDDG, ' +
+        'for the device id your consent under § 25(1) TDDDG.',
+      '# PLAYING',
+      'During a session the server keeps the game state with your name and the round\'s cards in Redis. ' +
+        'It is deleted 24 hours after the last activity; daily backups are deleted after 14 days at most. ' +
+        'Legal basis: Art. 6(1)(b) GDPR, there is no game without this data.',
+      '# WALL OF FAME',
+      'Only those who tick “Wall of Fame” when joining or add themselves in the menu are in it. Then the ' +
+        'server stores in Postgres: device id, name, word, number of games, wins and rounds, and winning ' +
+        'sentences. Name, word, numbers and winning sentences are public; the device id never is. Rounds ' +
+        'with a room\'s own cards never count. ≡ → WALL OF FAME → REMOVE ME deletes everything about your ' +
+        'device at any time. Otherwise players who have not played for 180 days are deleted; at most the ' +
+        '500 newest winning sentences are kept. Backups are deleted after 14 days at most. Legal basis: ' +
+        'your consent (Art. 6(1)(a) GDPR), which you withdraw by removing yourself.',
+      '# PROTECTION FROM ABUSE',
+      'So nobody can flood the site, the server counts requests per IP address. The address is only kept ' +
+        'in memory for this and forgotten once its allowance is full again, after a little over an hour at ' +
+        'most. It is never stored. Legal basis: Art. 6(1)(f) GDPR.',
+      '# FEEDBACK AND REPORT A CARD',
+      'Stored in Postgres: your text, whether it is a bug, an idea or which card for which reason, version, ' +
+        'build, browser, screen size and language; from the game also phase, round, number of players, the ' +
+        'packs and the kind of the page\'s last script errors. What goes along is shown on the page before ' +
+        'sending. A +1 stores only the issue number. Each report gets a random number for its status link; ' +
+        'it is in the public status list but says nothing about you. No IP address, no device id, no ' +
+        'session code. The report is deleted after 180 days, backups after at most 14 more days.',
+      'The operator reads every report before it is published and releases or deletes it. Once released, ' +
+        'text, card, note, the context sent along, version and the browser and system without details ' +
+        '(such as “Chrome 158 / macOS”) are published as a public issue in the CAW repository on GitHub. ' +
+        'Only cards from public packs can be reported, never a room\'s own cards. The recipient is GitHub, Inc. (USA), certified under the EU-US Data ' +
+        'Privacy Framework. The issue stays until we delete it. Write to us with the status link and we ' +
+        'delete the report and the issue. Legal basis: Art. 6(1)(f) GDPR, our interest in finding bugs and ' +
+        'improving the game in the open.',
+      '# YOUR RIGHTS',
+      'You have the right of access, rectification, erasure, restriction and data portability (Art. 15 to ' +
+        '20 GDPR) and can object to any processing based on Art. 6(1)(f) (Art. 21 GDPR). As there are no ' +
+        'accounts, we can only match data to you if you bring something that links it: the status link of ' +
+        'a report or your device id (in the browser under caw.player). You can also complain to a data ' +
+        'protection authority, for example the one where you live (Art. 77 GDPR).',
     ],
     imprintMissing: 'The operator details are missing. Fill in web/operator.json before going public.',
     imprintLines: ['Responsible: {0}', 'Address: {1}', 'Email: {2}'],

@@ -40,14 +40,24 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS context text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS card text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reason text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS ticket text NOT NULL DEFAULT '';
+-- Set by the operator (bin/feedback approve); only approved messages become public issues.
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS approved boolean NOT NULL DEFAULT false;
+-- Since the Wall of Fame is opt-in, only players who chose it are listed. Rows from before
+-- stay hidden until their device plays again with the choice made, or expire.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT false;
 )SQL";
 
 void recordEvent(pqxx::work& tx, const HistoryEvent& event) {
   const std::string id = tx.quote(event.playerId);
-  tx.exec("INSERT INTO players (id, name, word, last_seen) VALUES (" + id + ", " +
+  if (event.kind == HistoryEvent::Kind::Forget) {
+    tx.exec("DELETE FROM players WHERE id = " + id);  // winning_lines go with it (CASCADE)
+    return;
+  }
+  // Only players who chose the Wall of Fame send events, so every row written is listed.
+  tx.exec("INSERT INTO players (id, name, word, last_seen, listed) VALUES (" + id + ", " +
           tx.quote(event.name) + ", " + std::to_string(event.word) +
-          ", now()) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, word = EXCLUDED.word, "
-          "last_seen = now()");
+          ", now(), true) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, "
+          "word = EXCLUDED.word, last_seen = now(), listed = true");
   if (event.kind == HistoryEvent::Kind::RoundWon) {
     tx.exec("UPDATE players SET rounds = rounds + 1 WHERE id = " + id);
     tx.exec("INSERT INTO winning_lines (player_id, sentence) VALUES (" + id + ", " +
@@ -156,7 +166,7 @@ void PostgresStore::refreshFame() {
     pqxx::work tx(*connection_);
     std::vector<FamePlayer> players;
     for (const auto& row :
-         tx.exec("SELECT name, word, games, wins, rounds FROM players "
+         tx.exec("SELECT name, word, games, wins, rounds FROM players WHERE listed "
                  "ORDER BY wins DESC, rounds DESC, games DESC, last_seen DESC LIMIT 100"))
       players.push_back(
           {row[0].as<std::string>(), playerWord(static_cast<std::uint8_t>(row[1].as<int>())),
@@ -164,7 +174,7 @@ void PostgresStore::refreshFame() {
     std::vector<FameLine> lines;
     for (const auto& row :
          tx.exec("SELECT p.name, p.word, l.sentence FROM winning_lines l "
-                 "JOIN players p ON p.id = l.player_id ORDER BY l.id DESC LIMIT 20"))
+                 "JOIN players p ON p.id = l.player_id WHERE p.listed ORDER BY l.id DESC LIMIT 20"))
       lines.push_back({row[0].as<std::string>(),
                        playerWord(static_cast<std::uint8_t>(row[1].as<int>())),
                        row[2].as<std::string>()});

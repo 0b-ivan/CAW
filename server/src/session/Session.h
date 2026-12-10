@@ -73,6 +73,9 @@ class Session final {
                      bool locked);
   // The host closed the lobby: nobody new may join until it is opened again.
   bool locked() const { return locked_; }
+  // The device left the Wall of Fame: nothing more of this match is kept for it.
+  // True if it sits at this table.
+  bool forgetFame(const std::string& playerId);
   // Rounds won and matches played since the last call, for the statistics.
   std::vector<HistoryEvent> takeHistory();
   std::size_t seatedCount() const { return game_.seatedCount(); }

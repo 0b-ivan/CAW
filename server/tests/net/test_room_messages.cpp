@@ -223,3 +223,12 @@ TEST_CASE("A +1 names an open issue and nothing else") {
   CHECK(caw::Messages::feedbackAccepted("0123456789abcdef") ==
         R"({"ok":true,"ticket":"0123456789abcdef"})");
 }
+
+TEST_CASE("leaving the Wall of Fame needs exactly one valid device id") {
+  CHECK(caw::Messages::readPlayerId(R"({"player":"0123456789abcdef"})") == "0123456789abcdef");
+  CHECK_FALSE(caw::Messages::readPlayerId(R"({"player":"0000000000000000"})"));
+  CHECK_FALSE(caw::Messages::readPlayerId(R"({"player":"xyz"})"));
+  CHECK_FALSE(caw::Messages::readPlayerId(R"({"player":"0123456789abcdef","name":"Ada"})"));
+  CHECK_FALSE(caw::Messages::readPlayerId(R"({"player":7})"));
+  CHECK_FALSE(caw::Messages::readPlayerId("not json"));
+}

@@ -91,8 +91,14 @@ async function licenses() {
   return parts;
 }
 
+// '# HEADING' lines become headings; the imprint is one tap away for the operator's address.
 function privacy() {
-  return copy.privacyParagraphs.map((text) => element('p', text));
+  const parts = copy.privacyParagraphs.map((text) =>
+    text.startsWith('# ') ? element('h2', text.slice(2), 'eyebrow') : element('p', text));
+  const imprint = element('a', copy.imprintTitle);
+  imprint.href = '/impressum.html';
+  parts.splice(3, 0, imprint);
+  return parts;
 }
 
 // The operator's details come from web/operator.json, which every installation fills in.
@@ -246,14 +252,15 @@ function ownReports(reported) {
 }
 
 // Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
-function reportedList(items) {
+function reportedList(items, pending = 0) {
   const section = (heading, entries) => {
     const parts = [element('p', fill(heading, entries.length), 'eyebrow')];
     if (!entries.length) return [...parts, element('p', copy.reportedNone)];
     return [...parts, list(entries.map((item) =>
       itemRow(item, item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '')))];
   };
-  return [...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
+  const waiting = pending > 0 ? [element('p', fill(copy.reportedPending, pending))] : [];
+  return [...waiting, ...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
           ...section(copy.reportedClosed, items.filter((item) => item.state !== 'open'))];
 }
 
@@ -293,8 +300,10 @@ async function feedback() {
   });
   form.append(kinds, label, text, counter, honeypotField());
   form.append(similarBox(reported.items, version, form), submit, status);
+  const privacyLink = element('a', copy.privacyTitle);
+  privacyLink.href = '/datenschutz.html';
   return [...ownReports(reported), element('p', copy.feedbackIntro), form,
-          element('p', fill(copy.feedbackNote, version)), ...reportedList(reported.items)];
+          element('p', fill(copy.feedbackNote, version)), privacyLink, ...reportedList(reported.items, reported.pending)];
 }
 
 async function start() {

@@ -109,7 +109,7 @@ export function flagPage(app, actions, back) {
   other.addEventListener('click', () => actions.setFlagDraft({ card: null, reason: null, status: '', ticket: null }));
   rows.push(node('p', 'proposal-content', draft.card), other, node('p', 'eyebrow', t('flagReason')),
     reasons, ...textArea('flag-text', t('flagNote'), draft, 500), honeypotField(), send,
-    status(draft), contextNote(actions.feedbackContext()));
+    status(draft), contextNote(actions.feedbackContext()), node('p', 'menu-note', t('flagPublic')));
   return rows;
 }
 

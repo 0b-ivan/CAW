@@ -4,14 +4,17 @@
 
 namespace caw {
 namespace {
-constexpr std::size_t kForgetAbove = 10000;
+constexpr std::uint32_t kSweepEveryMs = 60 * 1000;
 }
 
 RateLimiter::RateLimiter(double perMinute, double burst)
     : perMillisecond_(perMinute / 60000.0), burst_(burst) {}
 
 bool RateLimiter::allow(const std::string& key, std::uint32_t now) {
-  if (buckets_.size() > kForgetAbove) forgetFullBuckets(now);
+  if (now - lastSweep_ >= kSweepEveryMs) {
+    forgetFullBuckets(now);
+    lastSweep_ = now;
+  }
   auto [found, fresh] = buckets_.try_emplace(key, Bucket{burst_, now});
   Bucket& bucket = found->second;
   if (!fresh) {

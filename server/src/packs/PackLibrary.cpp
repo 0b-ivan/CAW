@@ -110,6 +110,17 @@ const CardPack* PackLibrary::find(const std::string& id) const {
   return nullptr;
 }
 
+bool PackLibrary::isPublicCard(const std::string& text) const {
+  for (const auto& pack : packs_) {
+    if (pack->id.starts_with("custom-")) continue;
+    for (const PromptCard& prompt : pack->prompts)
+      if (prompt.text == text) return true;
+    for (const std::string& answer : pack->answers)
+      if (answer == text) return true;
+  }
+  return false;
+}
+
 void PackLibrary::remove(const std::string& id) {
   // Every cached combination owns pointers into its source packs.
   const std::string needle = "," + id + ",";

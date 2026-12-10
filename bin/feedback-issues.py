@@ -13,6 +13,12 @@ it in code blocks, so mentions, links, images and HTML in it stay inert.
 
 A card that already has an open issue gets a comment there instead of a new issue.
 
+Only messages the operator released with `bin/feedback approve` are exported; nothing a
+visitor writes goes public unread.
+
+The issue names the browser only as family, major version and system ("Chrome 158 / macOS"),
+never the full user agent: together with the time of the issue that would point at a device.
+
 status: the list the feedback page shows, open and closed issues with the label
 feedback, with how many messages (+1 included) each has, and which ticket belongs to
 which issue. PUBLISHED_FILE holds the line of `bin/feedback published`. Only the issue title is shown, never the visitor's text: it stays
@@ -45,6 +51,22 @@ def fenced(text):
     return f"{fence}text\n{text}\n{fence}"
 
 
+# First match wins: Edge, Opera and Samsung Internet also say "Chrome", Chrome also says "Safari".
+BROWSERS = [("Edge", r"Edg(?:A|iOS)?/(\d+)"), ("Opera", r"OPR/(\d+)"),
+            ("Samsung Internet", r"SamsungBrowser/(\d+)"), ("Firefox", r"(?:Firefox|FxiOS)/(\d+)"),
+            ("Chrome", r"(?:Chrome|CriOS)/(\d+)"), ("Safari", r"Version/(\d+)[.\d]* .*Safari/")]
+SYSTEMS = [("iOS", r"iPhone|iPad|iPod"), ("Android", r"Android"), ("Windows", r"Windows"),
+           ("ChromeOS", r"CrOS"), ("macOS", r"Macintosh|Mac OS X"), ("Linux", r"Linux")]
+
+
+def short_browser(agent):
+    """"Chrome 158 / macOS": enough to reproduce a bug, too little to point at a device."""
+    browser = next((f"{name} {match.group(1)}" for name, pattern in BROWSERS
+                    if (match := re.search(pattern, agent))), "anderer Browser")
+    system = next((name for name, pattern in SYSTEMS if re.search(pattern, agent)), "anderes System")
+    return f"{browser} / {system}"
+
+
 def issue_for(message):
     """Title, body and labels for one exported message; None if kind or reason is unknown."""
     if message.get("kind") not in KINDS:
@@ -66,7 +88,7 @@ def issue_for(message):
         parts += ["Anonym über die Website eingegangen. Ungeprüfter Text:", fenced(message["message"])]
     if message.get("context"):
         parts += ["Was die Seite dabei gesehen hat:", fenced(message["context"])]
-    parts += ["Version und Browser:", fenced(f"{message['version']}\n{message['browser']}")]
+    parts += ["Version und Browser:", fenced(f"{message['version']}\n{short_browser(message['browser'])}")]
     return {"title": title, "body": "\n\n".join(parts), "labels": [label, LABEL]}
 
 
@@ -129,7 +151,8 @@ def status_list(issues, published=None):
     listed = {entry["number"] for entry in entries}
     tickets = {ticket: int(issue) for ticket, issue in (published.get("tickets") or {}).items()
                if re.fullmatch(r"[0-9a-f]{16}", ticket) and int(issue) in listed}
-    return {"items": entries, "tickets": tickets}
+    pending = max(0, int(published.get("pending") or 0))
+    return {"items": entries, "tickets": tickets, "pending": pending}
 
 
 def write_status(output_file, published_file):

@@ -95,7 +95,9 @@ statt es neu zu erfinden.
   sichtbar ist sie nur auf der eigenen Hand und bei der Auflösung.
 - Kategorien (Erwachsene standardmäßig aus), bis zu 8 Packs gemischt,
   höchstens 16 Kategorien und 4096 Karten je Art.
-- Wall of Fame: Spiele, Siege, Runden, letzte Siegersätze pro Spieler-ID.
+- Wall of Fame: Spiele, Siege, Runden, letzte Siegersätze pro Spieler-ID. **Nur mit Einwilligung**
+  (Dez. 2026, Datenschutz-Audit #70): Häkchen beim Beitreten; erst dann legt der Browser eine
+  Geräte-ID an und schickt sie mit. Ohne ID zählt der Server nichts. Austragen löscht alles zur ID.
 
 ## 5. Architektur
 
@@ -234,7 +236,7 @@ KONZEPT-CPP-BACKEND.md):
 
 | Tabelle | Zweck | Felder |
 |---|---|---|
-| `players` | Statistik pro Gerät | `id` (öffentliche Geräte-ID, 16 Hex), `name`, `word`, `games`, `wins`, `rounds`, `last_seen` |
+| `players` | Statistik pro Gerät | `id` (öffentliche Geräte-ID, 16 Hex), `name`, `word`, `games`, `wins`, `rounds`, `last_seen`, `listed` (nur gelistet, wer eingewilligt hat) |
 | `winning_lines` | Siegersätze für die Ruhmeshalle | `id`, `player_id`, `sentence`, `created_at` |
 
 Der Server legt die Tabellen beim Start an (`CREATE TABLE IF NOT EXISTS`).

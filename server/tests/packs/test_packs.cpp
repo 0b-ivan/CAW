@@ -298,3 +298,15 @@ TEST_CASE("manifests may name a joker list; a broken one skips the pack") {
   CHECK(library.find("gone") == nullptr);
   std::filesystem::remove_all(root);
 }
+
+TEST_CASE("only cards of public packs count as public") {
+  PackLibrary library;
+  REQUIRE(library.add(pack("test", "de", "typ,text\nb,Testfrage 1 ___.\nw,Testantwort 1\n")));
+  REQUIRE(library.add(
+      pack("custom-ab12cd-1", "de", "typ,text\nb,Eigene Frage ___.\nw,Eigene Antwort\n")));
+  CHECK(library.isPublicCard("Testfrage 1 ___."));
+  CHECK(library.isPublicCard("Testantwort 1"));
+  CHECK_FALSE(library.isPublicCard("Eigene Antwort"));
+  CHECK_FALSE(library.isPublicCard("Eigene Frage ___."));
+  CHECK_FALSE(library.isPublicCard("Testantwort"));
+}

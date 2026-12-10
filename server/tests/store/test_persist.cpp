@@ -339,11 +339,25 @@ TEST_CASE("saving a changed room extends the in-memory lifetime alongside Redis"
   CHECK(restored.find(room.code, start + 161min) == nullptr);
 }
 
+TEST_CASE("rooms saved before the Wall of Fame was opt-in keep their players in it") {
+  const caw::RoomRecord record{"de",         "0123456789abcdef0123456789abcdef", {"test"},
+                               R"({"a":1})", {{"00000000000000aa", 7}},          {},
+                               false};
+  auto saved = nlohmann::json::parse(caw::Messages::saveRoom(record));
+  saved["identities"][0].erase("fame");
+  const auto loaded = caw::Messages::loadRoom(saved.dump());
+  REQUIRE(loaded);
+  CHECK(loaded->identities[0].fame);
+}
+
 TEST_CASE("room records keep language, host token and state together") {
-  const caw::RoomRecord record{
-      "de",         "0123456789abcdef0123456789abcdef", {"test"},
-      R"({"a":1})", {{"00000000000000aa", 7}, {}},      {{"Ada", "Ein ganzer Satz."}},
-      true};
+  const caw::RoomRecord record{"de",
+                               "0123456789abcdef0123456789abcdef",
+                               {"test"},
+                               R"({"a":1})",
+                               {{"00000000000000aa", 7}, {"00000000000000bb", 3, false}},
+                               {{"Ada", "Ein ganzer Satz."}},
+                               true};
   const auto loaded = caw::Messages::loadRoom(caw::Messages::saveRoom(record));
   REQUIRE(loaded);
   CHECK(loaded->language == "de");
@@ -352,7 +366,8 @@ TEST_CASE("room records keep language, host token and state together") {
   REQUIRE(loaded->identities.size() == 2);
   CHECK(loaded->identities[0].playerId == "00000000000000aa");
   CHECK(loaded->identities[0].word == 7);
-  CHECK(loaded->identities[1].playerId.empty());
+  CHECK(loaded->identities[0].fame);
+  CHECK_FALSE(loaded->identities[1].fame);  // did not choose the Wall of Fame
   REQUIRE(loaded->lines.size() == 1);
   CHECK(loaded->lines[0].sentence == "Ein ganzer Satz.");
   CHECK(loaded->locked);

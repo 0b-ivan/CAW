@@ -186,6 +186,11 @@ void Server::registerFeedbackRoute(uWS::App& app) {
       // Card reports and +1 come in bursts during a game, so they have their own, wider limit.
       const bool quick = feedback->message.kind == "card" || feedback->message.kind == "vote";
       if (!allowedFor(quick ? cardReportLimit_ : feedbackLimit_, client, response)) return;
+      // A report goes public, so it may only quote cards that are public anyway.
+      if (feedback->message.kind == "card" && !packs_.isPublicCard(feedback->message.card)) {
+        jsonReply(response, "422 Unprocessable Entity", Messages::errorResponse("card_not_public"));
+        return;
+      }
       try {
         feedback->message.ticket = Codes::playerId();
       } catch (const std::exception&) {
@@ -256,6 +261,30 @@ void Server::registerSessionRoutes(uWS::App& app) {
   app.get("/api/fame", [this](auto* response, auto*) {
     const std::string fame = fame_.get();
     jsonReply(response, "200 OK", fame.empty() ? Messages::fame({}, {}) : fame);
+  });
+  // Leaving the Wall of Fame: the device id is the only proof there is, and it is never
+  // shown to anyone else. Running matches stop counting it at once.
+  app.post("/api/fame/forget", [this](auto* response, auto* request) {
+    if (!admitted(createLimit_, response, request)) return;
+    auto body = std::make_shared<RequestBody>();
+    response->onAborted([body]() { body->content.clear(); });
+    response->onData([this, response, body](std::string_view chunk, bool final) {
+      if (body->content.size() + chunk.size() > 256) body->tooLarge = true;
+      if (!body->tooLarge) body->content.append(chunk);
+      if (!final) return;
+      const auto player = body->tooLarge ? std::nullopt : Messages::readPlayerId(body->content);
+      if (!player) {
+        jsonReply(response, "400 Bad Request", Messages::errorResponse("invalid_player"));
+        return;
+      }
+      for (auto& [code, session] : sessions_.all())
+        if (session->forgetFame(*player)) deliver(code, *session);
+      HistoryEvent forget;
+      forget.kind = HistoryEvent::Kind::Forget;
+      forget.playerId = *player;
+      persist_.pushHistory({forget});
+      jsonReply(response, "202 Accepted", R"({"ok":true})");
+    });
   });
   app.get("/api/packs", [this](auto* response, auto*) {
     jsonReply(response, "200 OK", Messages::packCatalog(packs_.packs()));

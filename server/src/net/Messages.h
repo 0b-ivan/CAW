@@ -69,6 +69,8 @@ class Messages {
   // Nothing if any field is missing, extra, too long, or carries control characters
   // (text and context may hold line breaks). Version ≤ 64, browser ≤ 512 bytes.
   static std::optional<FeedbackRequest> readFeedback(std::string_view body);
+  // {"player": "<16 hex>"}: the device id that leaves the Wall of Fame.
+  static std::optional<std::string> readPlayerId(std::string_view body);
   // {"ok":true,"ticket":"..."}: the sender keeps the ticket to look up the status.
   static std::string feedbackAccepted(std::string_view ticket);
   static std::string proposalQueue(const std::vector<CardProposal>& proposals);

@@ -358,6 +358,23 @@ std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
   }
 }
 
+std::optional<std::string> Messages::readPlayerId(std::string_view body) {
+  try {
+    const json request = json::parse(body);
+    if (!request.is_object() || request.size() != 1 || !request.contains("player") ||
+        !request.at("player").is_string())
+      return std::nullopt;
+    const std::string player = request.at("player").get<std::string>();
+    // Same form as Codes::validPlayerId: 16 hex digits, not all zero.
+    const bool hex =
+        player.size() == 16 && player.find_first_not_of("0123456789abcdef") == std::string::npos;
+    if (!hex || player == "0000000000000000") return std::nullopt;
+    return player;
+  } catch (const json::exception&) {
+    return std::nullopt;
+  }
+}
+
 std::string Messages::feedbackAccepted(std::string_view ticket) {
   return json{{"ok", true}, {"ticket", std::string(ticket)}}.dump();
 }
@@ -373,7 +390,8 @@ std::string Messages::proposalQueue(const std::vector<CardProposal>& proposals) 
 std::string Messages::saveRoom(const RoomRecord& room) {
   json identities = json::array();
   for (const Identity& identity : room.identities)
-    identities.push_back({{"player", identity.playerId}, {"word", identity.word}});
+    identities.push_back(
+        {{"player", identity.playerId}, {"word", identity.word}, {"fame", identity.fame}});
   json lines = json::array();
   for (const MatchLine& line : room.lines)
     lines.push_back({{"name", line.name}, {"sentence", line.sentence}});
@@ -454,8 +472,10 @@ std::optional<RoomRecord> Messages::loadRoom(std::string_view text) {
       }
     }
     for (const json& identity : record.at("identities"))
-      room.identities.push_back(
-          {identity.at("player").get<std::string>(), identity.at("word").get<std::uint8_t>()});
+      // Rooms saved before the Wall of Fame was opt-in: their players were all in it.
+      room.identities.push_back({identity.at("player").get<std::string>(),
+                                 identity.at("word").get<std::uint8_t>(),
+                                 identity.value("fame", true)});
     for (const json& line : record.at("lines"))
       room.lines.push_back(
           {line.at("name").get<std::string>(), line.at("sentence").get<std::string>()});
