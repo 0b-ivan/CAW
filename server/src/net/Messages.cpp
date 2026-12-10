@@ -253,6 +253,58 @@ std::optional<ProposalDecision> Messages::readProposalDecision(std::string_view 
   }
 }
 
+namespace {
+// Tabs and line breaks only where a person writes prose; nowhere in the other fields.
+bool plainText(const std::string& value, bool lineBreaks) {
+  for (const char c : value) {
+    const auto byte = static_cast<unsigned char>(c);
+    if (lineBreaks && (c == '\n' || c == '\t')) continue;
+    if (byte < 0x20 || byte == 0x7f) return false;
+  }
+  return true;
+}
+
+// UTF-8 continuation bytes start with 10; every other byte starts a character.
+std::size_t characters(const std::string& value) {
+  return static_cast<std::size_t>(std::count_if(value.begin(), value.end(), [](char c) {
+    return (static_cast<unsigned char>(c) & 0xc0) != 0x80;
+  }));
+}
+
+std::string trimmed(const std::string& value) {
+  const auto first = value.find_first_not_of(" \t\n");
+  if (first == std::string::npos) return {};
+  return value.substr(first, value.find_last_not_of(" \t\n") - first + 1);
+}
+}  // namespace
+
+// json::parse already rejects invalid UTF-8, so every accepted string is valid text.
+std::optional<FeedbackRequest> Messages::readFeedback(std::string_view body) {
+  try {
+    const json request = json::parse(body);
+    if (!request.is_object() || request.size() != 5) return std::nullopt;
+    for (const char* field : {"kind", "text", "version", "browser", "website"})
+      if (!request.contains(field) || !request.at(field).is_string()) return std::nullopt;
+    FeedbackRequest result;
+    Feedback& message = result.message;
+    message.kind = request.at("kind").get<std::string>();
+    message.text = trimmed(request.at("text").get<std::string>());
+    message.version = request.at("version").get<std::string>();
+    message.browser = request.at("browser").get<std::string>();
+    result.honeypotFilled = !request.at("website").get<std::string>().empty();
+    if (message.kind != "bug" && message.kind != "idea") return std::nullopt;
+    const std::size_t length = characters(message.text);
+    if (length < kFeedbackMinCharacters || length > kFeedbackMaxCharacters ||
+        !plainText(message.text, true))
+      return std::nullopt;
+    if (message.version.size() > 64 || !plainText(message.version, false)) return std::nullopt;
+    if (message.browser.size() > 512 || !plainText(message.browser, false)) return std::nullopt;
+    return result;
+  } catch (const json::exception&) {
+    return std::nullopt;
+  }
+}
+
 std::string Messages::proposalQueue(const std::vector<CardProposal>& proposals) {
   json items = json::array();
   for (const CardProposal& item : proposals)

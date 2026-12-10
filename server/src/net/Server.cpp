@@ -100,6 +100,10 @@ Server::Server(SessionRegistry& sessions, const PackLibrary& packs, const FameCa
       // Keep the production burst at five; a raised test limit must also raise capacity.
       createLimit_(requestsPerMinute / 10, std::max(5.0, requestsPerMinute / 60)),
       roomLimit_(requestsPerMinute, requestsPerMinute / 2),
+      // In production three messages at once, then one every three minutes or so.
+      feedbackLimit_(requestsPerMinute / 200, std::max(3.0, requestsPerMinute / 600)),
+      // All visitors together: a flood from many addresses cannot fill the database.
+      feedbackTotal_(kFeedbackPerHour / 60.0, kFeedbackPerHour / 3.0),
       stop_(stop),
       freezeTimeout_(freezeTimeout) {}
 
@@ -117,6 +121,7 @@ bool Server::admitted(RateLimiter& limiter, uWS::HttpResponse<false>* response,
 
 void Server::registerRoutes(uWS::App& app) {
   registerQuiesceRoute(app);
+  registerFeedbackRoute(app);
   registerSessionRoutes(app);
   // Register the exact probe route before the session-code wildcard.
   registerProbeSocket(app);
@@ -136,6 +141,48 @@ void Server::registerQuiesceRoute(uWS::App& app) {
       return;
     }
     jsonReply(response, "200 OK", R"({"status":"saved"})");
+  });
+}
+
+// Anyone may write without an account, so every limit is checked before anything is kept.
+// No address or device id goes with the message.
+void Server::registerFeedbackRoute(uWS::App& app) {
+  app.post("/api/feedback", [this](auto* response, auto* request) {
+    if (!admitted(feedbackLimit_, response, request)) return;
+    auto body = std::make_shared<RequestBody>();
+    response->onAborted([body]() { body->content.clear(); });
+    response->onData([this, response, body](std::string_view chunk, bool final) {
+      // 4000 characters of up to four bytes each, plus version, browser and JSON.
+      constexpr std::size_t kMaxBytes = 24 * 1024;
+      if (!body->tooLarge) {
+        if (chunk.size() > kMaxBytes - body->content.size())
+          body->tooLarge = true;
+        else
+          body->content.append(chunk);
+      }
+      if (!final) return;
+      if (body->tooLarge) {
+        jsonReply(response, "413 Payload Too Large", Messages::errorResponse("body_too_large"));
+        return;
+      }
+      auto feedback = Messages::readFeedback(body->content);
+      if (!feedback) {
+        jsonReply(response, "400 Bad Request", Messages::errorResponse("invalid_feedback"));
+        return;
+      }
+      // A bot that filled the hidden field gets the same answer, so it learns nothing.
+      if (feedback->honeypotFilled) {
+        jsonReply(response, "201 Created", R"({"ok":true})");
+        return;
+      }
+      if (!feedbackTotal_.allow("all", millisNow())) {
+        ++metrics_.rateLimited;
+        jsonReply(response, "429 Too Many Requests", Messages::errorResponse("rate_limited"));
+        return;
+      }
+      persist_.pushFeedback(std::move(feedback->message));
+      jsonReply(response, "201 Created", R"({"ok":true})");
+    });
   });
 }
 

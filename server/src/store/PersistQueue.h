@@ -1,5 +1,5 @@
 // Hands room snapshots and statistics from the game thread to one background thread
-// that saves them: Redis for the snapshots, Postgres for the statistics.
+// that saves them: Redis for the snapshots, Postgres for the statistics and feedback.
 #pragma once
 
 #include <chrono>
@@ -26,6 +26,8 @@ class PersistQueue final {
   void push(const std::string& code, std::string snapshot);
   // Statistics are never replaced, only appended.
   void pushHistory(std::vector<HistoryEvent> events);
+  // Feedback from the website, saved like statistics.
+  void pushFeedback(Feedback message);
   // True once Redis has accepted every room snapshot pushed so far, including a write
   // still in flight. The caller must stop changing rooms first. False on timeout, and
   // for good once shutdown has given up on a write.
@@ -43,6 +45,7 @@ class PersistQueue final {
   std::condition_variable saved_;               // a batch finished, successfully or not
   std::map<std::string, std::string> waiting_;  // code → newest snapshot
   std::vector<HistoryEvent> events_;
+  std::vector<Feedback> feedback_;
   bool stopping_ = false;
   bool saving_ = false;   // a batch is being written; waiting_ may already be empty
   bool dropped_ = false;  // shutdown gave up on snapshots Redis never accepted
