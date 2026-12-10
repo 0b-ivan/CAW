@@ -686,7 +686,7 @@ und das **bestehende \`backups\`-Volume**, ohne Zugriff auf Docker-Socket,
 Postgres-Passwort oder Produktions-Volumes von Redis. Er liest über die
 interne Redis-Verbindung mit \`redis-cli --rdb\` einen konsistenten
 Snapshot, schreibt zuerst \`.part\`, veröffentlicht nur vollständig
-übertragene Dateien atomar und löscht vollständige RDBs nach 14 Tagen.
+übertragene Dateien atomar und löscht vollständige RDBs nach 3 Tagen (Datenschutz: Namen und eigene Karten).
 Dateien enthalten private Spielzustände und sind mit \`umask 077\`
 nur für den Backup-Eigentümer lesbar. Bei Fehlschlag wird nach einer
 Stunde erneut versucht; ein erfolgreicher Versuch setzt den 24-h-Takt fort.

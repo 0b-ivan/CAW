@@ -15,7 +15,11 @@ Betreiber: bin/feedback pending ─► approve <id> | reject <id> ◄───�
 GitHub Actions `feedback-issues.yml` (alle 5 min, SSH auf Hetzner) ◄─┘
   bin/feedback export (nur freigegebene) ─► bin/feedback-issues.py open ─► Issue (Label feedback)
   bin/feedback mark   ◄─ Issue-Nummer zurück an die Meldung
+  bin/feedback withdrawn ─► bin/feedback-issues.py withdraw ─► Issue leeren, schließen
+  bin/feedback forget  ◄─ zurückgezogene Zeilen löschen
+  bin/feedback-issues.py expire ─► 30 Tage geschlossene Issues ohne Kontext und Browser
   bin/feedback published ─► bin/feedback-issues.py status ─► web/feedback-status.json
+                         └► bin/feedback-issues.py notify ─► Issue „betrieb“ an den Owner
 ```
 
 - **Einstiege:** `/feedback.html` und im Spiel `≡` → FEEDBACK bzw. KARTE MELDEN.
@@ -25,7 +29,7 @@ GitHub Actions `feedback-issues.yml` (alle 5 min, SSH auf Hetzner) ◄─┘
   (Spielphase, Packs, Bildschirm, letzte Fehler; vor dem Senden sichtbar),
   Karte und Grund, Ticket, Freigabe (`approved`), Issue-Nummer. **Keine IP, keine
   Geräte-ID, keine Rolle.** Löschung nach 180 Tagen (`PostgresStore::kKeepDays`),
-  Backups nach 14 weiteren Tagen.
+  Postgres-Backups nach 14 weiteren Tagen.
 - **Im Issue:** Text, Karte, Anmerkung, Kontext, Version und der Browser nur grob
   („Chrome 158 / macOS“, `short_browser`). Der volle User-Agent bleibt in Postgres.
 - **Skriptfehler** gehen nur bis zum ersten Anführungszeichen mit (`errorKind` in
@@ -33,7 +37,20 @@ GitHub Actions `feedback-issues.yml` (alle 5 min, SSH auf Hetzner) ◄─┘
 - **Kartenmeldungen** nur für Karten aus öffentlichen Packs; eigene Karten einer
   Runde lehnt der Server mit 422 ab (`PackLibrary::isPublicCard`).
 - **Ticket:** Jede Meldung bekommt eine zufällige 16-stellige Hex-Kennung;
-  `/feedback.html?t=<ticket>` zeigt, was daraus wurde (DEINE MELDUNGEN).
+  `/feedback.html?t=<ticket>` zeigt, was daraus wurde (DEINE MELDUNGEN). Das
+  Ticket ist ein Geheimnis, denn es zieht die Meldung zurück: Die öffentliche
+  `feedback-status.json` nennt nur seinen SHA-256 (`ticket_key`), die Seite
+  hasht ihre eigenen Tickets genauso.
+- **Zurückziehen:** Knopf ZURÜCKZIEHEN neben jeder eigenen Meldung →
+  `POST /api/feedback/withdraw {"ticket"}` (immer 202, damit niemand Tickets
+  durchprobieren kann). Unfreigegeben: Zeile sofort gelöscht. Sonst behält die
+  Zeile nur Art und Issue-Nummer (`withdrawn`), bis der Workflow das Issue
+  geleert hat: eigener +1-Kommentar → gelöscht; eigenes Issue → Body ersetzt,
+  Label `zurückgezogen`, geschlossen (offen, wenn andere dieselbe Karte gemeldet
+  haben). Danach `bin/feedback forget`. **Endgültig löschen musst du von Hand**,
+  weil GitHub den Bearbeitungsverlauf zeigt; das Betreiber-Issue erinnert daran.
+- **Löschfrist im Issue:** 30 Tage nach dem Schließen entfernt der Workflow
+  Kontext, Version und Browser aus dem Body (`expire`). Der Text bleibt.
 - **Doppelte Kartenmeldung:** Gibt es zur Karte schon ein offenes Issue, wird
   ein Kommentar daraus statt eines neuen Issues.
 - **Speichern schlägt fehl:** Der Server antwortet 503 und versucht es weiter;
@@ -59,7 +76,12 @@ nicht (VPN, CGNAT). Eine zusätzliche Cloudflare-Regel ist offen:
 
 - **Nichts geht ungelesen raus.** Neue Meldungen warten, bis du sie freigibst
   (`bin/feedback pending`, dann `approve` oder `reject`). Die Feedback-Seite zeigt
-  „N Meldung(en) warten auf Freigabe“. Eine Benachrichtigung gibt es noch nicht.
+  „N Meldung(en) warten auf Freigabe“. Solange etwas wartet oder ein
+  zurückgezogenes Issue gelöscht werden muss, hält der Workflow ein Issue mit
+  dem Label `betrieb` offen, dir zugewiesen (GitHub schickt dir dafür eine
+  Benachrichtigung). Jede neu wartende Meldung gibt einen Kommentar, also
+  noch eine Benachrichtigung. Ist nichts mehr zu tun, schließt er es. Im Issue
+  stehen nur Zahlen und Issue-Nummern, nie Text von Besuchern.
   +1 haben keinen Freitext und laufen ohne Freigabe.
 - Was einmal als Issue steht, bleibt in der öffentlichen Bearbeitungshistorie,
   auch nach dem Umbenennen oder Bearbeiten. Im Zweifel `reject`.
@@ -82,7 +104,7 @@ COMPOSE_PROJECT_NAME=caw bin/feedback approve 17 18
 COMPOSE_PROJECT_NAME=caw bin/feedback reject 19    # löscht, ohne zu veröffentlichen
 ```
 
-`export`, `mark` und `published` ruft nur der Workflow auf.
+`export`, `mark`, `published`, `withdrawn` und `forget` ruft nur der Workflow auf.
 
 ## Wenn nichts ankommt
 
