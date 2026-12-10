@@ -19,7 +19,7 @@ const texts = {
 
     players: 'SPIELER · {0} VON MIND. 3', waitForHost: 'WARTE AUF HOST',
     start: '[ START ]', needPlayers: 'NOCH {0} SPIELER', ready: 'BEREIT',
-    copyLink: '[ LINK KOPIEREN ]', share: '[ TEILEN ]', copied: 'LINK KOPIERT',
+    copyLink: '[ KOPIEREN ]', share: '[ TEILEN ]', copied: 'LINK KOPIERT',
     copyFailed: 'KOPIEREN NICHT MÖGLICH', qrLabel: 'QR-Code für den Session-Link',
     inviteAddressLabel: 'ADRESSE FÜR MITSPIELER', inviteAddressNeeded: 'LAN-IP ODER ERREICHBARE URL EINTRAGEN',
     editInvite: 'EINLADUNGSADRESSE BEARBEITEN / SCHLIESSEN',
@@ -141,7 +141,7 @@ const texts = {
     pageOf: '{0}/{1}', previous: 'Vorherige Seite', nextPage: 'Nächste Seite',
     bigScreen: 'BIG SCREEN', bigScreenButton: '[ BIG SCREEN ]',
     bigScreenText: 'Am Fernseher oder Laptop öffnen: zeigt Frage, Uhr und Sätze für alle.',
-    copyScreenLink: '[ LINK KOPIEREN ]', openScreen: '[ ÖFFNEN ]', screenQrLabel: 'QR-Code für den Big-Screen-Link',
+    copyScreenLink: '[ KOPIEREN ]', openScreen: '[ ÖFFNEN ]', screenQrLabel: 'QR-Code für den Big-Screen-Link',
     screenTitle: 'C/A/W · Big Screen {0}', screenJoin: 'HANDY SCANNEN ODER CODE EINGEBEN',
     submittedBar: 'ABGEGEBEN', fullscreen: '[ VOLLBILD ]',
 
@@ -171,7 +171,7 @@ const texts = {
 
     players: 'PLAYERS · {0} OF MIN 3', waitForHost: 'WAITING FOR THE HOST',
     start: '[ START ]', needPlayers: '{0} MORE PLAYERS', ready: 'READY',
-    copyLink: '[ COPY LINK ]', share: '[ SHARE ]', copied: 'LINK COPIED',
+    copyLink: '[ COPY ]', share: '[ SHARE ]', copied: 'LINK COPIED',
     copyFailed: 'COPYING NOT POSSIBLE', qrLabel: 'QR code for the session link',
     inviteAddressLabel: 'ADDRESS FOR PLAYERS', inviteAddressNeeded: 'ENTER REACHABLE LAN IP OR URL',
     editInvite: 'EDIT / CLOSE INVITE ADDRESS',
@@ -293,7 +293,7 @@ const texts = {
     pageOf: '{0}/{1}', previous: 'Previous page', nextPage: 'Next page',
     bigScreen: 'BIG SCREEN', bigScreenButton: '[ BIG SCREEN ]',
     bigScreenText: 'Open on a TV or laptop: shows prompt, clock and sentences for everyone.',
-    copyScreenLink: '[ COPY LINK ]', openScreen: '[ OPEN ]', screenQrLabel: 'QR code for the big screen link',
+    copyScreenLink: '[ COPY ]', openScreen: '[ OPEN ]', screenQrLabel: 'QR code for the big screen link',
     screenTitle: 'C/A/W · Big Screen {0}', screenJoin: 'SCAN WITH YOUR PHONE OR ENTER THE CODE',
     submittedBar: 'SUBMITTED', fullscreen: '[ FULL SCREEN ]',
 
