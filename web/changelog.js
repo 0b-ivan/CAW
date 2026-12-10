@@ -3,6 +3,16 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.7.1',
+    date: '2026-12-10',
+    de: [
+      'Neue Doku im Repo: Spielregeln und Modi, Kartenformat für eigene Packs, Feedback-Weg und Betrieb an einem Einstieg (docs/README.md).',
+    ],
+    en: [
+      'New docs in the repository: rules and modes, card format for your own packs, the feedback path and operations, all from one entry point (docs/README.md).',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-10',
     de: [
