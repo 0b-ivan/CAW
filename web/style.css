@@ -1695,3 +1695,41 @@ mark.answer-tape.answer-tape--joker {
   .landing-footer { flex-direction: row; align-items: center; column-gap: 18px; }
   .footer-meta { flex: 1; }
 }
+
+/* ---------- Nine to twelve players ---------- */
+/* A full table must fit a 320 px phone and a TV without scrolling: lists with more
+   than eight entries get two columns of compact rows; long names end in "…". */
+.roster:has(> li:nth-child(9)), .bars:has(> li:nth-child(9)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  grid-auto-rows: max-content;
+}
+.roster:has(> li:nth-child(9)) li, .scores:has(> li:nth-child(9)) li, .bars:has(> li:nth-child(9)) li {
+  min-height: 0;
+  padding: 5px 2px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scores:has(> li:nth-child(9)) li > span:first-child, .bars:has(> li:nth-child(9)) li > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The standings come first; the match's winning sentences below scroll instead. */
+.bars:has(> li:nth-child(9)) { flex-shrink: 0; }
+.screen-plays.three-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: .2em;
+}
+.screen-bars:has(> li:nth-child(9)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 4vw;
+  font-size: 1.2em;
+}
+.screen-bars:has(> li:nth-child(9)) li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
