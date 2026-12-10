@@ -1,0 +1,17 @@
+{
+  "_comment": "German adaptation of Cards Against Downtime by Paessler AG (2017). The original has no license; used without explicit consent, see ATTRIBUTION.md.",
+  "packs": [
+    {
+      "id": "downtime",
+      "file": "downtime.csv",
+      "title": "Downtime",
+      "language": "de",
+      "license": "Keine Lizenz, Nutzung ohne ausdrückliche Zustimmung",
+      "rightsHolder": "Paessler AG, heute Paessler GmbH (Vorlage Cards Against Downtime, 2017); Bearbeitung: CAW",
+      "sourceUrl": "https://www.paessler.com/",
+      "defaultSelected": false,
+      "awsMode": true,
+      "jokers": "jokers.txt"
+    }
+  ]
+}
