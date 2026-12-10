@@ -747,9 +747,43 @@ div.choice { min-height: 48px; }
 /* Off screen, not display:none, so bots that skip hidden fields still fill it. */
 .feedback-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 /* In the game menu: the exact context a report sends, readable before sending. */
-.feedback-context { font-size: 12px; padding: 8px 0; }
-.feedback-context summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
-.feedback-context pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+/* In-game FEEDBACK and REPORT A CARD: one readable column, a label above each block. */
+.feedback-panel { display: flex; flex-direction: column; gap: 8px; max-width: 720px; padding-top: 4px; }
+.feedback-panel .feedback-label { margin: 12px 0 0; }
+.feedback-panel .feedback-label:first-child { margin-top: 4px; }
+.feedback-panel .proposal-content { margin: 4px 0 0; }
+.feedback-panel .feedback-input { min-height: 120px; }
+.feedback-panel .feedback-counter { font-size: 12px; text-align: right; margin-top: -4px; }
+.feedback-fold { border-block: var(--line); padding: 0; }
+.feedback-fold summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
+.feedback-fold p { margin: 0 0 12px; padding-left: 2ch; }
+.feedback-fold .info-list { margin: 0 0 12px; }
+.feedback-lists { display: flex; flex-direction: column; }
+.feedback-fold + .feedback-fold { border-top: 0; }
+.info-content .feedback-fold p { margin: 0 0 12px; }
+.feedback-fold summary { list-style: none; letter-spacing: .05em; }
+.feedback-fold summary::-webkit-details-marker { display: none; }
+.feedback-fold summary::before { content: '+'; width: 2ch; flex: none; }
+.feedback-fold[open] summary::before { content: '−'; }
+/* A small "?" that folds out an explanation; same look as the card sources in the lobby. */
+.help-toggle summary { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px;
+  list-style: none; cursor: pointer; }
+.help-toggle summary::-webkit-details-marker { display: none; }
+.help-toggle summary span { display: inline-grid; place-items: center; width: 24px; height: 24px;
+  border: var(--line); font-size: 13px; font-weight: 700; }
+.help-toggle[open] summary span { background: var(--ink); color: var(--paper); }
+.help-toggle summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.help-body { display: flex; flex-direction: column; gap: 8px; padding: 0 0 8px; font-size: 12px; }
+.help-body p { margin: 0; }
+.help-body a { text-decoration: underline; }
+.feedback-sent { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.feedback-panel .menu-note { padding: 0; }
+.feedback-send { width: 100%; min-height: 48px; margin-top: 4px; border: var(--line); }
+.feedback-status:empty { display: none; }
+.feedback-status { padding: 8px 0; border-block: var(--line); font-weight: 700; }
+.feedback-status a { display: flex; align-items: center; min-height: 48px; width: fit-content; font-weight: 400; }
+.menu-back { justify-content: flex-start; }
 .menu-row.flag-card { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .feedback-choice { min-height: 48px; min-width: 0; }
 /* Footer links get the same 48px touch target as every other control. */

@@ -141,3 +141,21 @@ export const rememberTicket = (ticket) => isTicket(ticket) && store(TICKETS, [..
 export const votedIssues = () => stored(VOTES).filter(Number.isInteger);
 export const rememberVote = (issue) => store(VOTES, [...votedIssues().filter((n) => n !== issue), issue]);
 export const statusUrl = (ticket) => `${location.origin}/feedback.html?t=${ticket}`;
+
+// A small "?" that folds out an explanation: what is sent and where it goes.
+// The same look as the card sources in the lobby; the label is for screen readers.
+export function helpToggle(label, ...children) {
+  const toggle = document.createElement('details');
+  toggle.className = 'help-toggle';
+  const summary = document.createElement('summary');
+  summary.setAttribute('aria-label', label);
+  const mark = document.createElement('span');
+  mark.setAttribute('aria-hidden', 'true');
+  mark.textContent = '?';
+  summary.append(mark);
+  const body = document.createElement('div');
+  body.className = 'help-body';
+  body.append(...children);
+  toggle.append(summary, body);
+  return toggle;
+}

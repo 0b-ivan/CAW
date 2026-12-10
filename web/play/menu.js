@@ -383,5 +383,8 @@ function confirmRow(app, actions, key, label, onConfirm, value = '') {
 }
 
 function backRow(actions) {
-  return row(t('backRow'), '‹', () => actions.openMenuPage('main'));
+  // The arrow points where the row goes, on the side it goes to.
+  const button = row(`‹ ${t('backRow')}`, '', () => actions.openMenuPage('main'));
+  button.classList.add('menu-back');
+  return button;
 }
