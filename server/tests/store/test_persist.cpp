@@ -1,6 +1,7 @@
 // Snapshots reach the store in the background, newest per room, all of them on stop.
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <map>
@@ -379,6 +380,12 @@ TEST_CASE("pending proposals survive Redis restore and remain private") {
 
   const std::string saved = first.snapshot(room.code);
   CHECK(saved.find("Private Testfrage") != std::string::npos);
+  CHECK(nlohmann::json::parse(saved).at("schema") == 6);
+  // Rooms without proposals keep schema 5, which the previous release restores after a rollback.
+  const auto plain = nlohmann::json::parse(first.snapshot(other.code));
+  CHECK(plain.at("schema") == 5);
+  CHECK_FALSE(plain.contains("proposals"));
+  REQUIRE(caw::Messages::loadRoom(plain.dump()));
   auto old = nlohmann::json::parse(saved);
   old["schema"] = 5;
   old.erase("proposals");
@@ -401,6 +408,14 @@ TEST_CASE("pending proposals survive Redis restore and remain private") {
   REQUIRE(restored.customCards(room.code));
   CHECK(restored.customCards(room.code)->prompts.front().text == "Private Testfrage ___?");
   CHECK_FALSE(restored.reviewProposal(room.code, id, true));
+  // An approved proposal is as private as an editor pack: never selected for another room.
+  const caw::CardPack* approved = restored.customCards(room.code);
+  CHECK_FALSE(approved->defaultSelected);
+  CHECK(approved->license == "User supplied");
+  CHECK(approved->rightsHolder == "Session host");
+  const auto next = restored.create("de");
+  const auto nextPacks = restored.find(next.code)->packs();
+  CHECK(std::find(nextPacks.begin(), nextPacks.end(), approved->id) == nextPacks.end());
 }
 
 TEST_CASE("moderation rejects oversized queues, stale tickets and running games") {

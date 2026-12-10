@@ -98,6 +98,12 @@ bool SessionRegistry::updateCustomCards(std::string_view code, CardPack pack) {
   pack.id = id;
   pack.language = room.language;
   pack.title = room.language == "en" ? "Custom cards" : "Eigene Karten";
+  // Every room pack is private, whether it came from the editor or from a proposal:
+  // never in another room's default selection, and credited to the host.
+  pack.license = "User supplied";
+  pack.rightsHolder = "Session host";
+  pack.sourceUrl = "local";
+  pack.defaultSelected = false;
   if (!packs_.add(std::move(pack))) return false;
   selected.push_back(id);
   if (!session->activatePacks(selected, millisNow())) {

@@ -273,18 +273,24 @@ std::string Messages::saveRoom(const RoomRecord& room) {
     custom = json::parse(customCards(&*room.customPack));
     custom["id"] = room.customPack->id;
   }
-  json proposals = json::array();
-  for (const CardProposal& item : room.proposals)
-    proposals.push_back({{"id", item.id},
-                         {"author", item.author},
-                         {"type", item.type},
-                         {"text", item.text},
-                         {"seat", item.seat}});
-  const std::string head =
-      json{{"schema", 6},           {"language", room.language}, {"hostToken", room.hostToken},
-           {"packs", room.packs},   {"identities", identities},  {"lines", lines},
-           {"locked", room.locked}, {"custom", custom},          {"proposals", proposals}}
-          .dump();
+  json record = {
+      {"schema", 5},           {"language", room.language}, {"hostToken", room.hostToken},
+      {"packs", room.packs},   {"identities", identities},  {"lines", lines},
+      {"locked", room.locked}, {"custom", custom}};
+  // Schema 6 only when proposals exist: a rollback to a server without proposals can then
+  // still restore every other room.
+  if (!room.proposals.empty()) {
+    json proposals = json::array();
+    for (const CardProposal& item : room.proposals)
+      proposals.push_back({{"id", item.id},
+                           {"author", item.author},
+                           {"type", item.type},
+                           {"text", item.text},
+                           {"seat", item.seat}});
+    record["schema"] = 6;
+    record["proposals"] = std::move(proposals);
+  }
+  const std::string head = record.dump();
   // room.state is already JSON text (saveState); spliced in rather than parsed again.
   return head.substr(0, head.size() - 1) + ",\"state\":" + room.state + "}";
 }
