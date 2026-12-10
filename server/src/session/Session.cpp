@@ -64,7 +64,7 @@ void Session::handle(ConnectionId connection, const Command& command, std::uint3
     }
   } else {
     if (hosts_.count(connection) == 0) return send(connection, Protocol::error("not_host"));
-    if (!hostCommand(command, now)) return send(connection, Protocol::error("rejected"));
+    if (!hostCommand(command, now)) return send(connection, Protocol::error(hostError(command)));
     // Seen cards change nothing anyone sees until the start.
     if (command.type == Command::Type::Recent) return;
   }
@@ -250,6 +250,15 @@ bool Session::kick(std::uint8_t seat) {
   // Tell the phone why before its socket goes.
   if (connection != kNoConnection) send(connection, Protocol::notice("kicked"), true);
   return true;
+}
+
+// The deck must cover the hands of everyone seated; with up to twelve
+// players a small pack or a strict category filter can fall short.
+std::string Session::hostError(const Command& command) const {
+  if (command.type == Command::Type::Start && game_.phase() == Phase::Lobby &&
+      game_.answersOn() < game_.answersNeeded(game_.seatedCount()))
+    return "deck_too_small";
+  return "rejected";
 }
 
 std::string Session::joinError(ConnectionId connection) const {

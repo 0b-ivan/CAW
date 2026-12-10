@@ -25,6 +25,24 @@ std::uint64_t number(const json& value, std::uint64_t maximum) {
 void arraySize(const json& value, std::size_t size) {
   if (!value.is_array() || value.size() != size) throw std::runtime_error("Invalid snapshot array");
 }
+// Servers before the 12-seat table saved exactly 8 seats and 8 pile slots and
+// accept nothing else. Snapshots keep that length while the room fits, so a
+// rollback still restores every room of up to 8 players; longer arrays appear
+// only when seats or plays beyond the 8th are in use.
+constexpr std::size_t kLegacySlots = 8;
+static_assert(kLegacySlots <= kPlayers && kLegacySlots <= kPileMax);
+std::size_t slotArray(const json& value, std::size_t maximum) {
+  if (!value.is_array() || value.size() < kLegacySlots || value.size() > maximum)
+    throw std::runtime_error("Invalid snapshot array");
+  return value.size();
+}
+std::size_t savedSeats(const Game& game) {
+  std::size_t seats = kLegacySlots;
+  const PublicView view = game.publicView();
+  for (std::size_t i = kLegacySlots; i < kPlayers; ++i)
+    if (view.players[i].seated) seats = i + 1;
+  return seats;
+}
 std::uint8_t seatNumber(const json& value, bool host = false) {
   const auto seat = number(value, kNone);
   if (seat >= kPlayers && seat != kNone && !(host && seat == kHost))
@@ -500,7 +518,8 @@ std::optional<RoomRecord> Messages::loadRoom(std::string_view text) {
 
 json Messages::saveGame(const Game& game) {
   json players = json::array();
-  for (const auto& player : game.players_) {
+  for (std::size_t i = 0; i < savedSeats(game); ++i) {
+    const auto& player = game.players_[i];
     players.push_back({{"name", player.name},
                        {"seated", player.seated},
                        {"connected", player.connected},
@@ -513,8 +532,8 @@ json Messages::saveGame(const Game& game) {
                        {"points", player.points}});
   }
   json pile = json::array();
-  for (const auto& play : game.pile_)
-    pile.push_back({{"author", play.author}, {"cards", play.cards}});
+  for (std::size_t i = 0; i < std::max<std::size_t>(kLegacySlots, game.plays_); ++i)
+    pile.push_back({{"author", game.pile_[i].author}, {"cards", game.pile_[i].cards}});
   return {
       {"rules",
        {{"hand", game.rules_.hand}, {"rounds", game.rules_.rounds}, {"rando", game.rules_.rando}}},
@@ -565,9 +584,10 @@ void Messages::loadGame(const json& state, Game& game) {
   game.enabled_ = number(state.at("enabled"), UINT16_MAX);
   game.requestedRounds_ = number(state.at("requestedRounds"), 255);
   const json& players = state.at("players");
-  arraySize(players, kPlayers);
+  const std::size_t seats = slotArray(players, kPlayers);
   unsigned seated = 0;
-  for (unsigned i = 0; i < kPlayers; ++i) {
+  for (std::size_t i = seats; i < kPlayers; ++i) game.players_[i] = Game::Player{};
+  for (unsigned i = 0; i < seats; ++i) {
     auto& player = game.players_[i];
     const json& value = players[i];
     const std::string name = value.at("name").get<std::string>();
@@ -600,8 +620,10 @@ void Messages::loadGame(const json& state, Game& game) {
     }
   }
   if (seated != game.count_) throw std::runtime_error("Invalid seat count");
-  arraySize(state.at("pile"), kPileMax);
-  for (unsigned i = 0; i < kPileMax; ++i) {
+  const std::size_t slots = slotArray(state.at("pile"), kPileMax);
+  if (game.plays_ > slots) throw std::runtime_error("Invalid play count");
+  for (std::size_t i = slots; i < kPileMax; ++i) game.pile_[i] = Game::Play{};
+  for (unsigned i = 0; i < slots; ++i) {
     const json& value = state.at("pile")[i];
     const auto author = number(value.at("author"), kNone);
     if (author >= kPlayers && author != kNone && author != kRando)
@@ -633,8 +655,10 @@ void Messages::loadGame(const json& state, Game& game) {
 json Messages::saveTable(const Table& table, std::uint32_t now) {
   const Settings& settings = table.settings_;
   json offline = json::array();
-  for (auto since : table.offlineSince_)
+  for (std::size_t i = 0; i < savedSeats(table.game_); ++i) {
+    const std::uint32_t since = table.offlineSince_[i];
     offline.push_back(since ? json(static_cast<std::uint32_t>(now - since)) : json(nullptr));
+  }
   return {{"settings",
            {{"hand", settings.hand},
             {"rounds", settings.rounds},
@@ -678,11 +702,12 @@ void Messages::loadTable(const json& state, Table& table, std::uint32_t now) {
   table.endedByHost_ = state.at("ended").get<bool>();
   table.pausedBy_ = seatNumber(state.at("pausedBy"), true);
   table.blockedOn_ = seatNumber(state.at("blockedOn"));
-  table.votes_ = number(state.at("votes"), 255);
+  table.votes_ = number(state.at("votes"), (1u << kPlayers) - 1);
   table.lastPhase_ = static_cast<Phase>(number(state.at("lastPhase"), 4));
   table.lastRound_ = number(state.at("lastRound"), UINT16_MAX);
-  arraySize(state.at("offline"), kPlayers);
-  for (unsigned i = 0; i < kPlayers; ++i) {
+  const std::size_t seats = slotArray(state.at("offline"), kPlayers);
+  for (std::size_t i = seats; i < kPlayers; ++i) table.offlineSince_[i] = 0;
+  for (unsigned i = 0; i < seats; ++i) {
     const json& elapsed = state.at("offline")[i];
     table.offlineSince_[i] = elapsed.is_null() ? 0 : now - number(elapsed, INT32_MAX);
     if (!elapsed.is_null() && !table.offlineSince_[i]) table.offlineSince_[i] = 1;
@@ -704,18 +729,20 @@ void Messages::copyTable(const Table& source, Table& target) {
 }
 json Messages::saveSeats(const Sessions& seats) {
   json result = json::array();
-  for (const auto& seat : seats.seats_)
+  for (std::size_t i = 0; i < savedSeats(seats.game_); ++i) {
+    const auto& seat = seats.seats_[i];
     result.push_back({{"registered", seat.registered},
                       {"connected", seat.connected},
                       {"connection", seat.connection},
                       {"revision", seat.revision},
                       {"secret", seat.secret}});
+  }
   return result;
 }
 void Messages::loadSeats(const json& state, Sessions& seats) {
-  arraySize(state, kPlayers);
+  const std::size_t count = slotArray(state, kPlayers);
   seats.reset();
-  for (unsigned i = 0; i < kPlayers; ++i) {
+  for (unsigned i = 0; i < count; ++i) {
     auto& seat = seats.seats_[i];
     const json& value = state[i];
     seat.registered = value.at("registered").get<bool>();

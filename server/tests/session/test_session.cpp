@@ -2,6 +2,8 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <set>
@@ -10,6 +12,7 @@
 
 #include "TestPacks.h"
 #include "net/Messages.h"
+#include "session/Codes.h"
 #include "session/RecentCards.h"
 #include "session/Session.h"
 
@@ -780,4 +783,119 @@ TEST_CASE("at most half of each pile is held back, and only in the lobby") {
   late.cards = {1, 2, 3};
   table.send(9, late);
   CHECK(table.last(9).at("code") == "rejected");
+}
+
+TEST_CASE("twelve players join, the thirteenth is turned away as full") {
+  Table table;
+  for (ConnectionId c = 1; c <= cardparty::kPlayers; ++c)
+    table.join(c, "Player " + std::to_string(c));
+  CHECK(table.session.seatedCount() == 12);
+  table.join(13, "Late");
+  CHECK(table.last(13).at("type") == "error");
+  CHECK(table.last(13).at("code") == "session_full");
+  CHECK(table.lastState(12).at("players").size() == 12);
+}
+
+TEST_CASE("a match of twelve deals, judges and saves seats beyond the eighth") {
+  Table table;
+  for (ConnectionId c = 1; c <= 12; ++c) table.join(c, "Player " + std::to_string(c));
+  table.claimHost(20);
+  table.host(20, Command::Type::Start);
+  ConnectionId juror = 0;
+  for (ConnectionId c = 1; c <= 12; ++c)
+    if (table.lastState(c).at("me").at("isJuror") == true) juror = c;
+  REQUIRE(juror == 1);  // seat 0 judges first, as with eight seats
+  for (ConnectionId c = 2; c <= 12; ++c) table.submit(c);
+  const json judging = table.lastState(juror);
+  CHECK(judging.at("phase") == "judging");
+  CHECK(judging.at("plays").size() == 12);  // eleven answers plus Rando: the pile needs 12 slots
+
+  // Twelve seats need longer arrays; they survive a restart.
+  const std::string saved = table.session.saveState(table.now);
+  CHECK(json::parse(saved).at("game").at("players").size() == 12);
+  Table after;
+  REQUIRE(after.session.loadState(saved, after.now));
+  CHECK(after.session.seatedCount() == 12);
+  const json again = json::parse(after.session.saveState(after.now));
+  CHECK(again.at("game").at("pile").size() == 12);
+  CHECK(again.at("seats").size() == 12);
+  CHECK(again.at("table").at("offline").size() == 12);
+}
+
+namespace {
+std::string legacySnapshot() {
+  std::ifstream file(CAW_FIXTURES_DIR "/legacy-8-seats-snapshot.json");
+  return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}
+// The resume token of a seat is its ticket secret in hex.
+std::string savedTicket(const json& snapshot, unsigned seat) {
+  std::vector<unsigned char> secret;
+  for (const json& byte : snapshot.at("seats")[seat].at("secret"))
+    secret.push_back(byte.get<unsigned char>());
+  return caw::Codes::toHex(secret.data(), secret.size());
+}
+}  // namespace
+
+TEST_CASE("a snapshot written by the eight-seat server loads and the round goes on") {
+  // Written by the server before the 12-seat table: 8 players, seat 0 judges,
+  // seats 1 and 2 (connections 2 and 3) and Rando have answered.
+  const std::string legacy = legacySnapshot();
+  REQUIRE(!legacy.empty());
+  const json snapshot = json::parse(legacy);
+  REQUIRE(snapshot.at("game").at("players").size() == 8);
+
+  Table after;
+  REQUIRE(after.session.loadState(legacy, after.now));
+  CHECK(after.session.seatedCount() == 8);
+  // Saved again it keeps the eight-seat format, so a rollback still loads it.
+  const json again = json::parse(after.session.saveState(after.now));
+  CHECK(again.at("game").at("players").size() == 8);
+  CHECK(again.at("game").at("pile").size() == 8);
+  CHECK(again.at("seats").size() == 8);
+  CHECK(again.at("table").at("offline").size() == 8);
+
+  for (unsigned seat = 0; seat < 8; ++seat) {
+    Command resume;
+    resume.type = Command::Type::Resume;
+    resume.token = savedTicket(snapshot, seat);
+    after.send(seat + 21, resume);
+    REQUIRE(after.inbox[seat + 21].front().at("type") == "welcome");
+  }
+  CHECK(after.lastState(21).at("me").at("isJuror") == true);
+  CHECK(after.lastState(22).at("me").at("submitted") == true);
+  for (ConnectionId c = 24; c <= 28; ++c) after.submit(c);
+  const json judging = after.lastState(21);
+  REQUIRE(judging.at("phase") == "judging");
+  CHECK(judging.at("plays").size() == 8);  // seven answers plus Rando
+  after.judge(21, 0);
+  CHECK(after.lastState(22).at("phase") == "reveal");
+}
+
+namespace {
+// A host deck of 30 answers and one prompt without Draw 2.
+caw::CardPack thirtyAnswers() {
+  json cards = {{"prompts", {"Testfrage 1 ___."}}, {"answers", json::array()}};
+  for (int i = 1; i <= 30; ++i) cards["answers"].push_back("Testantwort " + std::to_string(i));
+  auto pack = caw::Messages::readCustomCards(cards.dump());
+  REQUIRE(pack);
+  pack->id = "custom-abc234-xyz3";
+  return *pack;
+}
+}  // namespace
+
+TEST_CASE("the deck must cover the seated players, not a full table") {
+  caw::PackLibrary library;
+  REQUIRE(library.add(thirtyAnswers()));
+  // Three players at hand 7 need 3 * 7 + Rando's 3 = 24 of the 30 answers.
+  Table three(library, {"custom-abc234-xyz3"}, "custom-abc234-");
+  three.startThree();
+  CHECK(three.lastState(1).at("phase") == "playing");
+
+  // Five need 5 * 7 + 3 = 38: the host learns why the start fails.
+  Table five(library, {"custom-abc234-xyz3"}, "custom-abc234-");
+  for (ConnectionId c = 1; c <= 5; ++c) five.join(c, "Player " + std::to_string(c));
+  five.claimHost(9);
+  five.host(9, Command::Type::Start);
+  CHECK(five.last(9).at("code") == "deck_too_small");
+  CHECK(five.lastState(1).at("phase") == "lobby");
 }

@@ -354,6 +354,14 @@ function scoreItem(name, points) {
 // --- End of the match ---
 
 const BAR_WIDTH = 10;
+const SHORT_BAR_WIDTH = 3;
+
+// "ADA GEWINNT", "ADA / BERT GEWINNEN"; a tie of more than three (with twelve at the
+// table everyone can end on zero) names nobody, the standings below show who.
+export function championText(winners) {
+  if (winners.length > 3) return t('winShared', winners.length);
+  return `${winners.join(' / ')} ${t(winners.length > 1 ? 'winTie' : 'wins')}`;
+}
 
 function renderFinished(app) {
   const frame = app.frame;
@@ -361,8 +369,10 @@ function renderFinished(app) {
   const best = ranked.length ? ranked[0].points : 0;
   const winners = ranked.filter((p) => p.points === best).map((p) => p.name);
   $('finished-eyebrow').textContent = t('gameOver');
-  $('finished-winner').textContent = `${winners.join(' / ')} ${t(winners.length > 1 ? 'winTie' : 'wins')}`;
-  $('finished-bars').replaceChildren(...ranked.map((p) => barItem(p, best)));
+  $('finished-winner').textContent = championText(winners);
+  // Nine or more rows go into two columns on a phone; full-width bars would not fit.
+  const width = ranked.length > 8 ? SHORT_BAR_WIDTH : BAR_WIDTH;
+  $('finished-bars').replaceChildren(...ranked.map((p) => barItem(p, best, width)));
   $('finished-votes').textContent = t('votes', frame.votes, frame.players.length);
   renderCredits('finished-credits', frame.packs);
   $('finished-lines-title').hidden = frame.lines.length === 0;
@@ -374,13 +384,13 @@ function renderFinished(app) {
   $('rematch-button').hidden = !app.isHost;
 }
 
-function barItem(player, best) {
+function barItem(player, best, width) {
   const item = document.createElement('li');
   const name = document.createElement('span');
   name.textContent = player.name;
   const bar = document.createElement('span');
   bar.className = 'bar-chars';
-  const length = best ? Math.round((player.points / best) * BAR_WIDTH) : 0;
+  const length = best ? Math.round((player.points / best) * width) : 0;
   bar.textContent = `${'█'.repeat(length)} ${player.points}`;
   item.append(name, bar);
   return item;

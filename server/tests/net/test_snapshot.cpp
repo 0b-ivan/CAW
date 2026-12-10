@@ -14,8 +14,9 @@ struct Match {
   Table table{game};
   Sessions seats{game};
   SessionTicket tickets[kPlayers]{};
-  explicit Match(unsigned players = 3, std::uint32_t seed = 7) {
-    REQUIRE(game.configure(demoDeck(), Rules{10, 10, true}, seed));
+  // Twelve players cannot hold ten cards each from the 100-answer demo deck.
+  explicit Match(unsigned players = 3, std::uint32_t seed = 7, std::uint8_t hand = 10) {
+    REQUIRE(game.configure(demoDeck(), Rules{hand, 10, true}, seed));
     for (unsigned i = 0; i < players; ++i) {
       std::uint8_t secret[kTicketBytes]{};
       secret[0] = i + 1;
@@ -23,7 +24,7 @@ struct Match {
       REQUIRE(seats.join(i + 10, name.c_str(), secret, tickets[i]));
     }
     Settings settings;
-    settings.hand = 10;  // legacy fixture keeps the original ten-card rule
+    settings.hand = hand;  // legacy fixture keeps the original ten-card rule
     settings.answerSecs = 30;
     settings.jurorSecs = 20;
     settings.autoSecs = 5;
@@ -97,8 +98,9 @@ TEST_CASE("snapshots cover lobby, hands, submitted plays, clocks, pause, block a
 }
 
 TEST_CASE("restored random state and draw piles produce the same entire match") {
-  for (unsigned players : {3u, 8u}) {
-    Match original(players, 89), restored(players, 1);
+  for (unsigned players : {3u, 8u, unsigned(kPlayers)}) {
+    const std::uint8_t hand = players > 8 ? 5 : 10;
+    Match original(players, 89, hand), restored(players, 1, hand);
     REQUIRE(original.seats.hostStart());
     original.table.tick(1000);
     const auto snapshot = Messages::saveState(original.game, original.table, original.seats, 1000);
@@ -231,4 +233,46 @@ TEST_CASE("same-size decks with changed categories cannot accept a snapshot") {
   CHECK_FALSE(Messages::loadState(saved, game, table, seats, 1000));
   CHECK(game.phase() == Phase::Lobby);
   CHECK(game.seatedCount() == 0);
+}
+
+TEST_CASE(
+    "twelve seats keep their votes and offline clocks; up to eight seats keep the old length") {
+  Match small(8);
+  const nlohmann::json eight =
+      nlohmann::json::parse(Messages::saveState(small.game, small.table, small.seats, 1000));
+  CHECK(eight.at("game").at("players").size() == 8);
+  CHECK(eight.at("game").at("pile").size() == 8);
+  CHECK(eight.at("table").at("offline").size() == 8);
+  CHECK(eight.at("seats").size() == 8);
+
+  Match match(kPlayers, 7, 5);
+  REQUIRE(match.seats.hostStart());
+  match.table.tick(1000);
+  REQUIRE(match.seats.disconnect(11 + 10));
+  match.table.tick(2000);
+  roundtrip(match, 2000);
+  REQUIRE(match.game.endGame());
+  match.table.tick(3000);
+  REQUIRE(match.table.vote(11));
+  REQUIRE(match.table.vote(9));
+  roundtrip(match, 3000);
+  Match restored(3, 999);
+  const std::string saved = Messages::saveState(match.game, match.table, match.seats, 3000);
+  REQUIRE(Messages::loadState(saved, restored.game, restored.table, restored.seats, 3000));
+  CHECK(restored.table.votes() == 2);
+  CHECK(restored.table.voted(11));
+}
+
+TEST_CASE("seat arrays shorter than eight or longer than twelve are refused") {
+  Match match(4);
+  nlohmann::json state =
+      nlohmann::json::parse(Messages::saveState(match.game, match.table, match.seats, 1000));
+  nlohmann::json shorter = state;
+  shorter["table"]["offline"].erase(7);
+  Match target(3, 999);
+  CHECK_FALSE(Messages::loadState(shorter.dump(), target.game, target.table, target.seats, 1000));
+  nlohmann::json longer = state;
+  for (unsigned i = 8; i <= kPlayers; ++i) longer["table"]["offline"].push_back(nullptr);
+  CHECK_FALSE(Messages::loadState(longer.dump(), target.game, target.table, target.seats, 1000));
+  CHECK(target.game.seatedCount() == 3);
 }

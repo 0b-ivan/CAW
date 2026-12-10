@@ -2,7 +2,7 @@
 
 # C/A/W · Cards Against Whatever
 
-**Das Partyspiel für 3–8 Handys im Browser, mit optionalem Big Screen.**
+**Das Partyspiel für 3–12 Handys im Browser, mit optionalem Big Screen.**
 QR-Code scannen, Karte wählen, lachen. Keine App, kein Konto, kein Build-Schritt.
 
 [![Live](https://img.shields.io/website?url=https%3A%2F%2Fcaw.obivan.org%2F&label=caw.obivan.org&up_message=online&down_message=offline&style=flat-square)](https://caw.obivan.org)
@@ -258,10 +258,11 @@ docker run --rm caw-build ./bin/lint
 | `web/tests/landing.cjs` | Startseite DE/EN, Tastatur, Tippziele, Überlauf bei 320/390/1280 px |
 | `web/tests/play.cjs` | Host + 3 Handys + Big Screen spielen eine ganze Partie: Reload, Pause, Juror, Endstand, Rematch, Entfernen, Sprache. Mit `CAW_SCREENSHOT_DIR` entstehen Screenshots jeder Ansicht. |
 | `bin/smoke` | Caddy, Ausfall und Wiederanlauf von Redis und PostgreSQL (nur Testinstanz) |
-| `tests/load/load.mjs` | 1 000 Räume mit je 8 Bots gegen die Budgets aus [KONZEPT.md](docs/KONZEPT.md) 5a |
+| `web/tests/twelve.cjs` | Volle Runde mit 12 Spielern (1 Browser-Handy, 11 Bots): Lobby, Juror mit 12 Antworten, Auflösung und Endstand passen auf 320/390 px und auf den Big Screen in 16:9 und 4:3 |
+| `tests/load/load.mjs` | 700 Räume mit je 12 Bots gegen die Budgets aus [KONZEPT.md](docs/KONZEPT.md) 5a |
 
 Für den Lasttest `RATE_LIMIT_PER_MINUTE` hoch setzen:
-`node tests/load/load.mjs http://localhost:8080 1000 3`. Eigene Ports für
+`node tests/load/load.mjs http://localhost:8080 700 3`. Eigene Ports für
 Smoke- und Browsertests über `CAW_SMOKE_URL`.
 
 ## Server-Protokoll

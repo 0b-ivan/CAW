@@ -206,6 +206,18 @@ void votesAndHostEnd() {
   CHECK((!f.table.pause(0, 3000)));  // nothing to pause in the lobby
 }
 
+// Seats 8 to 11 vote like the others (the firmware kept votes in 8 bits).
+void votesFromTwelveSeats() {
+  Settings s;
+  Fixture f(s, kPlayers);
+  CHECK((f.game.endGame()));
+  f.table.tick(2000);
+  for (uint8_t seat = 0; seat < kPlayers; ++seat) CHECK((f.table.vote(seat)));
+  CHECK((f.table.votes() == kPlayers && f.table.voted(11)));
+  f.table.seatGone(11);
+  CHECK((f.table.votes() == kPlayers - 1 && !f.table.voted(11)));
+}
+
 TEST_CASE("upstream test_table") {
   answerClockAndExtension();
   noExtensionAndNobodyAnswered();
@@ -215,4 +227,5 @@ TEST_CASE("upstream test_table") {
   pauseRightsAndFrozenClock();
   blockAfterFifteenSeconds();
   votesAndHostEnd();
+  votesFromTwelveSeats();
 }

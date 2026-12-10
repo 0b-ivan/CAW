@@ -126,6 +126,15 @@ verstrichene Wartezeit. Beim Laden werden sie auf den neuen monotonen
 Zeitursprung bezogen; während eines Server-Neustarts steht die Spielzeit.
 Ungültige oder fremde Snapshots ändern den vorhandenen Zustand nicht.
 
+Sitz- und Ablage-Arrays (`players`, `pile`, `offline`, `seats`) haben seit
+den 12 Plätzen (Issue #65) eine variable Länge von 8 bis 12, das Schema
+bleibt 1. Geschrieben werden 8 Einträge, solange kein Sitz und keine Ablage
+über den achten hinaus belegt ist; fehlende Einträge gelten beim Laden als
+leer. Damit lädt der neue Server alle Snapshots des alten (Rollout mit
+Freeze), und ein Rollback auf den alten Server verliert nur Räume, in denen
+gerade mehr als 8 Spieler sitzen. Getestet mit einer Fixture, die der alte
+Server geschrieben hat (`server/tests/fixtures/legacy-8-seats-snapshot.json`).
+
 Die übernommenen numerischen Verbindungsbindungen sind in M1 lediglich
 Teil des vollständigen Regelzustands. M2 muss beim echten Server-Neustart
 alte Socket-Bindungen lösen und Tickets beim Resume drehen. M1 eröffnet
