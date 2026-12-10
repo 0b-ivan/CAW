@@ -8,6 +8,7 @@
 
 #include "config.h"
 #include "log.h"
+#include "net/Messages.h"
 #include "net/Metrics.h"
 #include "net/Server.h"
 #include "packs/PackLibrary.h"
@@ -72,6 +73,12 @@ int main() {
           ->writeHeader("Content-Type", "text/plain; charset=utf-8")
           ->writeHeader("Cache-Control", "no-store")
           ->end(ready ? "ok\n" : "unavailable\n");
+    });
+    // Bug reports name the exact deployed commit, not only the changelog version.
+    app.get("/api/version", [&](auto* response, auto*) {
+      response->writeHeader("Content-Type", "application/json")
+          ->writeHeader("Cache-Control", "no-store")
+          ->end(caw::Messages::version(config.build));
     });
     caw::Server server(sessions, packs, fame, persist, metrics, config.rateLimitPerMinute,
                        stopRequested);

@@ -21,6 +21,16 @@ unsigned number(const char* name, const char* fallback, unsigned maximum) {
     throw std::runtime_error(std::string("Invalid ") + name);
   return value;
 }
+// The build is shown to every visitor, so it may only contain tag characters.
+bool isBuildTag(const std::string& value) {
+  if (value.empty() || value.size() > 64) return false;
+  for (const char c : value) {
+    const bool allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                         (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+    if (!allowed) return false;
+  }
+  return true;
+}
 void requireUrl(const std::string& value, std::string_view prefix, const char* name) {
   if (!value.starts_with(prefix) || value.size() == prefix.size())
     throw std::runtime_error(std::string("Invalid ") + name);
@@ -36,6 +46,8 @@ Config readConfig() {
   config.logLevel = environment("LOG_LEVEL", "info");
   config.packsDir = environment("PACKS_DIR", "/app/packs");
   config.rateLimitPerMinute = number("RATE_LIMIT_PER_MINUTE", "60", 10000000);
+  config.build = environment("CAW_BUILD", "dev");
+  if (!isBuildTag(config.build)) throw std::runtime_error("Invalid CAW_BUILD");
   if (!config.publicUrl.starts_with("http://") && !config.publicUrl.starts_with("https://"))
     throw std::runtime_error("Invalid PUBLIC_URL");
   requireUrl(config.databaseUrl, "postgresql://", "DATABASE_URL");

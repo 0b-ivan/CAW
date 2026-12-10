@@ -1,5 +1,6 @@
 // Landing page: new session, join by code, language and the one-shot Cut Deck introduction.
 import { translations } from './translations.js';
+import { currentVersion } from './changelog.js';
 
 const landing = document.querySelector('#landing');
 const boot = document.querySelector('#boot-screen');
@@ -8,6 +9,7 @@ const skipButton = document.querySelector('#skip-intro');
 const guide = document.querySelector('#guide-dialog');
 const openGuideButton = document.querySelector('#open-guide');
 const closeGuideButton = document.querySelector('#close-guide');
+const versionLink = document.querySelector('#version');
 const introKey = 'caw.intro.seen';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -38,6 +40,7 @@ function setLanguage(language, remember = false) {
   document.querySelector('#code').setAttribute('aria-label', copy.codeLabel);
   document.querySelector('nav').setAttribute('aria-label', copy.languageLabel);
   replayButton.setAttribute('aria-label', copy.replayIntro);
+  versionLink.setAttribute('aria-label', copy.versionLabel.replace('{0}', currentVersion));
   boot.setAttribute('aria-label', copy.bootIntro);
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language));
@@ -159,5 +162,6 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !boot.hidden) finishIntro(true);
 });
 
+versionLink.textContent = `v${currentVersion}`;
 setLanguage(storedLanguage() ?? (navigator.language.startsWith('de') ? 'de' : 'en'));
 if (!hasSeenIntro() && !reducedMotion.matches) startIntro();

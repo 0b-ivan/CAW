@@ -82,6 +82,13 @@ async function checkLanding(browser, width, height) {
     await page.locator('#status', { hasText: 'SESSION NICHT GEFUNDEN' }).waitFor();
     await page.locator('#code').fill('K7M2QX');
 
+    // The footer shows the changelog version and links to it and to feedback.
+    const version = page.locator('footer #version');
+    assert.match(await version.textContent(), /^v\d+\.\d+\.\d+$/);
+    assert.equal(await version.getAttribute('href'), '/changelog.html');
+    assert.match(await version.getAttribute('aria-label'), /^Version \d+\.\d+\.\d+, Änderungen ansehen$/);
+    assert.equal(await page.locator('footer a[href="/feedback.html"]').textContent(), 'FEEDBACK');
+
     await page.getByRole('button', { name: 'EN', exact: true }).click();
     await page.getByText('[ NEW SESSION ]', { exact: true }).waitFor();
     await page.getByRole('button', { name: '[ HOW TO START ]' }).click();
@@ -99,7 +106,7 @@ async function checkLanding(browser, width, height) {
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     await assertFitsViewport(page);
 
-    for (const control of await page.locator('button, input').all()) {
+    for (const control of await page.locator('button, input, footer a').all()) {
       if (!await control.isVisible()) continue;
       const bounds = await control.boundingBox();
       assert.ok(bounds.height >= 48, 'Visible controls must be at least 48px tall');
@@ -165,7 +172,44 @@ async function checkInfoPages(browser) {
     assert.match(await page.locator('#content').textContent(), /keine Cookies/);
     await page.goto(`${target}/impressum.html`);
     await page.locator('#content p').first().waitFor();
-    console.log('PASS info pages: licenses with packs, privacy, imprint');
+
+    // The changelog lists every version; its newest entry is the footer's version.
+    await page.goto(target);
+    const footerVersion = await page.locator('footer #version').textContent();
+    await page.locator('footer #version').click();
+    await page.waitForURL(/\/changelog\.html$/);
+    await page.locator('#content .info-list').first().waitFor();
+    assert.equal(await page.locator('h1').textContent(), 'ÄNDERUNGEN');
+    const newest = await page.locator('#content .eyebrow').first().textContent();
+    assert.ok(newest.startsWith(`${footerVersion} · `), `${newest} should start with ${footerVersion}`);
+    assert.match(await page.locator('#content').textContent(), /v1\.0\.0 · 2026-10-31/);
+    // The server reports the image it runs, so a report can name the exact commit.
+    assert.match(await page.locator('#content p').first().textContent(), /^Läuft gerade: Version .+, Build \S+\.$/);
+
+    // Feedback opens prefilled GitHub issue forms; the labels come from the templates.
+    await page.goto(`${target}/feedback.html`);
+    const bug = page.getByRole('link', { name: '[ FEHLER MELDEN ]' });
+    const idea = page.getByRole('link', { name: '[ IDEE VORSCHLAGEN ]' });
+    await bug.waitFor();
+    for (const [link, template] of [[bug, 'bug_report.yml'], [idea, 'feature_request.yml']]) {
+      const url = new URL(await link.getAttribute('href'));
+      assert.equal(`${url.origin}${url.pathname}`, 'https://github.com/0b-ivan/CAW/issues/new');
+      assert.equal(url.searchParams.get('template'), template);
+      assert.match(url.searchParams.get('version'), new RegExp(`^${footerVersion.slice(1)}`));
+      assert.ok(url.searchParams.get('browser').length > 0);
+      assert.equal(url.searchParams.has('labels'), false, 'labels come from the issue forms');
+      assert.equal(await link.getAttribute('rel'), 'noopener');
+      assert.ok((await link.boundingBox()).height >= 48);
+    }
+    assert.match(await page.locator('#content').textContent(), /GitHub-Konto/);
+    assert.match(await page.locator('#content').textContent(), /Schon beim Öffnen/);
+
+    // A stalled version lookup must not keep the feedback links from appearing.
+    await page.route('**/api/version', () => {});
+    await page.goto(`${target}/feedback.html`);
+    await page.getByRole('link', { name: '[ FEHLER MELDEN ]' }).waitFor({ timeout: 4000 });
+    await page.unroute('**/api/version');
+    console.log('PASS info pages: licenses with packs, privacy, imprint, changelog, feedback');
   } finally {
     await page.close();
   }

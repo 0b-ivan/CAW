@@ -1,0 +1,31 @@
+# Opened from the CAW feedback page (web/feedback.html), which prefills version and browser.
+name: Idee vorschlagen / Suggest an idea
+description: Neue Funktion oder Verbesserung. / A new feature or an improvement.
+title: "[Idee] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Alles hier ist öffentlich: bitte keine Namen, Session-Codes oder Kontaktdaten.
+        Everything here is public: please no names, session codes or contact details.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Deine Idee / Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Wann würde sie helfen? / When would it help?
+      description: Eine Situation aus einer echten Runde hilft am meisten. / A moment from a real game helps most.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Wird von der Feedback-Seite ausgefüllt. / Filled in by the feedback page.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser / Gerät / device

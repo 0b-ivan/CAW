@@ -1,0 +1,49 @@
+# Opened from the CAW feedback page (web/feedback.html), which prefills version and browser.
+name: Fehler melden / Report a bug
+description: Etwas funktioniert nicht wie erwartet. / Something does not work as expected.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Alles hier ist öffentlich: bitte keine Namen, Session-Codes oder Kontaktdaten.
+        Everything here is public: please no names, session codes or contact details.
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert? / What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Wie kommt man dahin? / How do we get there?
+      placeholder: |
+        1. Neue Session, 4 Spieler / New session, 4 players
+        2. ...
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hättest du erwartet? / What did you expect?
+  - type: dropdown
+    id: where
+    attributes:
+      label: Wo? / Where?
+      options:
+        - Startseite / Start page
+        - Handy als Spieler / Phone as player
+        - Handy als Host / Phone as host
+        - Big Screen
+        - Anderes / Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Wird von der Feedback-Seite ausgefüllt. / Filled in by the feedback page.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser / Gerät / device

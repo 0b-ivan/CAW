@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <sstream>
+#include <string>
 
 #include "config.h"
 #include "log.h"
@@ -16,6 +17,7 @@ void defaults() {
   unsetenv("SESSION_TTL_HOURS");
   unsetenv("LOG_LEVEL");
   unsetenv("PUBLIC_URL");
+  unsetenv("CAW_BUILD");
   setenv("DATABASE_URL", "postgresql://caw:test@postgres/caw", 1);
   setenv("REDIS_URL", "tcp://redis:6379", 1);
 }
@@ -46,6 +48,22 @@ TEST_CASE("configuration defaults and numeric boundaries") {
   unsetenv("REDIS_URL");
   CHECK_THROWS_WITH(caw::readConfig(), "Invalid REDIS_URL");
 }
+TEST_CASE("the public build tag accepts image tags and refuses anything else") {
+  defaults();
+  CHECK(caw::readConfig().build == "dev");
+  for (const char* value : {"v1.2.0", "sha-0123456789abcdef0123456789abcdef01234567", "latest"}) {
+    setenv("CAW_BUILD", value, 1);
+    CHECK(caw::readConfig().build == value);
+  }
+  for (const char* value : {"", "v1 2", "<script>", "sha-\"x\"", "v1/2"}) {
+    setenv("CAW_BUILD", value, 1);
+    CHECK_THROWS_WITH(caw::readConfig(), "Invalid CAW_BUILD");
+  }
+  setenv("CAW_BUILD", std::string(65, 'a').c_str(), 1);
+  CHECK_THROWS_WITH(caw::readConfig(), "Invalid CAW_BUILD");
+  defaults();
+}
+
 TEST_CASE("logger escapes controls and honors configured severity") {
   std::ostringstream captured;
   auto* previous = std::cout.rdbuf(captured.rdbuf());
