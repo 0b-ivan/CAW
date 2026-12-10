@@ -91,8 +91,14 @@ async function licenses() {
   return parts;
 }
 
+// '# HEADING' lines become headings; the imprint is one tap away for the operator's address.
 function privacy() {
-  return copy.privacyParagraphs.map((text) => element('p', text));
+  const parts = copy.privacyParagraphs.map((text) =>
+    text.startsWith('# ') ? element('h2', text.slice(2), 'eyebrow') : element('p', text));
+  const imprint = element('a', copy.imprintTitle);
+  imprint.href = '/impressum.html';
+  parts.splice(3, 0, imprint);
+  return parts;
 }
 
 // The operator's details come from web/operator.json, which every installation fills in.
@@ -293,8 +299,10 @@ async function feedback() {
   });
   form.append(kinds, label, text, counter, honeypotField());
   form.append(similarBox(reported.items, version, form), submit, status);
+  const privacyLink = element('a', copy.privacyTitle);
+  privacyLink.href = '/datenschutz.html';
   return [...ownReports(reported), element('p', copy.feedbackIntro), form,
-          element('p', fill(copy.feedbackNote, version)), ...reportedList(reported.items)];
+          element('p', fill(copy.feedbackNote, version)), privacyLink, ...reportedList(reported.items)];
 }
 
 async function start() {

@@ -178,6 +178,7 @@ async function checkInfoPages(browser) {
     await page.goto(`${target}/datenschutz.html`);
     await page.locator('#content p').nth(4).waitFor();
     assert.match(await page.locator('#content').textContent(), /keine Cookies/);
+    assert.match(await page.locator('#content').textContent(), /Art\. 77 DSGVO/);
     await page.goto(`${target}/impressum.html`);
     await page.locator('#content p').first().waitFor();
 

@@ -574,6 +574,8 @@ div.choice { min-height: 48px; }
 .lines { list-style: none; margin: 0; padding: 0; flex: 0 1 auto; min-height: 0; overflow-y: auto; font-size: 13px; }
 .lines li { padding: 6px 0; border-bottom: var(--line); overflow-wrap: break-word; hyphens: auto; }
 .fame-row > span:last-child { font-size: 11px; }
+.legal-links { display: flex; gap: 16px; font-size: 11px; letter-spacing: .03em; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .credits { font-size: 11px; letter-spacing: .03em; overflow-wrap: anywhere; }
 .credits:empty { display: none; }
 .flash { padding: 8px 0; border-block: var(--line); text-align: center; font-weight: 700; }
@@ -724,6 +726,8 @@ div.choice { min-height: 48px; }
 .info-head h1 { font-size: 20px; }
 .info-content { display: flex; flex-direction: column; gap: 12px; }
 .info-content p { margin: 0; }
+.info-content h2 { margin: 12px 0 0; font-weight: normal; }
+.info-content > a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .info-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .info-table { width: 100%; border-collapse: collapse; }
 .info-table th, .info-table td { padding: 6px 8px 6px 0; border-bottom: var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }

@@ -69,6 +69,7 @@ const texts = {
     abortRound: 'RUNDE ABBRECHEN', addTime: '+ZEIT', revealNow: 'JETZT AUFDECKEN',
     hostPause: 'PAUSE', hostResume: 'WEITER', tapAgain: 'NOCHMAL TIPPEN',
     remove: 'ENTFERNEN', copyLinkRow: 'LINK KOPIEREN', shareRow: 'TEILEN', homeRow: 'STARTSEITE',
+    privacyLink: 'DATENSCHUTZ', imprintLink: 'IMPRESSUM',
     handRule: 'HANDKARTEN', rounds: 'RUNDEN', answerClock: 'ANTWORT-UHR', extension: 'VERLÄNGERUNG',
     jurorClock: 'JUROR-UHR', autoNext: 'AUTO-WEITER', randoRule: 'RANDO',
     off: 'AUS', on: 'AN', seconds: '{0} S', fewer: 'Weniger', more: 'Mehr',
@@ -97,7 +98,10 @@ const texts = {
     feedbackTooMany: 'ZU VIELE MELDUNGEN VON DIESEM ANSCHLUSS · SPÄTER NOCH EINMAL',
     feedbackFailed: 'NICHT GESENDET · SPÄTER NOCH EINMAL',
     feedbackContext: 'WAS MITGESCHICKT WIRD',
-    feedbackPublic: 'ERSCHEINT ÖFFENTLICH ALS ISSUE AUF GITHUB, OHNE NAMEN, SESSION-CODE ODER IP-ADRESSE.',
+    feedbackPublic: 'ERSCHEINT ÖFFENTLICH ALS ISSUE AUF GITHUB, SAMT DEM, WAS OBEN MITGESCHICKT WIRD. ' +
+      'KEINE NAMEN ODER KONTAKTDATEN HINEINSCHREIBEN. SESSION-CODE UND IP-ADRESSE GEHEN NICHT MIT.',
+    flagPublic: 'KARTE, ANMERKUNG UND WAS MITGESCHICKT WIRD ERSCHEINEN ÖFFENTLICH ALS ISSUE AUF GITHUB. ' +
+      'KEINE NAMEN HINEINSCHREIBEN.',
     flagPick: 'WELCHE KARTE?', flagNone: 'GERADE IST KEINE KARTE ZU SEHEN.',
     flagReason: 'GRUND', flag_typo: '[ TIPPFEHLER ]', flag_grammar: '[ GRAMMATIK ]',
     flag_harsh: '[ ZU KRASS ]', flag_other: '[ ANDERES ]', flagOther: '[ ANDERE KARTE ]',
@@ -209,6 +213,7 @@ const texts = {
     abortRound: 'ABORT ROUND', addTime: '+TIME', revealNow: 'REVEAL NOW',
     hostPause: 'PAUSE', hostResume: 'RESUME', tapAgain: 'TAP AGAIN',
     remove: 'REMOVE', copyLinkRow: 'COPY LINK', shareRow: 'SHARE', homeRow: 'START PAGE',
+    privacyLink: 'PRIVACY', imprintLink: 'IMPRINT',
     handRule: 'HAND CARDS', rounds: 'ROUNDS', answerClock: 'ANSWER CLOCK', extension: 'EXTENSION',
     jurorClock: 'JUDGE CLOCK', autoNext: 'AUTO NEXT', randoRule: 'RANDO',
     off: 'OFF', on: 'ON', seconds: '{0} S', fewer: 'Less', more: 'More',
@@ -237,7 +242,10 @@ const texts = {
     feedbackTooMany: 'TOO MANY REPORTS FROM THIS CONNECTION · TRY LATER',
     feedbackFailed: 'NOT SENT · TRY LATER',
     feedbackContext: 'WHAT IS SENT ALONG',
-    feedbackPublic: 'APPEARS PUBLICLY AS AN ISSUE ON GITHUB, WITHOUT NAME, SESSION CODE OR IP ADDRESS.',
+    feedbackPublic: 'APPEARS PUBLICLY AS AN ISSUE ON GITHUB, TOGETHER WITH WHAT IS SENT ALONG ABOVE. ' +
+      'DO NOT WRITE NAMES OR CONTACT DETAILS. THE SESSION CODE AND IP ADDRESS ARE NOT SENT.',
+    flagPublic: 'THE CARD, YOUR NOTE AND WHAT IS SENT ALONG APPEAR PUBLICLY AS AN ISSUE ON GITHUB. ' +
+      'DO NOT WRITE NAMES.',
     flagPick: 'WHICH CARD?', flagNone: 'NO CARD ON SCREEN RIGHT NOW.',
     flagReason: 'REASON', flag_typo: '[ TYPO ]', flag_grammar: '[ GRAMMAR ]',
     flag_harsh: '[ TOO HARSH ]', flag_other: '[ OTHER ]', flagOther: '[ OTHER CARD ]',

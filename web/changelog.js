@@ -3,6 +3,22 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.8.0',
+    date: '2026-12-10',
+    de: [
+      'DATENSCHUTZ neu geschrieben: was wo liegt, wie lange, auf welcher Rechtsgrundlage, wer es bekommt und welche Rechte du hast.',
+      'DATENSCHUTZ und IMPRESSUM sind jetzt auch beim Beitreten und im ≡-Menü verlinkt.',
+      'KARTE MELDEN sagt vor dem Senden, dass die Meldung öffentlich erscheint.',
+      'IP-Adressen für den Missbrauchsschutz vergisst der Server spätestens nach gut einer Stunde.',
+    ],
+    en: [
+      'PRIVACY rewritten: what is kept where, for how long, on which legal basis, who receives it and what your rights are.',
+      'PRIVACY and IMPRINT are now also linked when joining and in the ≡ menu.',
+      'REPORT A CARD says before sending that the report appears publicly.',
+      'The server forgets IP addresses kept for abuse protection after a little over an hour at most.',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-10',
     de: [

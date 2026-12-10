@@ -194,6 +194,8 @@ async function joinAs(browser, code, name, mobile = null) {
   const page = await openPhone(browser, 'de-DE', mobile);
   await page.goto(`${target}/s/${code}`);
   await page.getByLabel('DEIN NAME').fill(name);
+  // Whoever arrives by QR code types their name here, so the privacy notice must be one tap away.
+  assert.equal(await page.locator('#view-join .legal-links a').first().getAttribute('href'), '/datenschutz.html');
   const join = page.getByRole('button', { name: '[ BEITRETEN ]' });
   if (mobile) await join.tap();
   else await join.click();
@@ -384,6 +386,7 @@ async function checkFeedbackInGame(page, code) {
   const cardText = await card.textContent();
   await card.click();
   await page.getByRole('button', { name: '[ TIPPFEHLER ]' }).click();
+  await page.locator('#menu-body', { hasText: 'ERSCHEINEN ÖFFENTLICH ALS ISSUE' }).waitFor();
   await checkFit(page, 'menu-flag', '#menu-close');
   await page.getByRole('button', { name: '[ MELDEN ]' }).click();
   await page.locator('#menu-body', { hasText: 'DANKE, IST ANGEKOMMEN.' }).waitFor();
