@@ -64,6 +64,10 @@ nicht ein Grund, ihn zu überspringen.
   `assets/cardpacks/prior99-fullformat-german/`, opt-in nur für Erwachsene.
   Die Prior99-Lizenz- und Übersetzerrechte sind **noch nicht abschließend
   geklärt**; siehe `docs/cardpacks/PRIOR99.md` und `ATTRIBUTION.md`.
+  Die Cloud Edition unter `assets/cardpacks/cloud-edition/` ist eine
+  Bearbeitung von „Cards Against the Cloud“ (Geisersoft, CC BY 4.0) plus
+  eigene Karten, opt-in; siehe `docs/cardpacks/CLOUD-EDITION.md`.
+  „Cards Against Downtime“ (Paessler) hat keine Lizenz und bleibt draußen.
   Weitere Fremdsets nur nach Prüfung; Testdaten ausschließlich
   synthetisch („Testfrage 1 ___“).
 - **Performance-Budgets sind Abnahmekriterien.** Eine Änderung, die den
