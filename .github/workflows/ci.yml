@@ -234,6 +234,8 @@ jobs:
           echo "PASS: WSS probe did not create a game room"
       - name: QR encoder against the firmware library's codes
         run: node web/tests/qr.mjs
+      - name: Card hashes of the host's recent cards match the server
+        run: node web/tests/recent.mjs
       - name: Bug reports carry no quoted data from script errors
         run: node web/tests/feedback.mjs
       - name: A frozen room keeps its round and clock when no release restarts it
