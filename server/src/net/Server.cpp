@@ -102,18 +102,29 @@ Server::Server(SessionRegistry& sessions, const PackLibrary& packs, const FameCa
       roomLimit_(requestsPerMinute, requestsPerMinute / 2),
       // In production three messages at once, then one every 20 minutes: 3 per hour.
       feedbackLimit_(requestsPerMinute / 1200, std::max(3.0, requestsPerMinute / 600)),
+      // Card reports: five at once, then one every six minutes: 10 per hour.
+      cardReportLimit_(requestsPerMinute / 360, std::max(5.0, requestsPerMinute / 600)),
       // All visitors together: a flood from many addresses cannot fill the database.
       feedbackTotal_(kFeedbackPerHour / 60.0, kFeedbackPerHour / 3.0),
       stop_(stop),
       freezeTimeout_(freezeTimeout) {}
 
 // Caddy is the only way in and sets X-Forwarded-For; the server port is not published.
-bool Server::admitted(RateLimiter& limiter, uWS::HttpResponse<false>* response,
-                      uWS::HttpRequest* request) {
+std::string Server::clientAddress(uWS::HttpResponse<false>* response, uWS::HttpRequest* request) {
   std::string client(request->getHeader("x-forwarded-for"));
   client = client.substr(0, client.find(','));
   if (client.empty()) client = std::string(response->getRemoteAddressAsText());
-  if (limiter.allow(client, millisNow())) return true;
+  return client;
+}
+
+bool Server::admitted(RateLimiter& limiter, uWS::HttpResponse<false>* response,
+                      uWS::HttpRequest* request) {
+  return allowedFor(limiter, clientAddress(response, request), response);
+}
+
+bool Server::allowedFor(RateLimiter& limiter, const std::string& key,
+                        uWS::HttpResponse<false>* response) {
+  if (limiter.allow(key, millisNow())) return true;
   ++metrics_.rateLimited;
   jsonReply(response, "429 Too Many Requests", Messages::errorResponse("rate_limited"));
   return false;
@@ -148,12 +159,13 @@ void Server::registerQuiesceRoute(uWS::App& app) {
 // No address or device id goes with the message.
 void Server::registerFeedbackRoute(uWS::App& app) {
   app.post("/api/feedback", [this](auto* response, auto* request) {
-    if (!admitted(feedbackLimit_, response, request)) return;
+    // The request is gone once the body arrives; which limit applies depends on the body.
     auto body = std::make_shared<RequestBody>();
     response->onAborted([body]() { body->content.clear(); });
-    response->onData([this, response, body](std::string_view chunk, bool final) {
-      // 4000 characters of up to four bytes each, plus version, browser and JSON.
-      constexpr std::size_t kMaxBytes = 24 * 1024;
+    response->onData([this, response, body, client = clientAddress(response, request)](
+                         std::string_view chunk, bool final) {
+      // 4000 characters of up to four bytes each, plus context, card, browser and JSON.
+      constexpr std::size_t kMaxBytes = 40 * 1024;
       if (!body->tooLarge) {
         if (chunk.size() > kMaxBytes - body->content.size())
           body->tooLarge = true;
@@ -170,6 +182,9 @@ void Server::registerFeedbackRoute(uWS::App& app) {
         jsonReply(response, "400 Bad Request", Messages::errorResponse("invalid_feedback"));
         return;
       }
+      // Card reports come in bursts during a game, so they have their own, wider limit.
+      const bool card = feedback->message.kind == "card";
+      if (!allowedFor(card ? cardReportLimit_ : feedbackLimit_, client, response)) return;
       // A bot that filled the hidden field gets the same answer, so it learns nothing.
       if (feedback->honeypotFilled) {
         jsonReply(response, "201 Created", R"({"ok":true})");

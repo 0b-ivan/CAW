@@ -2,6 +2,7 @@
 // changelog and feedback. Which one is shown comes from <body data-page>.
 import { texts } from './text.js';
 import { changelog, currentVersion, fetchBuild } from '../changelog.js';
+import { characters, feedbackMax, feedbackMin, honeypotField, pageContext, postFeedback } from '../feedback.js';
 
 const page = document.body.dataset.page;
 const content = document.getElementById('content');
@@ -117,11 +118,6 @@ async function changes() {
   return parts;
 }
 
-// The server counts characters the same way and rejects anything outside these limits.
-const feedbackMin = 10;
-const feedbackMax = 4000;
-const characters = (text) => [...text.trim()].length;
-
 function kindButton(kind, text, form) {
   const button = element('button', text);
   button.type = 'button';
@@ -134,19 +130,6 @@ function kindButton(kind, text, form) {
   return button;
 }
 
-// Bots fill every field they find; people never see this one.
-function honeypot() {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'feedback-trap';
-  wrapper.setAttribute('aria-hidden', 'true');
-  const input = document.createElement('input');
-  input.name = 'website';
-  input.tabIndex = -1;
-  input.autocomplete = 'off';
-  wrapper.append(element('label', 'Website'), input);
-  return wrapper;
-}
-
 async function sendFeedback(form, version, status, submit) {
   const text = form.elements.text.value;
   if (characters(text) < feedbackMin || characters(text) > feedbackMax) {
@@ -155,35 +138,21 @@ async function sendFeedback(form, version, status, submit) {
   }
   submit.disabled = true;
   status.textContent = copy.feedbackSending;
-  const body = {
+  const answer = await postFeedback({
     kind: form.querySelector('[aria-pressed="true"]').dataset.kind,
     text,
     version,
-    browser: navigator.userAgent.slice(0, 512),
+    context: pageContext([['page', 'feedback']]),
     website: form.elements.website.value,
-  };
-  try {
-    const response = await fetch('/api/feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (response.status === 201) {
-      form.elements.text.value = '';
-      form.elements.text.dispatchEvent(new Event('input'));
-      status.textContent = copy.feedbackThanks;
-    } else if (response.status === 429) {
-      status.textContent = copy.feedbackTooMany;
-    } else if (response.status === 400) {
-      status.textContent = fill(copy.feedbackLength, feedbackMin, feedbackMax);
-    } else {
-      status.textContent = copy.feedbackFailed;
-    }
-  } catch {
-    status.textContent = copy.feedbackFailed;
-  } finally {
-    submit.disabled = false;
+  });
+  submit.disabled = false;
+  if (answer === 201) {
+    form.elements.text.value = '';
+    form.elements.text.dispatchEvent(new Event('input'));
   }
+  const messages = { 201: copy.feedbackThanks, 400: fill(copy.feedbackLength, feedbackMin, feedbackMax),
+                     429: copy.feedbackTooMany };
+  status.textContent = messages[answer] ?? copy.feedbackFailed;
 }
 
 // Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
@@ -203,7 +172,8 @@ async function reportedList() {
     for (const item of entries) {
       const row = document.createElement('li');
       const state = item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '';
-      row.append(`${item.kind === 'bug' ? copy.reportedBug : copy.reportedIdea} · `,
+      const kind = { bug: copy.reportedBug, idea: copy.reportedIdea, card: copy.reportedCard }[item.kind];
+      row.append(`${kind ?? copy.reportedIdea} · `,
                  link(item.title, item.url), state);
       list.append(row);
     }
@@ -247,7 +217,7 @@ async function feedback() {
     event.preventDefault();
     sendFeedback(form, version, status, submit);
   });
-  form.append(kinds, label, text, counter, honeypot(), submit, status);
+  form.append(kinds, label, text, counter, honeypotField(), submit, status);
   return [element('p', copy.feedbackIntro), form, element('p', fill(copy.feedbackNote, version)),
           ...(await reportedList())];
 }

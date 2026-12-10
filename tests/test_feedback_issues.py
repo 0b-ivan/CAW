@@ -38,6 +38,24 @@ class FeedbackIssueTests(unittest.TestCase):
     def test_short_text_gets_the_normal_fence(self):
         self.assertEqual(feedback_issues.fenced("ok"), "```text\nok\n```")
 
+    def test_card_report_names_reason_and_card_in_code_blocks(self):
+        issue = feedback_issues.issue_for(message(kind="card", reason="grammar", message="",
+                                                  card="@someone ``` Testantwort",
+                                                  context="phase: playing\npacks: cloud-edition"))
+        self.assertEqual(issue["title"], "[Karte] Grammatik: Feedback #7 aus dem Spiel")
+        self.assertEqual(issue["labels"], ["card", "feedback"])
+        self.assertIn("````text\n@someone ``` Testantwort\n````", issue["body"])
+        self.assertIn("```text\nphase: playing\npacks: cloud-edition\n```", issue["body"])
+        self.assertNotIn("Anmerkung", issue["body"])
+        noted = feedback_issues.issue_for(message(kind="card", reason="harsh", card="Karte",
+                                                  message="viel zu hart"))
+        self.assertIn("Anmerkung (ungeprüft):\n\n```text\nviel zu hart\n```", noted["body"])
+        self.assertIsNone(feedback_issues.issue_for(message(kind="card", reason="boring", card="x")))
+
+    def test_bug_report_carries_the_game_context(self):
+        body = feedback_issues.issue_for(message(context="viewport: 390x844"))["body"]
+        self.assertIn("```text\nviewport: 390x844\n```", body)
+
     def test_unknown_kind_is_skipped(self):
         self.assertIsNone(feedback_issues.issue_for(message(kind="spam")))
 
@@ -52,8 +70,11 @@ class FeedbackIssueTests(unittest.TestCase):
             issue(57, "[Fehler] Feedback #2 von der Website", "closed", "completed"),
             issue(56, "Spam", "closed", "not_planned"),
             issue(55, "A pull request", "open", pull_request={}),
+            issue(54, "[Karte] Zu krass: Feedback #3 aus dem Spiel", "open", labels=("card", "feedback")),
         ])["items"]
-        self.assertEqual([item["number"] for item in listed], [58, 57, 56])
+        self.assertEqual([item["number"] for item in listed], [58, 57, 56, 54])
+        self.assertEqual(listed[3]["kind"], "card")
+        self.assertEqual(listed[3]["title"], "Zu krass: Feedback #3 aus dem Spiel")
         self.assertEqual(listed[0], {"number": 58, "kind": "idea", "title": "QR-Code in laufender Session",
                                      "state": "open", "url": "https://github.com/0b-ivan/CAW/issues/58"})
         self.assertEqual(listed[1]["title"], "Feedback #2 von der Website")

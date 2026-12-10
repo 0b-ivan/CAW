@@ -6,6 +6,7 @@ import { shareableSessionUrl } from './invite.js';
 import { qrSvg } from './qr.js';
 import { editorPage } from './editor.js';
 import { suggestPage, reviewPage } from './proposals.js';
+import { feedbackPage, flagPage, visibleCards } from './feedback.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -66,11 +67,14 @@ export function renderMenu(app, actions) {
     proposal: (app, actions) => suggestPage(app, actions, () => backRow(actions)),
     proposals: (app, actions) => reviewPage(app, actions, () => backRow(actions)),
     fame: famePage,
+    feedback: (app, actions) => feedbackPage(app, actions, () => backRow(actions)),
+    flag: (app, actions) => flagPage(app, actions, () => backRow(actions)),
   };
   const titles = {
     main: t('sessionCode', app.code), rules: t('rules'), players: t('playersMenu'),
     screen: t('bigScreen'), packs: t('packsMenu'), cards: t('customCards'),
     proposal: t('proposalMenu'), proposals: t('proposalsMenu'), fame: t('fame'),
+    feedback: t('feedbackMenu'), flag: t('flagMenu'),
   };
   $('menu-title').textContent = titles[page];
   const samePage = body.dataset.page === page;
@@ -95,6 +99,9 @@ function gameGroup(app, actions) {
   }
   if (isSeated(app) && frame.phase === 'lobby')
     rows.push(row(t('proposalMenu'), '›', () => actions.openMenuPage('proposal')));
+  // Report from right here: leaving the game to report is what keeps people from reporting.
+  if (visibleCards(frame).length) rows.push(row(t('flagMenu'), '›', () => actions.openMenuPage('flag')));
+  rows.push(row(t('feedbackMenu'), '›', () => actions.openMenuPage('feedback')));
   const next = currentLanguage() === 'de' ? 'en' : 'de';
   rows.push(row(t('language'), currentLanguage().toUpperCase(), () => actions.setLanguage(next)));
   return rows;
