@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploy only the exact commit whose full push-to-main CI passed.
 # Using the runs endpoint excludes successful pull_request checks on the same SHA.
+# Exit codes: 0 passed, 79 superseded by a newer main commit, anything else failed.
 set -euo pipefail
 
 sha="${1:-}"
@@ -21,8 +22,9 @@ for ((attempt = 1; attempt <= attempts; ++attempt)); do
   # A superseded commit must never deploy after a newer merge.
   current="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
   if [[ "$current" != "$sha" ]]; then
-    echo "Deployment SHA is not the current main HEAD" >&2
-    exit 1
+    # Not an error: the newer merge has its own run, which deploys this commit too.
+    echo "SUPERSEDED: deployment SHA is not the current main HEAD" >&2
+    exit 79
   fi
 
   runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$sha&per_page=100")"

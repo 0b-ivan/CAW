@@ -24,8 +24,10 @@ Dauer: rund 8 Minuten von Push bis live, davon ~7 Minuten CI.
 
 **Status lesen:** Die Zusammenfassung des Deploy-Laufs sagt `DEPLOYED` oder
 `UNCHANGED` ([HETZNER-CLOUDFLARE.md Abschnitt 11](HETZNER-CLOUDFLARE.md#11-deploy-status-lesen)).
-Bricht ein Lauf mit „not the current main HEAD“ ab, ist inzwischen ein neuerer
-Merge da; das ist gewollt.
+Sagt ein Lauf `SUPERSEDED`, ist inzwischen ein neuerer Merge da, dessen Lauf
+beide Commits ausrollt; der Lauf endet grün, ohne zu deployen. Bis 10.12.2026
+endeten solche Läufe rot und färbten das Badge „rollout“ rot, obwohl die
+Produktion in Ordnung war.
 
 **Voraussetzungen der Automatik:** GitHub-Environment `production` mit
 `CAW_SSH_HOST`, `CAW_SSH_USER`, `CAW_SSH_PRIVATE_KEY`, `CAW_SSH_KNOWN_HOSTS`;
