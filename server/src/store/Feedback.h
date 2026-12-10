@@ -2,18 +2,21 @@
 // code or name: only what the visitor typed, plus what the page adds and shows beforehand.
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace caw {
 
 struct Feedback {
-  std::string kind;          // "bug", "idea" or "card"
+  std::string kind;          // "bug", "idea", "card" or "vote"
   std::string text;          // what the visitor wrote; may be empty for a card report
   std::string version;       // web version and build, as the page shows it
   std::string browser;       // the browser's user agent
   std::string context = {};  // what the game page saw: phase, packs, viewport, recent errors
   std::string card = {};     // "card" only: the reported card text
   std::string reason = {};   // "card" only: "typo", "grammar", "harsh" or "other"
+  std::uint32_t vote = 0;    // "vote" only: the open feedback issue this +1 is for
+  std::string ticket = {};   // random, shown to the sender to look up the status later
 };
 
 }  // namespace caw
