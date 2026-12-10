@@ -3,7 +3,7 @@
 import { texts } from './text.js';
 import { fetchBuild, loadChangelog, loadCurrentVersion } from '../changelog.js';
 import {
-  characters, feedbackMax, feedbackMin, honeypotField, isTicket, loadReported, ownTickets, pageContext,
+  characters, feedbackMax, feedbackMin, helpToggle, honeypotField, isTicket, loadReported, ownTickets, pageContext,
   postFeedbackForTicket, rememberTicket, rememberVote, similarOpen, statusUrl, votedIssues,
 } from '../feedback.js';
 
@@ -253,15 +253,29 @@ function ownReports(reported) {
 
 // Written every few minutes from the GitHub issues: titles the operator chose, never visitor text.
 function reportedList(items, pending = 0) {
+  // Each list folds, so the form stays on top and the page stays short.
   const section = (heading, entries) => {
-    const parts = [element('p', fill(heading, entries.length), 'eyebrow')];
-    if (!entries.length) return [...parts, element('p', copy.reportedNone)];
-    return [...parts, list(entries.map((item) =>
-      itemRow(item, item.state === 'declined' ? ` · ${copy.reportedDeclined}` : '')))];
+    const fold = document.createElement('details');
+    fold.className = 'feedback-fold';
+    fold.append(element('summary', fill(heading, entries.length)));
+    if (!entries.length) fold.append(element('p', copy.reportedNone));
+    else fold.append(list(entries.map((item) =>
+      itemRow(item, item.state === 'declined' ? ` · ${copy.reportedDeclined}` : ''))));
+    return [fold];
   };
   const waiting = pending > 0 ? [element('p', fill(copy.reportedPending, pending))] : [];
-  return [...waiting, ...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
-          ...section(copy.reportedClosed, items.filter((item) => item.state !== 'open'))];
+  const lists = document.createElement('div');
+  lists.className = 'feedback-lists';
+  lists.append(...section(copy.reportedOpen, items.filter((item) => item.state === 'open')),
+               ...section(copy.reportedClosed, items.filter((item) => item.state !== 'open')));
+  return [...waiting, lists];
+}
+
+// What is sent and where it ends up, behind a "?" like in the game; read before sending.
+function noteFold(version) {
+  const note = element('p', `${fill(copy.feedbackNote, version)} `);
+  note.append(link(copy.privacyTitle, '/datenschutz.html'));
+  return helpToggle(copy.feedbackNoteTitle, note);
 }
 
 async function feedback() {
@@ -299,11 +313,9 @@ async function feedback() {
     sendFeedback(form, version, status, submit);
   });
   form.append(kinds, label, text, counter, honeypotField());
-  form.append(similarBox(reported.items, version, form), submit, status);
-  const privacyLink = element('a', copy.privacyTitle);
-  privacyLink.href = '/datenschutz.html';
+  form.append(similarBox(reported.items, version, form), noteFold(version), submit, status);
   return [...ownReports(reported), element('p', copy.feedbackIntro), form,
-          element('p', fill(copy.feedbackNote, version)), privacyLink, ...reportedList(reported.items, reported.pending)];
+          ...reportedList(reported.items, reported.pending)];
 }
 
 async function start() {

@@ -390,7 +390,7 @@ async function checkFeedbackInGame(page, code) {
   const cardText = await card.textContent();
   await card.click();
   await page.getByRole('button', { name: '[ TIPPFEHLER ]' }).click();
-  await page.locator('#menu-body', { hasText: 'ERSCHEINEN ÖFFENTLICH ALS ISSUE' }).waitFor();
+  await page.locator('#menu-body', { hasText: 'ERST NACH FREIGABE' }).waitFor();
   await checkFit(page, 'menu-flag', '#menu-close');
   await page.getByRole('button', { name: '[ MELDEN ]' }).click();
   await page.locator('#menu-body', { hasText: 'DANKE, IST ANGEKOMMEN.' }).waitFor();
@@ -398,11 +398,16 @@ async function checkFeedbackInGame(page, code) {
 
   await page.getByRole('button', { name: 'ZURÜCK' }).first().click();
   await page.locator('.menu-row', { hasText: 'FEEDBACK' }).click();
-  await page.getByText('WAS MITGESCHICKT WIRD').click();
-  const context = await page.locator('.feedback-context pre').textContent();
+  // What is sent sits behind a "?", labelled for screen readers.
+  await page.locator('#menu-body .help-toggle summary[aria-label="WAS MITGESCHICKT WIRD"]').click();
+  const context = await page.locator('#menu-body .feedback-sent').textContent();
   assert.match(context, /^page: game\nconnected: true\nphase: playing\n/);
   assert.match(context, /packs: \S+/);
   await page.getByLabel('WAS IST PASSIERT, ODER WAS WÜNSCHST DU DIR?').fill('Synthetischer Testbericht aus dem Spiel.');
+  // The count follows typing, and the note says nothing goes public before the operator releases it.
+  assert.equal(await page.locator('#menu-body .feedback-counter').textContent(), '40 / 4000 ZEICHEN');
+  assert.match(await page.locator('#menu-body').textContent(), /ERST NACH FREIGABE/);
+  await checkFit(page, 'menu-feedback', '#menu-close');
   await page.getByRole('button', { name: '[ ABSCHICKEN ]' }).click();
   await page.locator('#menu-body', { hasText: 'DANKE, IST ANGEKOMMEN.' }).waitFor();
   // The status link opens in a new tab, so the match stays open.

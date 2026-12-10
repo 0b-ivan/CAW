@@ -21,6 +21,7 @@ export const texts = {
     feedbackLength: 'Bitte {0} bis {1} Zeichen schreiben.',
     feedbackTooMany: 'Zu viele Nachrichten: pro Anschluss gehen 3 pro Stunde. Versuch es später noch einmal.',
     feedbackFailed: 'Konnte nicht gesendet werden. Versuch es später noch einmal.',
+    feedbackNoteTitle: 'Was mitgeschickt wird und wo es landet',
     feedbackNote: 'Mitgeschickt werden nur dein Text, die Version {0}, Browser-Kennung, ' +
       'Bildschirmgröße, Sprache und die letzten Skriptfehler dieser Seite. Nach Freigabe durch ' +
       'den Betreiber erscheint alles öffentlich als Issue im GitHub-Repository von CAW, ohne IP-Adresse. Keine Namen, Session-Codes oder ' +
@@ -163,6 +164,7 @@ export const texts = {
     feedbackLength: 'Please write {0} to {1} characters.',
     feedbackTooMany: 'Too many messages: each connection can send 3 per hour. Try again later.',
     feedbackFailed: 'Could not be sent. Try again later.',
+    feedbackNoteTitle: 'What is sent and where it ends up',
     feedbackNote: 'Only your text, version {0}, browser, screen size, language and this page\'s last ' +
       'script errors are sent. Once the operator has released it, all of it appears publicly as an ' +
       'issue in the CAW repository on GitHub, without an IP address. Do not enter names, session codes or contact details. In the game, use ' +

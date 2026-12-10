@@ -98,15 +98,17 @@ const texts = {
     feedbackMenu: 'FEEDBACK', flagMenu: 'KARTE MELDEN',
     feedbackKind: 'ART DER RÜCKMELDUNG', feedbackBug: '[ FEHLER ]', feedbackIdea: '[ IDEE ]',
     feedbackLabel: 'WAS IST PASSIERT, ODER WAS WÜNSCHST DU DIR?', feedbackSend: '[ ABSCHICKEN ]',
-    feedbackSending: 'WIRD GESENDET …', feedbackThanks: 'DANKE, IST ANGEKOMMEN.', feedbackTicket: '[ STATUS ANSEHEN ]',
+    feedbackSending: 'WIRD GESENDET …', feedbackThanks: 'DANKE, IST ANGEKOMMEN.', feedbackCounter: '{0} / {1} ZEICHEN', feedbackTicket: '[ STATUS ANSEHEN ]',
     feedbackLength: 'BITTE 10 BIS 4000 ZEICHEN SCHREIBEN.',
     feedbackTooMany: 'ZU VIELE MELDUNGEN VON DIESEM ANSCHLUSS · SPÄTER NOCH EINMAL',
     feedbackFailed: 'NICHT GESENDET · SPÄTER NOCH EINMAL',
     feedbackContext: 'WAS MITGESCHICKT WIRD',
-    feedbackPublic: 'ERSCHEINT ÖFFENTLICH ALS ISSUE AUF GITHUB, SAMT DEM, WAS OBEN MITGESCHICKT WIRD. ' +
+    feedbackPublic: 'ERSCHEINT ERST NACH FREIGABE DURCH DEN BETREIBER ÖFFENTLICH ALS ISSUE AUF GITHUB, ' +
+      'SAMT DEM, WAS MITGESCHICKT WIRD. ' +
       'KEINE NAMEN ODER KONTAKTDATEN HINEINSCHREIBEN. SESSION-CODE UND IP-ADRESSE GEHEN NICHT MIT.',
     flagNotPublic: 'EIGENE KARTEN DIESER RUNDE GEHEN NICHT ÖFFENTLICH. SAG ES DEM HOST.',
-    flagPublic: 'KARTE, ANMERKUNG UND WAS MITGESCHICKT WIRD ERSCHEINEN ÖFFENTLICH ALS ISSUE AUF GITHUB. ' +
+    flagPublic: 'KARTE, ANMERKUNG UND WAS MITGESCHICKT WIRD ERSCHEINEN ERST NACH FREIGABE DURCH DEN ' +
+      'BETREIBER ÖFFENTLICH ALS ISSUE AUF GITHUB. ' +
       'KEINE NAMEN HINEINSCHREIBEN.',
     flagPick: 'WELCHE KARTE?', flagNone: 'GERADE IST KEINE KARTE ZU SEHEN.',
     flagReason: 'GRUND', flag_typo: '[ TIPPFEHLER ]', flag_grammar: '[ GRAMMATIK ]',
@@ -248,15 +250,17 @@ const texts = {
     feedbackMenu: 'FEEDBACK', flagMenu: 'REPORT A CARD',
     feedbackKind: 'KIND OF FEEDBACK', feedbackBug: '[ BUG ]', feedbackIdea: '[ IDEA ]',
     feedbackLabel: 'WHAT HAPPENED, OR WHAT WOULD YOU LIKE?', feedbackSend: '[ SEND ]',
-    feedbackSending: 'SENDING …', feedbackThanks: 'THANKS, IT ARRIVED.', feedbackTicket: '[ SEE STATUS ]',
+    feedbackSending: 'SENDING …', feedbackThanks: 'THANKS, IT ARRIVED.', feedbackCounter: '{0} / {1} CHARACTERS', feedbackTicket: '[ SEE STATUS ]',
     feedbackLength: 'PLEASE WRITE 10 TO 4000 CHARACTERS.',
     feedbackTooMany: 'TOO MANY REPORTS FROM THIS CONNECTION · TRY LATER',
     feedbackFailed: 'NOT SENT · TRY LATER',
     feedbackContext: 'WHAT IS SENT ALONG',
-    feedbackPublic: 'APPEARS PUBLICLY AS AN ISSUE ON GITHUB, TOGETHER WITH WHAT IS SENT ALONG ABOVE. ' +
+    feedbackPublic: 'APPEARS PUBLICLY AS AN ISSUE ON GITHUB ONLY AFTER THE OPERATOR RELEASED IT, ' +
+      'TOGETHER WITH WHAT IS SENT ALONG. ' +
       'DO NOT WRITE NAMES OR CONTACT DETAILS. THE SESSION CODE AND IP ADDRESS ARE NOT SENT.',
     flagNotPublic: 'THIS ROOM\'S OWN CARDS ARE NOT REPORTED PUBLICLY. TELL THE HOST.',
-    flagPublic: 'THE CARD, YOUR NOTE AND WHAT IS SENT ALONG APPEAR PUBLICLY AS AN ISSUE ON GITHUB. ' +
+    flagPublic: 'THE CARD, YOUR NOTE AND WHAT IS SENT ALONG APPEAR PUBLICLY AS AN ISSUE ON GITHUB ' +
+      'ONLY AFTER THE OPERATOR RELEASED THEM. ' +
       'DO NOT WRITE NAMES.',
     flagPick: 'WHICH CARD?', flagNone: 'NO CARD ON SCREEN RIGHT NOW.',
     flagReason: 'REASON', flag_typo: '[ TYPO ]', flag_grammar: '[ GRAMMAR ]',
