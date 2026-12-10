@@ -64,10 +64,13 @@ class Messages {
   static constexpr std::size_t kFeedbackMaxContext = 2000;
   static constexpr std::size_t kFeedbackMaxCard = 300;
   // {"kind":"bug"|"idea","text","version","browser","website"} plus an optional "context";
-  // a card report has kind "card", "card" and "reason", and its text may be empty.
+  // a card report has kind "card", "card" and "reason", and its text may be empty; a +1 has
+  // kind "vote", an "issue" number as a string and empty text.
   // Nothing if any field is missing, extra, too long, or carries control characters
   // (text and context may hold line breaks). Version ≤ 64, browser ≤ 512 bytes.
   static std::optional<FeedbackRequest> readFeedback(std::string_view body);
+  // {"ok":true,"ticket":"..."}: the sender keeps the ticket to look up the status.
+  static std::string feedbackAccepted(std::string_view ticket);
   static std::string proposalQueue(const std::vector<CardProposal>& proposals);
   // Contains the host token and private hands: only for Redis.
   static std::string saveRoom(const RoomRecord& room);

@@ -52,16 +52,84 @@ export function honeypotField() {
   return wrapper;
 }
 
-// The HTTP status: 201 sent, 400 invalid, 429 too many, 503 not stored; 0 for no answer.
-export async function postFeedback(body) {
+// The HTTP status (201 sent, 400 invalid, 429 too many, 503 not stored, 0 no answer) and the
+// answer's ticket, or null; the ticket looks up the status later.
+export async function postFeedbackForTicket(body) {
   try {
     const response = await fetch('/api/feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ browser: navigator.userAgent.slice(0, 512), ...body }),
     });
-    return response.status;
+    const ticket = response.status === 201 ? (await response.json()).ticket : null;
+    return { status: response.status, ticket: typeof ticket === 'string' ? ticket : null };
   } catch {
-    return 0;
+    return { status: 0, ticket: null };
   }
 }
+
+// --- What was reported: the list the issue workflow writes every few minutes ---
+
+export async function loadReported() {
+  try {
+    const response = await fetch('/feedback-status.json', { cache: 'no-store' });
+    if (!response.ok) return { items: [], tickets: {} };
+    const status = await response.json();
+    return { items: status.items ?? [], tickets: status.tickets ?? {} };
+  } catch {
+    return { items: [], tickets: {} };
+  }
+}
+
+// Words that say nothing about the problem itself, including the default issue titles.
+const COMMON = new Set(['feedback', 'website', 'spiel', 'game', 'karte', 'card', 'wenn', 'when',
+  'dann', 'then', 'nicht', 'aber', 'this', 'that', 'with', 'eine', 'einen', 'einem', 'einer',
+  'oder', 'auch', 'noch', 'kann', 'geht', 'does', 'have', 'from', 'aus', 'dem', 'der', 'die', 'das']);
+
+function words(text) {
+  return new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter((word) => word.length >= 4 && !COMMON.has(word)));
+}
+
+// Up to three open entries whose title shares words with what is being typed.
+export function similarOpen(text, items) {
+  const typed = words(text);
+  if (!typed.size) return [];
+  return items
+    .filter((item) => item.state === 'open')
+    .map((item) => ({ item, score: [...words(item.title)].filter((word) => typed.has(word)).length }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ item }) => item);
+}
+
+// --- This browser's own reports and +1, kept in localStorage only ---
+
+const TICKETS = 'caw.feedbackTickets';
+const VOTES = 'caw.feedbackVotes';
+const KEEP = 20;
+
+function stored(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function store(key, values) {
+  try {
+    localStorage.setItem(key, JSON.stringify(values.slice(-KEEP)));
+  } catch {
+    // Private mode: the status link still works, it is just not remembered.
+  }
+}
+
+export const isTicket = (value) => typeof value === 'string' && /^[0-9a-f]{16}$/.test(value);
+export const ownTickets = () => stored(TICKETS).filter(isTicket);
+export const rememberTicket = (ticket) => isTicket(ticket) && store(TICKETS, [...ownTickets().filter((t) => t !== ticket), ticket]);
+export const votedIssues = () => stored(VOTES).filter(Number.isInteger);
+export const rememberVote = (issue) => store(VOTES, [...votedIssues().filter((n) => n !== issue), issue]);
+export const statusUrl = (ticket) => `${location.origin}/feedback.html?t=${ticket}`;

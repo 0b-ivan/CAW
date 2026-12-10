@@ -32,6 +32,17 @@ export const texts = {
     reportedIdea: 'IDEE',
     reportedCard: 'KARTE',
     reportedDeclined: 'abgelehnt',
+    reportedCount: '+{0}',
+    stateOpen: 'offen',
+    stateDone: 'erledigt',
+    similarHeading: 'SCHON GEMELDET? DANN LIEBER +1 STATT NEU:',
+    voteSend: '[ +1 ]',
+    voteCounted: '+1 gezählt',
+    voteTooMany: 'zu viele, später',
+    voteFailed: 'fehlgeschlagen',
+    ticketSaved: 'Status-Link (auf diesem Gerät gemerkt):',
+    ticketPending: 'eingegangen, Issue folgt',
+    ownHeading: 'DEINE MELDUNGEN',
     packsHeading: 'KARTEN',
     packsColumns: ['SETS', 'QUELLE', 'LIZENZ'],
     packsNotes: [
@@ -59,7 +70,8 @@ export const texts = {
     privacyParagraphs: [
       'Diese Seite braucht kein Konto und setzt keine Cookies. Es gibt kein Tracking und keine Werbung.',
       'Im Browser (localStorage) liegen: eine zufällige Geräte-ID für die Statistik, dein Sitz-Ticket und ' +
-        'ggf. der Host-Schlüssel je Session sowie deine Sprachwahl. Du kannst sie über die ' +
+        'ggf. der Host-Schlüssel je Session, deine Sprachwahl sowie die Status-Links deiner Feedbacks ' +
+        'und die Nummern der Issues, die du mit +1 unterstützt hast. Du kannst sie über die ' +
         'Browser-Einstellungen löschen.',
       'Während einer Session speichert der Server den Spielstand mit deinem Namen in Redis. Er verfällt ' +
         '24 Stunden nach der letzten Aktivität.',
@@ -71,7 +83,9 @@ export const texts = {
       'FEEDBACK und KARTE MELDEN speichern in Postgres: deinen Text, ob Fehler, Idee oder welche ' +
         'Karte aus welchem Grund, Version, Build, Browser-Kennung, Bildschirmgröße und Sprache; aus dem ' +
         'Spiel dazu Phase, Runde, Spielerzahl, deine Rolle, die Packs und die letzten Skriptfehler der ' +
-        'Seite. Keine Namen, kein Session-Code, keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
+        'Seite. Ein +1 speichert nur die Issue-Nummer. Zu jeder Meldung gehört eine Zufallsnummer für den ' +
+        'Status-Link; sie steht öffentlich in der Statusliste, verrät aber nichts über dich. ' +
+        'Keine Namen, kein Session-Code, keine IP-Adresse, keine Geräte-ID. Nach 180 Tagen wird es dort gelöscht. ' +
         'Text, Version und Browser-Kennung werden außerdem als öffentliches Issue im ' +
         'GitHub-Repository von CAW veröffentlicht; dort gilt der Datenschutz von GitHub.',
       'Verantwortlich ist der Betreiber, siehe Impressum.',
@@ -110,6 +124,17 @@ export const texts = {
     reportedIdea: 'IDEA',
     reportedCard: 'CARD',
     reportedDeclined: 'declined',
+    reportedCount: '+{0}',
+    stateOpen: 'open',
+    stateDone: 'done',
+    similarHeading: 'ALREADY REPORTED? THEN +1 INSTEAD OF A NEW ONE:',
+    voteSend: '[ +1 ]',
+    voteCounted: '+1 counted',
+    voteTooMany: 'too many, later',
+    voteFailed: 'failed',
+    ticketSaved: 'Status link (remembered on this device):',
+    ticketPending: 'received, issue follows',
+    ownHeading: 'YOUR REPORTS',
     packsHeading: 'CARDS',
     packsColumns: ['SETS', 'SOURCE', 'LICENSE'],
     packsNotes: [
@@ -137,7 +162,8 @@ export const texts = {
     privacyParagraphs: [
       'This site needs no account and sets no cookies. There is no tracking and no advertising.',
       'Your browser (localStorage) keeps: a random device id for the statistics, your seat ticket and, if ' +
-        'you host, the host key per session, and your language. You can delete them in your browser settings.',
+        'you host, the host key per session, your language, ' +
+        'the status links of your feedback and the numbers of the issues you gave a +1. You can delete them in your browser settings.',
       'During a session the server keeps the game state with your name in Redis. It expires 24 hours after ' +
         'the last activity.',
       'For the Wall of Fame the server stores in Postgres: device id, name, word, number of games, wins and ' +
@@ -147,6 +173,8 @@ export const texts = {
       'FEEDBACK and REPORT A CARD store in Postgres: your text, whether it is a bug, an idea or which ' +
         'card for which reason, version, build, browser, screen size and language; from the game also ' +
         'phase, round, number of players, your role, the packs and the page\'s last script errors. ' +
+        'A +1 stores only the issue number. Each report gets a random number for its status link; it is ' +
+        'public in the status list but says nothing about you. ' +
         'No names, no session code, no IP address, no device id. It is deleted there after 180 days. Text, version and ' +
         'browser are also published as a public issue in the CAW repository on GitHub; ' +
         'GitHub\'s privacy statement applies there.',

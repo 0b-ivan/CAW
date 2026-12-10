@@ -39,6 +39,7 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS issue integer;
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS context text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS card text NOT NULL DEFAULT '';
 ALTER TABLE feedback ADD COLUMN IF NOT EXISTS reason text NOT NULL DEFAULT '';
+ALTER TABLE feedback ADD COLUMN IF NOT EXISTS ticket text NOT NULL DEFAULT '';
 )SQL";
 
 void recordEvent(pqxx::work& tx, const HistoryEvent& event) {
@@ -68,11 +69,15 @@ void dropOldRows(pqxx::work& tx) {
 }
 
 void saveMessage(pqxx::work& tx, const Feedback& message) {
-  tx.exec("INSERT INTO feedback (kind, message, version, browser, context, card, reason) VALUES (" +
-          tx.quote(message.kind) + ", " + tx.quote(message.text) + ", " +
-          tx.quote(message.version) + ", " + tx.quote(message.browser) + ", " +
-          tx.quote(message.context) + ", " + tx.quote(message.card) + ", " +
-          tx.quote(message.reason) + ")");
+  // A +1 belongs to its issue from the start, so the issue workflow never opens one for it.
+  const std::string issue = message.vote ? std::to_string(message.vote) : "NULL";
+  tx.exec(
+      "INSERT INTO feedback (kind, message, version, browser, context, card, reason, ticket, "
+      "issue) VALUES (" +
+      tx.quote(message.kind) + ", " + tx.quote(message.text) + ", " + tx.quote(message.version) +
+      ", " + tx.quote(message.browser) + ", " + tx.quote(message.context) + ", " +
+      tx.quote(message.card) + ", " + tx.quote(message.reason) + ", " + tx.quote(message.ticket) +
+      ", " + issue + ")");
 }
 
 }  // namespace

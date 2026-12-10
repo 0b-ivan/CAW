@@ -3,6 +3,18 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.7.0',
+    date: '2026-12-10',
+    de: [
+      'FEEDBACK schlägt beim Tippen schon Gemeldetes vor: [ +1 ] statt einer neuen Meldung.',
+      'Jede Meldung bekommt einen Status-Link; DEINE MELDUNGEN zeigt, was daraus wurde.',
+    ],
+    en: [
+      'FEEDBACK suggests what was already reported while you type: [ +1 ] instead of a new report.',
+      'Every report gets a status link; YOUR REPORTS shows what became of it.',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-10',
     de: [
