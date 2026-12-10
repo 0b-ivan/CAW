@@ -3,6 +3,20 @@
 // operations-only changes stay in the git history.
 export const changelog = [
   {
+    version: '1.6.0',
+    date: '2026-12-10',
+    de: [
+      'Feedback direkt im Spiel über ≡ → FEEDBACK, ohne die Partie zu verlassen.',
+      'KARTE MELDEN: eine Karte als Tippfehler, Grammatik oder zu krass melden.',
+      'Fehlerberichte bringen Spielphase, Packs, Bildschirm und letzte Fehler mit, sichtbar vor dem Senden.',
+    ],
+    en: [
+      'Feedback right in the game via ≡ → FEEDBACK, without leaving the match.',
+      'REPORT A CARD: flag a card for a typo, grammar or as too harsh.',
+      'Bug reports carry game phase, packs, screen and recent errors, shown before sending.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-10',
     de: [

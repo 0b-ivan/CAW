@@ -5,6 +5,9 @@ import { applyStaticTexts, errorText, setTextLanguage, t } from './text.js';
 import { isRunning, isSeated, render } from './views.js';
 import { saveInviteOrigin, shareableSessionUrl } from './invite.js';
 import { renderMenu } from './menu.js';
+import { pageContext, postFeedback, watchErrors } from '../feedback.js';
+import { feedbackLengthOk } from './feedback.js';
+import { currentVersion, fetchBuild } from '../changelog.js';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-HJKMNP-Z2-9]{6}$/;
@@ -42,11 +45,20 @@ const app = {
   proposalLoading: false,
   proposalReviewing: false,
   proposalStatus: '',
+  feedbackDraft: { kind: 'bug', text: '', status: '', sending: false },
+  flagDraft: { card: null, reason: null, text: '', status: '', sending: false },
+  lastPacks: [], // pack ids of the newest lobby or end frame; running frames omit them
   fame: null, // the Wall of Fame, loaded when the menu page opens
   famePage: 0,
   flashedRound: 0,
   clock: { left: 0, at: 0, frozen: true },
 };
+
+// A bug report carries the last script errors, without the session code.
+const scrubCode = (text) => text.replaceAll(code, '******').replace(/\/s\/[A-Za-z0-9]{6}/g, '/s/******');
+watchErrors(scrubCode);
+let version = currentVersion;
+fetchBuild().then((build) => { if (build) version = `${currentVersion} (build ${build})`; });
 
 let connection = null;
 let retryDelay = 1000;
@@ -129,6 +141,7 @@ function onFrame(frame) {
 function acceptState(frame) {
   app.frame = frame;
   app.pending = false;
+  if (frame.packs?.length) app.lastPacks = frame.packs.map((pack) => pack.id);
   // A selection belongs to one hand in one round; a swap or a new round clears it.
   const handKey = `${frame.round}:${(frame.me.hand ?? []).join('\n')}`;
   if (frame.phase !== 'playing' || handKey !== app.selectionKey) {
@@ -164,6 +177,15 @@ function sendJoin(input) {
     app.pending = true;
   }
   update();
+}
+
+// The hidden field of the open menu page; empty unless a bot filled it.
+function honeypotValue() {
+  return document.querySelector('#menu-body input[name="website"]')?.value ?? '';
+}
+
+function feedbackAnswer(status) {
+  return t({ 201: 'feedbackThanks', 400: 'feedbackLength', 429: 'feedbackTooMany' }[status] ?? 'feedbackFailed');
 }
 
 const actions = {
@@ -394,6 +416,58 @@ const actions = {
         update();
       }, CONFIRM_MS);
     }
+    update();
+  },
+  // Phase, round, players, own role, packs and screen: enough to retrace a report.
+  feedbackContext() {
+    const frame = app.frame;
+    const role = app.isHost ? 'host' : !isSeated(app) ? 'viewer'
+      : frame?.me?.isJuror ? 'juror' : 'player';
+    const lines = [['page', 'game'], ['connected', String(app.connected)]];
+    if (frame) {
+      lines.push(['phase', frame.phase], ['round', `${frame.round}/${frame.rounds}`],
+        ['players', String(frame.players.length)], ['role', role],
+        ['packs', app.lastPacks.join(', ') || '-'],
+        ['hand', String(frame.settings?.hand ?? '-')], ['rando', String(!!frame.settings?.rando)]);
+    }
+    return scrubCode(pageContext(lines));
+  },
+  setFeedbackDraft(changes) {
+    Object.assign(app.feedbackDraft, changes);
+    update();
+  },
+  setFlagDraft(changes) {
+    Object.assign(app.flagDraft, changes);
+    update();
+  },
+  async sendFeedback() {
+    const draft = app.feedbackDraft;
+    const text = draft.text;
+    if (!feedbackLengthOk(text)) {
+      draft.status = t('feedbackLength');
+      return update();
+    }
+    draft.sending = true;
+    draft.status = t('feedbackSending');
+    update();
+    const answer = await postFeedback({ kind: draft.kind, text, version, website: honeypotValue(),
+      context: actions.feedbackContext() });
+    if (answer === 201 && draft.text === text) draft.text = '';
+    draft.sending = false;
+    draft.status = feedbackAnswer(answer);
+    update();
+  },
+  async sendCardReport() {
+    const draft = app.flagDraft;
+    if (draft.card === null || draft.reason === null) return;
+    draft.sending = true;
+    draft.status = t('feedbackSending');
+    update();
+    const answer = await postFeedback({ kind: 'card', card: draft.card, reason: draft.reason,
+      text: draft.text, version, website: honeypotValue(), context: actions.feedbackContext() });
+    draft.sending = false;
+    if (answer === 201) Object.assign(draft, { card: null, reason: null, text: '' });
+    draft.status = feedbackAnswer(answer);
     update();
   },
   openMenuPage(page) {

@@ -170,13 +170,20 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
 - `GET  /api/packs` → alle geladenen Packs mit Titel, Sprache, Lizenz, Rechteinhaber, Quelle, Kartenzahl
 - `GET  /api/version` → `{ build }`: Image-Tag aus `CAW_BUILD` (`sha-<commit>` oder
   `v1.2.0`, sonst `dev`), für Änderungsseite und Fehlerberichte
-- `POST /api/feedback` → 201: Nachricht der Feedback-Seite, ohne Konto.
-  Striktes JSON `{"kind":"bug"|"idea","text","version","browser","website"}`;
+- `POST /api/feedback` → 201: Nachricht der Feedback-Seite oder aus dem Spiel
+  (≡ → FEEDBACK, KARTE MELDEN), ohne Konto.
+  Striktes JSON `{"kind":"bug"|"idea","text","version","browser","website"}`,
+  optional `context` (≤ 2000 Zeichen `key: value`-Zeilen: Seite, Phase, Runde,
+  Spielerzahl, Rolle, Packs, Viewport, Sprache, letzte Skriptfehler; nie
+  Session-Code oder Namen, der Client zeigt ihn vor dem Senden). Kartenmeldung:
+  `kind` `"card"` mit `card` (≤ 300 Zeichen, eine Zeile) und `reason`
+  (`typo`/`grammar`/`harsh`/`other`), Text dann optional.
   Text 10–4000 Zeichen (getrimmt, UTF-8, nur Zeilenumbruch und Tab als
-  Steuerzeichen), Version ≤ 64, Browser ≤ 512 Byte, Body ≤ 24 KiB.
+  Steuerzeichen), Version ≤ 64, Browser ≤ 512 Byte, Body ≤ 40 KiB.
   `website` ist ein Honeypot: gefüllt → gleiche 201-Antwort, nichts gespeichert.
   Rate-Limit pro Adresse `RATE_LIMIT_PER_MINUTE`/1200 pro Minute (Burst 3,
-  in Produktion also 3 pro Stunde),
+  in Produktion also 3 pro Stunde; Kartenmeldungen eigener Topf: 5 sofort,
+  dann 10 pro Stunde),
   dazu höchstens 60 Nachrichten pro Stunde über alle Besucher. Gespeichert
   über die Persistenz-Warteschlange in Postgres (`feedback`), ohne IP und
   Geräte-ID, 180 Tage. Kein GitHub-Token auf dem Server; der Betreiber liest

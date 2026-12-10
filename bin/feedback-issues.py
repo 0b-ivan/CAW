@@ -25,8 +25,14 @@ import urllib.request
 KINDS = {
     "bug": ("Fehler", "bug"),
     "idea": ("Idee", "enhancement"),
+    "card": ("Karte", "card"),
 }
+REASONS = {"typo": "Tippfehler", "grammar": "Grammatik", "harsh": "Zu krass", "other": "Anderes"}
 LABEL = "feedback"
+NEW_LABELS = {
+    LABEL: ("ededed", "Anonym über die Website"),
+    "card": ("ededed", "Eine Karte aus dem Spiel gemeldet"),
+}
 
 
 def fenced(text):
@@ -37,18 +43,28 @@ def fenced(text):
 
 
 def issue_for(message):
-    """Title, body and labels for one exported message; None if the kind is unknown."""
+    """Title, body and labels for one exported message; None if kind or reason is unknown."""
     if message.get("kind") not in KINDS:
         return None
     name, label = KINDS[message["kind"]]
-    title = f"[{name}] Feedback #{int(message['id'])} von der Website"
-    body = "\n\n".join([
-        "Anonym über caw.obivan.org/feedback.html eingegangen. Ungeprüfter Text:",
-        fenced(message["message"]),
-        "Version und Browser:",
-        fenced(f"{message['version']}\n{message['browser']}"),
-    ])
-    return {"title": title, "body": body, "labels": [label, LABEL]}
+    number = int(message["id"])
+    parts = []
+    if message["kind"] == "card":
+        reason = REASONS.get(message.get("reason"))
+        if reason is None:
+            return None
+        title = f"[{name}] {reason}: Feedback #{number} aus dem Spiel"
+        parts += ["Eine Karte wurde im Spiel gemeldet. Grund: " + reason, "Karte:",
+                  fenced(message["card"])]
+        if message["message"]:
+            parts += ["Anmerkung (ungeprüft):", fenced(message["message"])]
+    else:
+        title = f"[{name}] Feedback #{number} von der Website"
+        parts += ["Anonym über die Website eingegangen. Ungeprüfter Text:", fenced(message["message"])]
+    if message.get("context"):
+        parts += ["Was die Seite dabei gesehen hat:", fenced(message["context"])]
+    parts += ["Version und Browser:", fenced(f"{message['version']}\n{message['browser']}")]
+    return {"title": title, "body": "\n\n".join(parts), "labels": [label, LABEL]}
 
 
 def github(method, path, payload=None):
@@ -66,17 +82,17 @@ def github(method, path, payload=None):
         return json.load(response)
 
 
-def ensure_label():
-    try:
-        github("POST", "/labels", {"name": LABEL, "color": "ededed",
-                                   "description": "Anonym über die Website"})
-    except urllib.error.HTTPError as error:
-        if error.code != 422:  # 422: the label exists already
-            raise
+def ensure_labels():
+    for name, (color, description) in NEW_LABELS.items():
+        try:
+            github("POST", "/labels", {"name": name, "color": color, "description": description})
+        except urllib.error.HTTPError as error:
+            if error.code != 422:  # 422: the label exists already
+                raise
 
 
 # "[Fehler] Kartenstapel flackert" shows as "Kartenstapel flackert"; the kind has its own column.
-TITLE_PREFIX = re.compile(r"^\[(Fehler|Idee)\]\s*")
+TITLE_PREFIX = re.compile(r"^\[(Fehler|Idee|Karte)\]\s*")
 
 
 def status_entry(issue):
@@ -92,7 +108,7 @@ def status_entry(issue):
         state = "done"
     return {
         "number": issue["number"],
-        "kind": "bug" if "bug" in labels else "idea",
+        "kind": "card" if "card" in labels else "bug" if "bug" in labels else "idea",
         "title": TITLE_PREFIX.sub("", issue["title"])[:200],
         "state": state,
         "url": issue["html_url"],
@@ -117,11 +133,11 @@ def open_issues(export_file, mapping_file):
     if not messages:
         print("No new feedback.")
         return
-    ensure_label()
+    ensure_labels()
     for message in messages:
         issue = issue_for(message)
         if issue is None:
-            print(f"Skipping message {message.get('id')}: unknown kind", file=sys.stderr)
+            print(f"Skipping message {message.get('id')}: unknown kind or reason", file=sys.stderr)
             continue
         number = github("POST", "/issues", issue)["number"]
         with open(mapping_file, "a", encoding="utf-8") as mapping:

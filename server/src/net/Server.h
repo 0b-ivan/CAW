@@ -63,9 +63,12 @@ class Server final {
   bool freezeAndSave();
   // Transport-only public probe: never creates or persists a game room.
   void registerProbeSocket(uWS::App& app);
+  // The visitor's address as Caddy forwards it, else the peer address.
+  static std::string clientAddress(uWS::HttpResponse<false>* response, uWS::HttpRequest* request);
   // False, after answering 429, if this client has used up its requests on `limiter`.
   bool admitted(RateLimiter& limiter, uWS::HttpResponse<false>* response,
                 uWS::HttpRequest* request);
+  bool allowedFor(RateLimiter& limiter, const std::string& key, uWS::HttpResponse<false>* response);
   // `screen` selects the big-screen route /ws/{code}/screen instead of /ws/{code}.
   void registerGameSocket(uWS::App& app, bool screen);
   void onMessage(Socket* socket, std::string_view text);
@@ -90,6 +93,7 @@ class Server final {
   RateLimiter createLimit_;
   RateLimiter roomLimit_;
   RateLimiter feedbackLimit_;
+  RateLimiter cardReportLimit_;
   RateLimiter feedbackTotal_;
   const std::atomic<bool>& stop_;
   // While frozen, nothing may change a room: Redis already holds the state players see.

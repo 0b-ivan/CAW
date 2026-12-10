@@ -61,9 +61,12 @@ class Messages {
   // Limits for a feedback message in characters, as the page counts them.
   static constexpr std::size_t kFeedbackMinCharacters = 10;
   static constexpr std::size_t kFeedbackMaxCharacters = 4000;
-  // {"kind":"bug"|"idea","text","version","browser","website"}; nothing if any field is
-  // missing, extra, too long, or carries control characters (text may hold line breaks).
-  // Version and browser are limited to 64 and 512 bytes.
+  static constexpr std::size_t kFeedbackMaxContext = 2000;
+  static constexpr std::size_t kFeedbackMaxCard = 300;
+  // {"kind":"bug"|"idea","text","version","browser","website"} plus an optional "context";
+  // a card report has kind "card", "card" and "reason", and its text may be empty.
+  // Nothing if any field is missing, extra, too long, or carries control characters
+  // (text and context may hold line breaks). Version ≤ 64, browser ≤ 512 bytes.
   static std::optional<FeedbackRequest> readFeedback(std::string_view body);
   static std::string proposalQueue(const std::vector<CardProposal>& proposals);
   // Contains the host token and private hands: only for Redis.

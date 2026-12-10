@@ -77,6 +77,10 @@ Host-Bereich im Browser (statt X4-Tasten) und der Big Screen.
   sagt auch, dass die Nachricht als öffentliches GitHub-Issue erscheint.
   Darunter steht, was gemeldet wurde: OFFEN und ERLEDIGT mit Art und
   Issue-Titel, verlinkt auf GitHub.
+  Im Spiel liegen FEEDBACK und KARTE MELDEN im ≡-Menü (Gruppe SPIEL), nicht
+  an den Karten selbst: keine zusätzlichen Tap-Ziele auf der Hand, kein
+  versehentliches Melden. KARTE MELDEN listet die Karten, die das Handy
+  gerade zeigt (Frage, eigene Hand, gespielte Antworten).
 - **Ruhe:** Neu gezeichnet wird nur, wenn sich wirklich etwas ändert.
   Keine Endlosschleifen oder Lade-Animationen. Ausnahme: einmaliger
   CAW-Bootscreen beim ersten Seitenaufruf der Browser-Sitzung; kurze

@@ -440,6 +440,14 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Limit pro Adresse 3 pro Stunde (vorher etwa 18), globale Obergrenze bleibt 60/h
 - [ ] Nach dem Rollout: Liste auf caw.obivan.org/feedback.html prüfen, Issue #56 sinnvoll umbenennen
 
+## Feedback im Spiel und Karten melden (10.12.2026)
+
+- [x] Kontext automatisch (Phase, Runde, Spieler, Rolle, Packs, Viewport, letzte JS-Fehler), ohne Code und Namen, vor dem Senden sichtbar
+- [x] ≡ → FEEDBACK und ≡ → KARTE MELDEN (Tippfehler, Grammatik, zu krass, anderes) im Spiel
+- [x] Issues: `[Karte] Grund: Feedback #n aus dem Spiel`, Label `card`; Kontext im Codeblock
+- [x] Playwright: Meldungen aus dem Spiel ohne Session-Code und Namen
+- [ ] Duplikat-Vorschläge mit +1 und anonymer Status-Link (eigener PR)
+
 ## CI/CD: schnellere Pipeline (10.12.2026)
 
 Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
