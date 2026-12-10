@@ -83,5 +83,5 @@ Ablaufdiagramm: [KONZEPT-CPP-BACKEND.md Abschnitt 6](KONZEPT-CPP-BACKEND.md#6-ab
 - **Konfiguration nur über Umgebungsvariablen**, Liste in
   [operations/BETRIEB.md](operations/BETRIEB.md#konfiguration).
 - Feste Grenzen: 3–12 Spieler (Firmware: 8, erweitert mit
-  [Issue #65](https://github.com/0b-ivan/CAW/issues/65)), Hand bis 12, bis zu
-  8 Packs, 16 Kategorien.
+  [Issue #65](https://github.com/0b-ivan/CAW/issues/65)), Hand bis 12,
+  16 Kategorien. Packs: bis zu 16 statt 8 wie auf der X4 (Dez. 2026).

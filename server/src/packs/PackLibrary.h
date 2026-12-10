@@ -15,8 +15,9 @@ namespace caw {
 
 class PackLibrary final {
  public:
-  // Like the X4's deck set.
-  static constexpr std::size_t kMaxPacks = 8;
+  // The X4 allowed 8 (memory). The server has room for every pack in the catalog plus
+  // mixed and custom ones; the deck limit of 4096 cards per kind still applies.
+  static constexpr std::size_t kMaxPacks = 16;
   // "mix-<pack id>" in a choice adds only that pack's CsvPack::mixable() prompts,
   // at most a quarter of all prompts in the deck. Used by the AWS mode.
   static constexpr std::string_view kMixPrefix = "mix-";

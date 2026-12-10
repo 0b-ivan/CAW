@@ -133,27 +133,38 @@ function hostGroup(app, actions) {
 }
 
 function sessionGroup(app, actions) {
-  const rows = [heading('groupSession'), row(t('copyLinkRow'), '', () => actions.copyLink())];
-  if (typeof navigator.share === 'function') rows.push(row(t('shareRow'), '', () => actions.share()));
+  const rows = [heading('groupSession')];
+  // The host's lobby already shows copy and share as buttons; the menu repeats them only in the game.
+  const inviteOnPage = app.isHost && app.frame?.phase === 'lobby';
+  if (!inviteOnPage) {
+    rows.push(row(t('copyLinkRow'), '', () => actions.copyLink()));
+    if (typeof navigator.share === 'function') rows.push(row(t('shareRow'), '', () => actions.share()));
+  }
   rows.push(row(t('bigScreen'), '›', () => actions.openMenuPage('screen')));
   rows.push(row(t('fame'), '›', () => actions.openMenuPage('fame')));
-  rows.push(linkRow(t('homeRow'), '/'));
-  // In a new tab, so the game keeps running while someone reads them.
-  rows.push(linkRow(t('privacyLink'), '/datenschutz.html', true));
-  rows.push(linkRow(t('imprintLink'), '/impressum.html', true));
+  rows.push(footerLinks());
   return rows;
 }
 
-function linkRow(label, href, newTab = false) {
-  const link = document.createElement('a');
-  link.className = 'menu-row';
-  link.href = href;
+// Start page and the legal pages share one line at the end, like a page footer.
+// Legal pages open in a new tab, so the game keeps running while someone reads them.
+function footerLinks() {
+  const line = document.createElement('div');
+  line.className = 'menu-links';
+  line.append(link(t('homeRow'), '/'), link(t('privacyLink'), '/datenschutz.html', true),
+    link(t('imprintLink'), '/impressum.html', true));
+  return line;
+}
+
+function link(label, href, newTab = false) {
+  const item = document.createElement('a');
+  item.href = href;
+  item.textContent = newTab ? `${label} ↗` : label;
   if (newTab) {
-    link.target = '_blank';
-    link.rel = 'noopener';
+    item.target = '_blank';
+    item.rel = 'noopener';
   }
-  link.append(cell(label), cell(newTab ? '↗' : ''));
-  return link;
+  return item;
 }
 
 // --- Rules ---
@@ -230,7 +241,7 @@ function screenPage(app, actions) {
 // --- Packs: a toggle per pack, in the lobby only ---
 
 const MIX = 'mix-';
-const MAX_PACKS = 8;
+const MAX_PACKS = 16; // PackLibrary::kMaxPacks on the server
 
 function packsPage(app, actions) {
   const rows = [];
