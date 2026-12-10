@@ -35,15 +35,14 @@ class Server final {
   static constexpr std::chrono::milliseconds kSnapshotBudget{20};
   // A release freezes the rooms, waits this long for Redis, then restarts the server.
   static constexpr std::chrono::seconds kFlushTimeout{5};
-  // Without a release restart by then, the server restarts itself (Docker brings it back).
-  static constexpr std::chrono::seconds kFreezeTimeout{60};
 
   // `stop` is set from the SIGTERM handler; the clock notices it and shuts down.
   // Requests per minute and client address for joining and looking up rooms; creating a
-  // room allows a tenth of it.
+  // room allows a tenth of it. Without a release restart `freezeTimeout` after a freeze,
+  // the server restarts itself (Docker brings it back).
   Server(SessionRegistry& sessions, const PackLibrary& packs, const FameCache& fame,
          PersistQueue& persist, Metrics& metrics, double requestsPerMinute,
-         const std::atomic<bool>& stop);
+         std::chrono::seconds freezeTimeout, const std::atomic<bool>& stop);
   Server(const Server&) = delete;
   Server& operator=(const Server&) = delete;
 
@@ -89,6 +88,7 @@ class Server final {
   const std::atomic<bool>& stop_;
   // While frozen, nothing may change a room: Redis already holds the state players see.
   bool frozen_ = false;
+  const std::chrono::seconds freezeTimeout_;
   std::chrono::steady_clock::time_point frozenUntil_;
   uWS::App* app_ = nullptr;
   struct us_listen_socket_t* listenSocket_ = nullptr;

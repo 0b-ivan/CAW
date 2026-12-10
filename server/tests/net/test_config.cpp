@@ -18,6 +18,7 @@ void defaults() {
   unsetenv("LOG_LEVEL");
   unsetenv("PUBLIC_URL");
   unsetenv("CAW_BUILD");
+  unsetenv("FREEZE_TIMEOUT_SECONDS");
   setenv("DATABASE_URL", "postgresql://caw:test@postgres/caw", 1);
   setenv("REDIS_URL", "tcp://redis:6379", 1);
 }
@@ -47,6 +48,17 @@ TEST_CASE("configuration defaults and numeric boundaries") {
   defaults();
   unsetenv("REDIS_URL");
   CHECK_THROWS_WITH(caw::readConfig(), "Invalid REDIS_URL");
+}
+TEST_CASE("the freeze timeout defaults to a minute and stays within an hour") {
+  defaults();
+  CHECK(caw::readConfig().freezeTimeoutSeconds == 60);
+  setenv("FREEZE_TIMEOUT_SECONDS", "15", 1);
+  CHECK(caw::readConfig().freezeTimeoutSeconds == 15);
+  for (const char* value : {"0", "3601", "-1", "15s"}) {
+    setenv("FREEZE_TIMEOUT_SECONDS", value, 1);
+    CHECK_THROWS_WITH(caw::readConfig(), "Invalid FREEZE_TIMEOUT_SECONDS");
+  }
+  defaults();
 }
 TEST_CASE("the public build tag accepts image tags and refuses anything else") {
   defaults();
