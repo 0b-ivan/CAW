@@ -579,8 +579,10 @@ ein orangefarbener Pfeil-Smile (`#F90`, `web/assets/aws/smile.svg`) ist der
 einzige Farbakzent. Er erscheint an genau diesen Stellen, Handy und Big Screen:
 
 - **Marke:** `C/A/WS`, Smile unter dem ganzen Schriftzug.
-- **Fragekarte:** kleiner Smile unten rechts auf der schwarzen Karte und den
-  Kartenrücken dahinter.
+- **Fragekarte und Kartenrücken:** doppelter weißer Rand (zweite Linie innen)
+  und kleiner Smile unten rechts, wie `web/assets/aws/card-back.png`.
+- **Joker:** Goldrahmen wie in Abschnitt 13, dazu der Smile unter dem Wort
+  JOKER, wie `web/assets/aws/joker.png`.
 - **Juror:** Krone mit Smile (`juror-crown.svg`) vor „DU BIST JUROR“,
   „JUROR … ENTSCHEIDET“ und der Rundenzeile des Big Screens.
 - **Laden:** Beim Verbinden dreht sich ein einzelner Smile; bei reduzierter
@@ -590,7 +592,8 @@ einzige Farbakzent. Er erscheint an genau diesen Stellen, Handy und Big Screen:
   Bildes, deshalb nur auf Deutsch; Englisch behält den Text. Screenreader lesen
   weiter den Text.
 
-Der Goldrahmen der Joker (Abschnitt 13) bleibt unverändert. Im Pack-Menü gibt
+Die PNGs `card-back.png` und `joker.png` (750 × 1050) sind Ivans Vorlagen für
+Druck und Social Media; im Spiel baut CSS denselben Look. Im Pack-Menü gibt
 es einen Schalter AWS-MODUS und eine Liste „Schwarze Karten untermischen“
 (siehe [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md)).
 
