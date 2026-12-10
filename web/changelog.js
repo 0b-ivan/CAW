@@ -5,22 +5,6 @@
 // This list is the history from before fragments; it stays as it is.
 const history = [
   {
-    version: '1.14.0',
-    date: '2026-12-10',
-    de: [
-      'FEEDBACK und KARTE MELDEN im Spiel aufgeräumt: klare Abschnitte, Zeichenzähler; was mitgeschickt wird, steht hinter einem „?“.',
-      'Der Hinweis sagt jetzt richtig, dass Meldungen erst nach Freigabe öffentlich werden.',
-      'ZURÜCK im Menü hat den Pfeil links, wo es hingeht.',
-      'Auf der FEEDBACK-Seite steht der Hinweis hinter einem „?“, OFFEN und ERLEDIGT lassen sich aufklappen.',
-    ],
-    en: [
-      'FEEDBACK and REPORT A CARD in the game tidied up: clear sections, a character count; what is sent along sits behind a “?”.',
-      'The note now correctly says that reports only go public after they are released.',
-      'BACK in the menu has its arrow on the left, where it goes.',
-      'On the FEEDBACK page the note sits behind a “?”, and the OPEN and DONE lists fold open.',
-    ],
-  },
-  {
     version: '1.13.0',
     date: '2026-12-10',
     de: [
