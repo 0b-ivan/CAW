@@ -34,7 +34,7 @@ Was trägt: offene Fragen mit Fallhöhe („Wie verlor ich meine Jungfräulichke
 Vendor Lock-in, unterschrieben für fünf Jahre“). Was stört: zwei Lücken, Lücken
 nach Präposition („über Ein Code Review“), Popkultur-Setups ohne Anschluss an IT.
 Kaputt waren vor allem Karten mit einem einzelnen `_` statt `___` in `fan-2.csv`;
-seit 1.12.0 liest der Server sie als normale Lücke, der Filter oben gilt dann wie für alle anderen.
+seit dem Fix zu #66 liest der Server sie als normale Lücke, der Filter oben gilt dann wie für alle anderen.
 
 ## Aussehen
 
