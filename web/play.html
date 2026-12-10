@@ -76,7 +76,7 @@
             <p id="invite-hint" class="invite-hint" role="status"></p>
           </div>
         </div>
-        <div class="lobby-head">
+        <div class="view-head">
           <p class="eyebrow" id="lobby-count"></p>
           <details class="help-toggle" id="lobby-credits-box" hidden>
             <summary data-label="creditsToggle"><span aria-hidden="true">?</span></summary>
@@ -152,16 +152,18 @@
       </section>
 
       <section id="view-finished" class="view" hidden>
-        <p class="eyebrow" id="finished-eyebrow"></p>
+        <div class="view-head">
+          <p class="eyebrow" id="finished-eyebrow"></p>
+          <details class="help-toggle" id="finished-credits-box" hidden>
+            <summary data-label="creditsToggle"><span aria-hidden="true">?</span></summary>
+            <p class="credits"><span id="finished-credits"></span>
+              · <a href="/lizenzen.html" target="_blank" rel="noopener" data-text="creditsLicenses"></a></p>
+          </details>
+        </div>
         <h1 id="finished-winner" class="winner-type"></h1>
         <ol id="finished-bars" class="bars" data-label="standingsLabel"></ol>
         <p class="eyebrow" id="finished-lines-title" data-text="matchLines" hidden></p>
         <ol id="finished-lines" class="lines"></ol>
-        <details class="help-toggle" id="finished-credits-box" hidden>
-          <summary data-label="creditsToggle"><span aria-hidden="true">?</span></summary>
-          <p class="credits"><span id="finished-credits"></span>
-            · <a href="/lizenzen.html" target="_blank" rel="noopener" data-text="creditsLicenses"></a></p>
-        </details>
         <div class="bar"><span id="finished-votes"></span>
           <button id="again-button" type="button" hidden data-text="again"></button>
           <button id="rematch-button" type="button" hidden data-text="rematch"></button></div>

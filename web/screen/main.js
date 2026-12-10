@@ -87,7 +87,10 @@ function render() {
 function renderMeta(view) {
   const frame = screen.frame;
   $('screen-meta').classList.toggle('juror-line', !!frame && ['answers', 'judging', 'reveal'].includes(view));
-  if (!frame || view === 'lobby' || view === 'finished' || view === 'missing') {
+  if (view === 'lobby') {
+    // The lobby shows the code large next to the QR; the head stays quiet.
+    $('screen-meta').textContent = '';
+  } else if (!frame || view === 'finished' || view === 'missing') {
     $('screen-meta').textContent = t('sessionCode', code);
   } else if (view === 'judging') {
     $('screen-meta').textContent = `${t('round', frame.round, frame.rounds)} · ${t('jurorDecides', frame.juror)}`;

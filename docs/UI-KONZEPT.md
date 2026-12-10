@@ -328,7 +328,12 @@ Im Untermenü **SPIELREGELN** zeigt eine eigene Stepper-Zeile `HANDKARTEN` die a
 Unterseiten haben **eine** Navigation im Kopf: `[ ‹ ]` (zurück, links neben
 dem Titel) und `[ SCHLIESSEN ]` rechts; keine ZURÜCK-Zeile im Inhalt.
 Aktionen einer Unterseite stehen unten im Daumenbereich (BIG SCREEN: QR und
-Adresse mittig, `[ KOPIEREN ]` und `[ ÖFFNEN ]` unten).
+Adresse mittig, `[ KOPIEREN ]` und `[ ÖFFNEN ]` unten; FEEDBACK und KARTE
+MELDEN: „? WAS MITGESCHICKT WIRD“ mit sichtbarer Beschriftung direkt über
+dem Senden-Knopf, beides unten). Im Endstand sitzt das `?` der Kartenquellen
+rechts neben SPIELENDE; der Punktestand schrumpft nie, die Siegersätze scrollen
+zuerst. Big Screen: In der Lobby bleibt die Kopfzeile ohne Code, weil er groß
+neben dem QR steht.
 
 Schlichte Zeilen, keine einzeln umrahmten Schaltflächen; gruppiert unter
 SPIEL / HOST / SESSION, mit Zustand rechts. Gezeigt wird nur, was im
@@ -338,7 +343,9 @@ aktuellen Zustand geht:
 - HOST: START · PAUSE/WEITER · JETZT AUFDECKEN · +ZEIT · RUNDE ABBRECHEN
   (zweimal tippen) · SPIELREGELN · SPIELER (entfernen, zweimal tippen) ·
   SPIEL BEENDEN (zweimal tippen) · REMATCH
-- SESSION: LINK KOPIEREN · TEILEN · STARTSEITE
+- SESSION: LINK KOPIEREN · TEILEN (nicht für den Host in der Lobby, dort
+  stehen sie als Knöpfe) · BIG SCREEN · RUHMESHALLE; am Ende eine Fußzeile
+  STARTSEITE · DATENSCHUTZ ↗ · IMPRESSUM ↗ statt drei Zeilen
 
 Gefährliche Aktionen brauchen eine zweite Berührung innerhalb von 3 s
 („NOCHMAL TIPPEN“). Dazu für den Host: KARTEN-PACKS (nur Lobby) und LOBBY
