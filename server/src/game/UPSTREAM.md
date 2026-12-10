@@ -40,3 +40,12 @@ die tatsächlichen Ausgaben liegen unter `docs/validation/`.
   der Firmware. `Game::judge()` gibt für eine Gewinnerantwort mit mindestens
   einem Joker `1 + kJokerBonus` Punkte statt 1. Ohne Joker im Deck verhält
   sich der Kern wie die Firmware. Getestet in `tests/game/test_joker.cpp`.
+- Zwölf statt acht Plätze (Issue #65, Dez. 2026): CAW-eigene Abweichung.
+  `kPlayers = 12`, `kPileMax = kPlayers` (elf Antworten plus Rando; die
+  Firmware hatte 8 + 8 für sieben Antworten plus Rando). Zwei Stellen hingen
+  still an der Acht und sind angepasst: `Game::next(kNone)` begann bei
+  `(255 + 1) % 8 == 0`, mit 12 Plätzen läge der erste Juror auf Sitz 4;
+  `Table::votes_` war ein 8-Bit-Feld. Mindestdeck und Lobby-Logik waren schon
+  an `count_` gebunden. Getestet in `test_full_match` (3, 8, 12 Spieler),
+  `test_table` (Stimmen der Sitze 8 bis 11), `test_session` und
+  `test_snapshot` (alte 8-Platz-Snapshots, 12-Platz-Runde).

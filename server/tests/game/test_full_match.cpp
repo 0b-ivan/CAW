@@ -21,7 +21,7 @@ void runMatch(uint8_t count,uint32_t seed) {
   REQUIRE((game.start()));
   int humansWon=0,botWon=0;
   int pick3=0,pick2=0,draw2=0;
-  // Ten requested; played as the nearest multiple of the table (9 for 3, 8 for 8).
+  // Ten requested; played as the nearest multiple of the table (9 for 3, 8 for 8, 12 for 12).
   const uint8_t rounds=game.rules().rounds;
   REQUIRE((rounds%count==0 && rounds==Game::fairRounds(10,count)));
   int judged[kPlayers]={};
@@ -81,9 +81,10 @@ void runMatch(uint8_t count,uint32_t seed) {
       rounds, count, seed, pick2,pick3,draw2,botWon);
 }
 TEST_CASE("upstream test_full_match") {
-  // Three-player real-world baseline, maximum-eight-player capacity, plus
-  // additional seeds to avoid relying on one predetermined card shuffle.
-  for(uint8_t n: {uint8_t(3),uint8_t(8)})
+  // Three-player real-world baseline, the firmware's eight seats, CAW's
+  // twelve-seat capacity, plus additional seeds to avoid relying on one
+  // predetermined card shuffle.
+  for(uint8_t n: {uint8_t(3),uint8_t(8),kPlayers})
     for(uint32_t seed: {uint32_t(1),uint32_t(89),uint32_t(20261027)})
       runMatch(n,seed);
   std::puts("PASS CardParty full demo-game simulator scenarios");

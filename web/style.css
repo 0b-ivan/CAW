@@ -1689,6 +1689,45 @@ mark.answer-tape.answer-tape--joker {
   .footer-meta { flex: 1; }
 }
 
+/* ---------- Nine to twelve players ---------- */
+/* A full table must fit a 320 px phone and a TV without scrolling: lists with more
+   than eight entries get two columns of compact rows; long names end in "…". */
+.roster:has(> li:nth-child(9)), .bars:has(> li:nth-child(9)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  grid-auto-rows: max-content;
+}
+.roster:has(> li:nth-child(9)) li, .scores:has(> li:nth-child(9)) li, .bars:has(> li:nth-child(9)) li {
+  min-height: 0;
+  padding: 5px 2px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scores:has(> li:nth-child(9)) li > span:first-child, .bars:has(> li:nth-child(9)) li > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The standings come first; the match's winning sentences below scroll instead. */
+.bars:has(> li:nth-child(9)) { flex-shrink: 0; }
+/* Columns, not a grid: a short answer does not take the height of a long one beside it. */
+.screen-plays.three-columns {
+  display: block;
+  columns: 3;
+  column-gap: .2em;
+}
+.screen-plays.three-columns li { break-inside: avoid; margin-bottom: .2em; }
+.screen-bars:has(> li:nth-child(9)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 4vw;
+  font-size: 1.2em;
+}
+.screen-bars:has(> li:nth-child(9)) li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ---------- Game page polish (Dec 2026): one button system, thumb-zone actions ---------- */
 
 /* Every bracket action on the game page has the same type: one size, bold,

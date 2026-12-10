@@ -1,10 +1,11 @@
 // Load test: many rooms play real rounds at once, measured against the budgets of
 // docs/KONZEPT.md section 5a. Needs Node 22+ (built-in WebSocket and fetch).
 //
-//   node tests/load/load.mjs http://localhost:8080 1000 3
+//   node tests/load/load.mjs http://localhost:8080 700 3
 //
 // Arguments: base URL, rooms (default 100), rounds per room (default 3).
-// Every room has a host, a big screen and eight players. Exit code 1 if a budget fails.
+// Every room has a host, a big screen and a full table of twelve players (CAW_LOAD_PLAYERS
+// overrides it). Exit code 1 if a budget fails.
 // The rooms are split over several worker processes: one Node process cannot parse the
 // frames of 10 000 sockets fast enough, and would measure itself instead of the server.
 import { fork } from 'node:child_process';
@@ -14,7 +15,7 @@ const base = process.argv[2] ?? 'http://localhost:8080';
 const rooms = Number(process.argv[3] ?? 100);
 const rounds = Number(process.argv[4] ?? 3);
 const wsBase = base.replace(/^http/, 'ws');
-const PLAYERS = 8;
+const PLAYERS = Number(process.env.CAW_LOAD_PLAYERS ?? 12);
 const OPEN_BATCH = 25; // rooms opened at a time, so connecting is not one burst
 const CREATE_TIMEOUT_MS = 30000;
 const SOCKET_OPEN_TIMEOUT_MS = 60000;
@@ -28,7 +29,7 @@ const BUDGET = {
   serverShareWithin10Ms: 0.99, // caw_action_seconds: 99 % of actions within 10 ms
   frameBytes: 16 * 1024,
   typicalFrameBytes: 2 * 1024,
-  bytesPerRoom: 64 * 1024,
+  bytesPerSocket: 6 * 1024, // a room holds its players, a host and a big screen
 };
 
 const latencies = [];
@@ -223,8 +224,8 @@ const results = [
     serverShare >= BUDGET.serverShareWithin10Ms],
   ['average frame while playing', `${Math.round(typicalFrame)} bytes`, typicalFrame < BUDGET.typicalFrameBytes],
   ['largest frame', `${after.frameMax} bytes`, after.frameMax <= BUDGET.frameBytes],
-  ['memory per room (10 sockets each)', `${Math.round(bytesPerRoom / 1024)} KB`,
-    !Number.isFinite(bytesPerRoom) || bytesPerRoom < BUDGET.bytesPerRoom],
+  [`memory per room (${PLAYERS + 2} sockets each)`, `${Math.round(bytesPerRoom / 1024)} KB`,
+    !Number.isFinite(bytesPerRoom) || bytesPerRoom < BUDGET.bytesPerSocket * (PLAYERS + 2)],
   ['longest clock tick (blocks the loop)', `${(after.tickMax * 1000).toFixed(1)} ms`, true],
   ['errors', String(errors), errors === 0],
 ];

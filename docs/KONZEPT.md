@@ -75,7 +75,7 @@ Big-Screen-Inhalte je Phase:
 Alles hier existiert bereits und ist dort getestet; die Web-App portiert es,
 statt es neu zu erfinden.
 
-- 3–8 Spieler, **Standardhand 7 Karten** (Host kann in der Lobby 3–10 wählen), Juror rotiert, Pick 1/2/3, Draw 2 bei Pick 3. Nach der Runde wird auf die konfigurierte Handgröße aufgefüllt; Draw 2 kann sie vorübergehend um zwei übersteigen. Bereits begonnene Partien behalten ihre Handgröße.
+- 3–12 Spieler (Firmware: 3–8, erweitert mit Issue #65), **Standardhand 7 Karten** (Host kann in der Lobby 3–10 wählen), Juror rotiert, Pick 1/2/3, Draw 2 bei Pick 3. Nach der Runde wird auf die konfigurierte Handgröße aufgefüllt; Draw 2 kann sie vorübergehend um zwei übersteigen. Bereits begonnene Partien behalten ihre Handgröße.
 - Antworten anonym bis zur Auflösung, Rando Cardrissian optional.
 - Rundenzahl wird auf ein Vielfaches der Spielerzahl gerundet.
 - Echter Ziehstapel, keine Frage wiederholt sich pro Session.
@@ -168,8 +168,8 @@ Abnahmekriterien, gemessen im CI-Lasttest, nicht Wünsche.
 |---|---|
 | Server: Aktion empfangen → `state` an alle Sitze verschickt | p99 < 10 ms |
 | Ende-zu-Ende im LAN (Tippen → anderes Handy zeigt es) | p95 < 100 ms |
-| Last: 1 000 Sessions × 8 Spieler + Big Screen auf 2 vCPU / 2 GB | p99 < 50 ms, kein Fehler |
-| Speicher pro laufender Session (App) | < 64 KB |
+| Last: 700 Sessions × 12 Spieler + Host + Big Screen (≈ 9 800 Sockets) auf 2 vCPU / 2 GB | p99 < 50 ms, kein Fehler |
+| Speicher pro Socket einer laufenden Session (App) | < 6 KB (volle Session mit 14 Sockets < 84 KB) |
 | Erstes Laden der Spieler-Seite (gzip/brotli, ohne Fonts) | < 60 KB JS+CSS, < 1 s auf 4G |
 | `state`-Frame typisch / Obergrenze | < 2 KB / 16 KB |
 | Kaltstart des App-Containers inkl. Wiederherstellung aus Redis | < 3 s |
@@ -179,7 +179,18 @@ Big Screen = 10 000 Sockets, ein Server-Thread, Bots mit 1–8 s Bedenkzeit):**
 Client p99 22 ms, p50 1,1 ms; 99,98 % der Aktionen im Server unter 10 ms;
 Frames im Spiel durchschnittlich 1,4 KB, höchstens 2,6 KB; 43 KB pro Session
 inkl. Sockets; längster Tick 30 ms; Kaltstart mit 4 700 Sessions aus Redis
-2,6 s. Ohne Bedenkzeit (alle Bots im selben Moment) misst der Test nur eine
+2,6 s.
+
+**Budget seit 12 Plätzen (Issue #65, Dez. 2026):** Mit 1 000 Sessions × 12
+Spielern läuft der eine Server-Thread voll (100 % CPU, Client-p99 100–450 ms),
+weil jede Aktion an 14 statt 10 Sockets geht und eine Runde 12 statt 8
+Aktionen hat. Pro Socket ist nichts teurer geworden. Ivan hat entschieden,
+das Lastbudget an der Socket-Zahl festzumachen statt zu optimieren: 700 × 12
+hat etwa so viele Sockets wie früher 1 000 × 8, und so viele gleichzeitige
+Räume sind für CAW nicht absehbar. Gemessen auf derselben Maschine (4 vCPU,
+Lastgeneratoren mit auf dem Rechner): 1 000 × 8 p99 22 ms; 700 × 12 p99
+35 ms, 99,99 % der Aktionen unter 10 ms, 72 KB pro Session (5,1 KB pro
+Socket); 500 × 12 p99 24 ms. Ohne Bedenkzeit (alle Bots im selben Moment) misst der Test nur eine
 Warteschlange; das ist kein Spielverhalten.
 
 Wie das erreicht wird (Stand C++-Backend; Bibliotheken siehe

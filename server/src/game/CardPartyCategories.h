@@ -45,16 +45,16 @@ inline uint16_t answersIn(const Deck& deck, uint16_t enabled) {
   return n;
 }
 
-// Distinct answers a full table needs: eight hands, the largest draw for
+// Distinct answers `seats` players need: their hands, the largest draw for
 // everyone but the Juror, and Rando's three. Mirrors Game::answersNeeded().
-inline uint16_t requiredAnswers(const Deck& deck, uint16_t enabled, uint8_t hand) {
+inline uint16_t requiredAnswers(const Deck& deck, uint16_t enabled, uint8_t hand, uint8_t seats) {
   uint8_t maxDraw = 0;
   for (uint16_t i = 0; i < deck.promptsCount; ++i)
     if (promptIn(deck, i, enabled) && deck.prompts[i].draw > maxDraw) maxDraw = deck.prompts[i].draw;
-  return static_cast<uint16_t>(kPlayers * hand + (kPlayers - 1) * maxDraw + 3);
+  return static_cast<uint16_t>(seats * hand + (seats ? seats - 1 : 0) * maxDraw + 3);
 }
-inline bool playable(const Deck& deck, uint16_t enabled, uint8_t hand) {
-  return promptsIn(deck, enabled) > 0 && answersIn(deck, enabled) >= requiredAnswers(deck, enabled, hand);
+inline bool playable(const Deck& deck, uint16_t enabled, uint8_t hand, uint8_t seats) {
+  return promptsIn(deck, enabled) > 0 && answersIn(deck, enabled) >= requiredAnswers(deck, enabled, hand, seats);
 }
 
 // Cards carrying category i, whatever else is switched on.

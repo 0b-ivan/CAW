@@ -27,10 +27,14 @@ Unter `≡` → SPIELREGELN, Details in [UI-KONZEPT.md 4.10](UI-KONZEPT.md#410-h
 
 ## Grenzen
 
-- 3–8 Spieler (mehr: [#65](https://github.com/0b-ivan/CAW/issues/65)). Der Host
-  muss nicht mitspielen.
-- Ein Deck braucht mindestens `8 × Hand + 7 × größter Draw + 3` weiße Karten,
-  also 73 bei Hand 7, sonst startet die Partie nicht.
+- 3–12 Spieler (bis Dez. 2026: 8, [#65](https://github.com/0b-ivan/CAW/issues/65)).
+  Der Host muss nicht mitspielen.
+- Ein Deck braucht beim Start mindestens `Spieler × Hand + (Spieler − 1) ×
+  größter Draw + 3` weiße Karten: 24 bei 3 Spielern und Hand 7 ohne Draw 2,
+  109 bei 12 Spielern mit Draw 2. Reicht es nicht, sagt der Host-Bildschirm
+  „ZU WENIG ANTWORTKARTEN FÜR SO VIELE SPIELER“. Ein eigenes Deck (höchstens
+  100 Antworten) reicht allein bei Hand 7 für bis zu 11 Spieler mit Draw 2
+  oder 13 ohne.
 - Pause, 15 Sekunden Warten auf fehlende Spieler, Kick, „nochmal“-Abstimmung:
   [KONZEPT.md Abschnitt 4](KONZEPT.md#4-spielregeln-übernommen-aus-der-firmware).
 

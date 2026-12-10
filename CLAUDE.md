@@ -1,6 +1,6 @@
 # CAW – Cards Against Whatever (Web)
 
-Partyspiel für 3–8 Handys im Browser, plus optionaler Big Screen (TV, Beamer,
+Partyspiel für 3–12 Handys im Browser, plus optionaler Big Screen (TV, Beamer,
 Laptop). Port des CrossPlay-X4-Spiels aus `0b-ivan/inx-4x-pro`
 (`src/apps_local/cardparty/`) auf einen eigenen Server in Docker.
 

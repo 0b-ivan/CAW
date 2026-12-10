@@ -33,7 +33,8 @@ target_link_libraries(test_protocol PRIVATE caw_play caw_warnings doctest::docte
 add_test(NAME net.protocol COMMAND test_protocol)
 
 add_executable(test_session session/test_session.cpp)
-target_compile_definitions(test_session PRIVATE DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN)
+target_compile_definitions(test_session PRIVATE DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+  CAW_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_include_directories(test_session PRIVATE fixtures)
 target_link_libraries(test_session PRIVATE caw_play caw_warnings doctest::doctest)
 add_test(NAME session.play COMMAND test_session)

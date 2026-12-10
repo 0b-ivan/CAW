@@ -6,7 +6,7 @@ import { applyAwsMode, isAwsMode } from '../play/aws.js';
 import { fillSentence, layoutTapeLines } from '../play/sentence.js';
 import { qrSvg } from '../play/qr.js';
 import { markHost } from '../play/crown.js';
-import { creditsText, nameWithWord, winnerText } from '../play/views.js';
+import { championText, creditsText, nameWithWord, winnerText } from '../play/views.js';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-HJKMNP-Z2-9]{6}$/;
@@ -126,17 +126,26 @@ function renderAnswers(frame) {
 function renderJudging(frame) {
   fillSentence($('screen-judge-prompt'), frame.prompt, []);
   const list = $('screen-plays');
-  list.classList.toggle('two-columns', frame.plays.length > 4);
+  // Up to eight plays as whole sentences. Nine to twelve would not be readable from
+  // 4 m, so then the prompt above stands alone and the list shows only the answers.
+  const compact = frame.plays.length > 8;
+  list.classList.toggle('two-columns', frame.plays.length > 4 && !compact);
+  list.classList.toggle('three-columns', compact);
   list.replaceChildren(...frame.plays.map((play, index) => {
     const entry = document.createElement('li');
     const number = document.createElement('span');
     number.className = 'choice-number';
     number.textContent = `[${index + 1}] `;
     const sentence = document.createElement('span');
-    fillSentence(sentence, frame.prompt, play.cards);
+    fillSentence(sentence, compact ? answerSlots(play.cards) : frame.prompt, play.cards);
     entry.append(number, sentence);
     return entry;
   }));
+}
+
+// "___ / ___": the answers of one play in a row, each as its own tape.
+function answerSlots(cards) {
+  return cards.map(() => '___').join(' / ');
 }
 
 function renderReveal(frame) {
@@ -163,7 +172,7 @@ function renderFinished(frame) {
   const players = ranked(frame);
   const best = players.length ? players[0].points : 0;
   const winners = players.filter((p) => p.points === best).map((p) => p.name);
-  $('screen-champion').textContent = `${winners.join(' / ')} ${t(winners.length > 1 ? 'winTie' : 'wins')}`;
+  $('screen-champion').textContent = championText(winners);
   $('screen-bars').replaceChildren(...players.map((player) => {
     const entry = document.createElement('li');
     const name = document.createElement('span');

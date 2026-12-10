@@ -116,7 +116,7 @@ Prüfbelege für M0/M1: [validation/M0-M1.md](validation/M0-M1.md).
 
 ## M7 – Performance und Härtung
 
-- [x] Lasttest `tests/load/load.mjs` in der CI: 1 000 Sessions × (8 Spieler + Host + Big Screen), echte Runden, Budgets aus KONZEPT 5a als Abbruchkriterium
+- [x] Lasttest `tests/load/load.mjs` in der CI: 1 000 Sessions × (8 Spieler + Host + Big Screen), seit #65 700 × 12, echte Runden, Budgets aus KONZEPT 5a als Abbruchkriterium
 - [x] Heißer Pfad gemessen und entschlackt: öffentlicher Teil einmal pro Änderung serialisiert, Pack-Credits nur in Lobby und Ende, Snapshots mit 20 ms Zeitbudget pro Tick statt nach jeder Aktion
 - [x] `/metrics` echt: Sockets, Aktionen, Latenz-Histogramm, längster Tick, Frame-Größen, Speicher, Rate-Limit-Treffer
 - [x] Rate-Limits im Server pro Client-Adresse (Caddy kann es ohne Plugin nicht): Code-Abfrage und Sockets 60/min, Anlegen 6/min; `RATE_LIMIT_PER_MINUTE`
@@ -505,3 +505,14 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] S6: Redis-Backups 3 statt 14 Tage
 - [x] Issue mit Label `betrieb`, solange Feedback auf Freigabe wartet oder ein zurückgezogenes Issue gelöscht werden muss
 - [ ] Nach dem Rollout: einmal selbst zurückziehen und prüfen, dass das Issue im nächsten Lauf leer und geschlossen ist
+
+## Bis zu 12 Spieler (Issue #65, 10.12.2026)
+
+- [x] `kPlayers = 12`, `kPileMax = kPlayers` (elf Antworten plus Rando); erster Juror und Stimmen über Sitz 8 hinaus korrigiert
+- [x] Redis-Snapshots: 8-Platz-Snapshots laden (Fixture vom alten Server), bis 8 Spieler bleibt das alte Format für Rollbacks
+- [x] Mindestdeck nach Sitzenden (war schon so), Start-Fehler `deck_too_small` mit Text
+- [x] Handy: Listen ab 9 Spielern zweispaltig; Big Screen: ab 9 Antworten nur Antworten in drei Spalten, Endstand zweispaltig
+- [x] `tests/bots/play.mjs` mit 12 Bots und dem 13. als `session_full`, `web/tests/twelve.cjs`
+- [x] Lastbudget 700 × 12 (KONZEPT 5a, Entscheidung Ivan)
+- [x] `web/tests/twelve.cjs` in der CI nach `play.cjs`
+- [ ] Juror-Uhr mit der Spielerzahl skalieren (eigenes Ticket)

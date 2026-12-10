@@ -2,7 +2,7 @@
 export const translations = {
   de: {
     newSession: '[ NEUE SESSION ]', enterCode: 'CODE EINGEBEN', join: '[ BEITRETEN ]',
-    hint: '3–8 Handys · ein Code · kein Konto', creating: 'SESSION WIRD ANGELEGT …',
+    hint: '3–12 Handys · ein Code · kein Konto', creating: 'SESSION WIRD ANGELEGT …',
     badCode: 'DER CODE HAT 6 ZEICHEN (OHNE I, L, O, 0, 1)', notFound: 'SESSION NICHT GEFUNDEN',
     serverDown: 'SERVER NICHT ERREICHBAR', createFailed: 'SESSION KONNTE NICHT ANGELEGT WERDEN',
     licenses: 'LIZENZEN', privacy: 'DATENSCHUTZ', imprint: 'IMPRESSUM', codeLabel: 'Session-Code (6 Zeichen)', codePlaceholder: 'z. B. K7M2QX',
@@ -15,7 +15,7 @@ export const translations = {
     guidePlayers: 'MITSPIELER: Öffnet den Einladungslink, scannt den QR-Code oder gebt den 6-stelligen Code auf der Startseite ein. Wählt danach euren Namen.',
     guideScreen: 'OPTIONAL: Öffne BIG SCREEN auf einem TV oder Laptop. Der Host startet, sobald mindestens 3 Spieler beigetreten sind.',
     guideRulesTitle: 'SPIELREGELN',
-    rulePlayers: '3–8 Spieler spielen mit. Der Host steuert die Partie, muss aber nicht selbst mitspielen.',
+    rulePlayers: '3–12 Spieler spielen mit. Der Host steuert die Partie, muss aber nicht selbst mitspielen.',
     ruleJudge: 'Jede Runde hat einen Juror. Er gibt keine Antwort ab, sondern entscheidet; die Juror-Rolle wechselt reihum.',
     ruleAnswers: 'Alle anderen vervollständigen die schwarze Frage mit 1, 2 oder 3 weißen Karten (PICK). Manche Fragen geben 2 zusätzliche Karten (DRAW 2). Die Antworten bleiben anonym.',
     rulePoints: 'Der Juror wählt die beste Antwort. Der Gewinner erhält 1 Punkt. Steckt in der Gewinnerantwort ein JOKER (goldener Rahmen), gibt es 1 Bonuspunkt. Danach geht es in die nächste Runde.',
@@ -25,7 +25,7 @@ export const translations = {
   },
   en: {
     newSession: '[ NEW SESSION ]', enterCode: 'ENTER CODE', join: '[ JOIN ]',
-    hint: '3–8 phones · one code · no account', creating: 'CREATING SESSION …',
+    hint: '3–12 phones · one code · no account', creating: 'CREATING SESSION …',
     badCode: 'THE CODE HAS 6 CHARACTERS (NO I, L, O, 0, 1)', notFound: 'SESSION NOT FOUND',
     serverDown: 'SERVER NOT REACHABLE', createFailed: 'COULD NOT CREATE A SESSION',
     licenses: 'LICENSES', privacy: 'PRIVACY', imprint: 'IMPRINT', codeLabel: 'Session code (6 characters)', codePlaceholder: 'e.g. K7M2QX',
@@ -38,7 +38,7 @@ export const translations = {
     guidePlayers: 'PLAYERS: Open the invite link, scan the QR code, or enter the 6-character code on the home page. Then choose your name.',
     guideScreen: 'OPTIONAL: Open BIG SCREEN on a TV or laptop. The host starts once at least 3 players have joined.',
     guideRulesTitle: 'GAME RULES',
-    rulePlayers: '3–8 people can play. The host controls the match but does not have to play.',
+    rulePlayers: '3–12 people can play. The host controls the match but does not have to play.',
     ruleJudge: 'Each round has a judge. The judge does not submit an answer; the role rotates between players.',
     ruleAnswers: 'Everyone else completes the black prompt with 1, 2, or 3 white cards (PICK). Some prompts grant 2 extra cards (DRAW 2). Answers are anonymous.',
     rulePoints: 'The judge chooses the best answer. Its author gets 1 point. A winning answer with a JOKER card (gold frame) scores 1 bonus point. Then the next round begins.',

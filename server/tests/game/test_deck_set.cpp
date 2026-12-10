@@ -167,7 +167,7 @@ void playsAMatchWithFilters() {
   const uint16_t enabled = categories::defaults(set);  // Schwarz only: Basis off in B, FSK 18 adult
   CHECK((enabled == 0b100));
   const uint16_t all = 0b111;
-  CHECK((categories::playable(set.deck(), all, 5)));
+  CHECK((categories::playable(set.deck(), all, 5, 3)));
   Game g;
   CHECK((g.configure(set.deck(), Rules{5, 6, true}, 3)));
   g.setEnabled(all & ~0b010);  // everything but FSK 18
