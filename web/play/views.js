@@ -91,7 +91,11 @@ function renderMast(app, view) {
   applyAwsMode(app.code, frame);
   const seatedRunning = isSeated(app) && isRunning(frame) && !frame.pausedBy && !frame.blockedOn;
   $('pause-button').hidden = !seatedRunning || view === 'hold';
-  if (!frame || frame.phase === 'lobby' || frame.phase === 'finished') {
+  // Where the code is shown large (joining, the host's invite), the status line stays quiet.
+  const codeShownLarge = view === 'join' || (view === 'lobby' && app.isHost);
+  if (codeShownLarge) {
+    $('meta-left').textContent = '';
+  } else if (!frame || frame.phase === 'lobby' || frame.phase === 'finished') {
     $('meta-left').textContent = t('sessionCode', app.code);
   } else {
     const juror = frame.juror ? ` · ${t('juror', frame.juror)}` : '';

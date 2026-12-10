@@ -61,8 +61,8 @@ function listSection(app, actions, type) {
   return container;
 }
 
-export function editorPage(app, actions, back) {
-  const rows = [back()];
+export function editorPage(app, actions) {
+  const rows = [];
   if (!app.editor) {
     if (!app.editorLoading) actions.loadCards();
     rows.push(element('p', 'menu-note', t('customLoading')));

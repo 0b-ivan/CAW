@@ -544,7 +544,7 @@ async function run(browser) {
 
   // The host finds the big screen link as a QR in the menu.
   await host.locator('#screen-link').click();
-  await host.locator('.menu-qr svg').waitFor();
+  await host.locator('.menu-screen-qr svg').waitFor();
   await checkFit(host, 'menu-screen', '#menu-close');
   await host.locator('#menu-close').click();
 

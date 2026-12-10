@@ -767,7 +767,6 @@ div.choice { min-height: 48px; }
   .screen-qr { width: min(40vw, 55vh); }
   .screen-code { font-size: 3em; }
 }
-.menu-qr { width: min(60%, 240px); margin: 12px 0 4px; }
 .menu-row > span:last-child { white-space: nowrap; flex: none; }
 
 /* ---------- Info pages: licenses, privacy, imprint ---------- */
@@ -832,7 +831,6 @@ div.choice { min-height: 48px; }
 .feedback-status:empty { display: none; }
 .feedback-status { padding: 8px 0; border-block: var(--line); font-weight: 700; }
 .feedback-status a { display: flex; align-items: center; min-height: 48px; width: fit-content; font-weight: 400; }
-.menu-back { justify-content: flex-start; }
 .menu-row.flag-card { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .feedback-choice { min-height: 48px; min-width: 0; }
 /* Footer links get the same 48px touch target as every other control. */
@@ -1138,7 +1136,7 @@ footer a { display: inline-flex; align-items: center; min-height: 48px; text-dec
   overflow-wrap: anywhere;
 }
 .roster li::before { content: "○  "; font-weight: 900; }
-#view-lobby:not(.has-host) #lobby-count { margin-top: min(7dvh, 50px); }
+#view-lobby:not(.has-host) .lobby-head { margin-top: min(7dvh, 50px); }
 #view-lobby:not(.has-host) .roster { margin-top: 16px; }
 .share {
   flex: none;
@@ -1384,7 +1382,7 @@ footer a { display: inline-flex; align-items: center; min-height: 48px; text-dec
     grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #view-lobby.has-host #lobby-count {
+  #view-lobby.has-host .lobby-head {
     grid-column: 2;
     grid-row: 1;
     margin-top: 12px;
@@ -1396,11 +1394,6 @@ footer a { display: inline-flex; align-items: center; min-height: 48px; text-dec
     max-height: 100%;
     align-self: start;
     overflow-y: auto;
-  }
-  #view-lobby.has-host #lobby-credits {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: end;
   }
   #view-lobby.has-host #host-join {
     grid-column: 1;
@@ -1695,3 +1688,67 @@ mark.answer-tape.answer-tape--joker {
   .landing-footer { flex-direction: row; align-items: center; column-gap: 18px; }
   .footer-meta { flex: 1; }
 }
+
+/* ---------- Game page polish (Dec 2026): one button system, thumb-zone actions ---------- */
+
+/* Every bracket action on the game page has the same type: one size, bold,
+   centred, on one line. Groups wrap whole buttons, never a label. Cards, menu
+   rows and juror choices keep their own type. */
+.shell :is(button, .button, .editor-upload):not(.menu-row, .card, .choice, .share-url) {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+.share-buttons,
+.editor-tools,
+.proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-buttons > *,
+.editor-tools > *,
+.proposal-actions > * { flex: 1 1 auto; min-width: auto; padding-inline: 6px; }
+/* Disabled means "not yet": dashed and dimmed, so it never reads as a live button. */
+.shell :is(button, .button):not(.menu-row, .card, .choice):disabled { border-style: dashed; opacity: .5; }
+
+/* Lobby: the players heading carries the card sources "?" on its right;
+   opened, the sources lie over the top of the list instead of pushing it down. */
+.lobby-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lobby-head .help-toggle summary { justify-content: flex-end; }
+.lobby-head .help-toggle[open] .credits {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: .5ch;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 0;
+  background: var(--paper);
+}
+
+/* Menu: back sits in the head next to the title, close stays on the right.
+   The body fills the height so a page can park its actions in thumb reach. */
+.menu-head { gap: 8px; }
+.menu-head #menu-title { flex: 1; min-width: 0; margin: 0; }
+.menu-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+.menu-body > * { flex: none; }
+.menu-actions { margin-top: auto; padding-top: 12px; }
+
+/* Big screen page: QR and address centred, buttons at the bottom. */
+.menu-screen-qr { align-self: center; width: min(70%, 260px); margin: 16px 0 4px; }
+.menu-screen-url { align-self: center; text-align: center; min-height: 0; }
