@@ -479,7 +479,7 @@ davon gewünscht wird, kommt es zuerst ins Konzept.
 
 Als **einzige neue Akzentfarbe** ist für die Host-Krone ein gedämpftes Gold
 (`#D7AE4A`) freigegeben. Sie markiert eine Rolle, nicht einen Spielgewinn:
-Kein Gold für andere Elemente außer dem Joker-Rahmen (Abschnitt 12), keine Glows, Animationen, Emojis oder
+Kein Gold für andere Elemente außer dem Joker-Rahmen (Abschnitt 13), keine Glows, Animationen, Emojis oder
 zusätzlichen Ressourcen. Das Symbol ist eine kleine, flache SVG-Krone und
 steht immer gemeinsam mit der sichtbaren Beschriftung `HOST`; allein die
 Farbe darf die Rolle nicht vermitteln.
@@ -570,9 +570,17 @@ Spielregel und kein Client-/Server-Protokoll.
   prüfen bei einer vollen Hand auch scrollbaren Zugriff auf die letzte Karte,
   Auswahl aus dem unteren Teil der Hand und feste Hauptaktion.
 
-## 12. Joker-Karten (Entscheidung Ivan, 10.12.2026)
+## 12. AWS-Modus-Logo (2026-12-10)
 
-Zweite und letzte Ausnahme von der Monochrom-Regel: Joker-Karten bekommen
+Ausnahme zu Abschnitt 1: Ist der AWS-Modus aktiv, hängt rechts neben `C/A/W`
+(Handy-Kopf und Big Screen) ein Bild, `web/assets/mode-logo.png`. Es ist das
+einzige Bild im Seitenrahmen und bleibt austauschbar, ohne Code zu ändern
+(siehe [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md)). Im Pack-Menü gibt es
+dazu einen Schalter AWS-MODUS und eine Liste „Schwarze Karten untermischen“.
+
+## 13. Joker-Karten (Entscheidung Ivan, 10.12.2026)
+
+Zweite und letzte Gold-Ausnahme nach der Host-Krone: Joker-Karten bekommen
 einen flachen Rahmen im Gold der Host-Krone (`#D7AE4A`). Ivan wollte die
 Markierung ausdrücklich in Gold; die Krone bleibt dadurch trotzdem eindeutig,
 weil der Joker-Rahmen nur an Karten vorkommt, die Krone nur an Namen.

@@ -63,6 +63,7 @@ std::size_t loadManifest(const std::filesystem::path& manifest, PackLibrary& lib
     pack.rightsHolder = entry.rightsHolder;
     pack.sourceUrl = entry.sourceUrl;
     pack.defaultSelected = entry.defaultSelected;
+    pack.awsMode = entry.awsMode;
     const auto csv = readFile(manifest.parent_path() / entry.file);
     std::string error = "file missing";
     if (!csv || !CsvPack::read(*csv, pack, error) || !readJokers(manifest, entry, pack, error) ||
@@ -134,6 +135,21 @@ std::vector<std::string> PackLibrary::defaultSelection(const std::string& langua
   return normalized(ids);
 }
 
+std::string PackLibrary::sourceId(const std::string& id) {
+  return isMix(id) ? id.substr(kMixPrefix.size()) : id;
+}
+
+bool PackLibrary::awsMode(const std::vector<std::string>& ids) const {
+  bool any = false;
+  for (const std::string& id : ids) {
+    if (isMix(id)) continue;
+    const CardPack* pack = find(id);
+    if (pack == nullptr || !pack->awsMode) return false;
+    any = true;
+  }
+  return any;
+}
+
 std::vector<std::string> PackLibrary::normalized(std::vector<std::string> ids) {
   std::sort(ids.begin(), ids.end());
   ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
@@ -155,12 +171,15 @@ const cardparty::Deck* PackLibrary::deck(std::vector<std::string> ids) {
 }
 
 // Packs in id order; a card that is word for word in two packs is played once.
+// Mixed prompts come last, evenly spread over their packs and capped at a quarter of all.
 std::unique_ptr<PackLibrary::BuiltDeck> PackLibrary::build(
     const std::vector<std::string>& ids) const {
   auto built = std::make_unique<BuiltDeck>();
   std::unordered_set<std::string> seenPrompts;
   std::unordered_map<std::string, std::size_t> seenAnswers;  // text -> index in built->answers
+  std::vector<const PromptCard*> mixed;
   for (const std::string& id : ids) {
+    if (isMix(id)) continue;
     const CardPack* pack = find(id);
     if (pack == nullptr) return nullptr;
     for (const PromptCard& card : pack->prompts)
@@ -174,6 +193,20 @@ std::unique_ptr<PackLibrary::BuiltDeck> PackLibrary::build(
       else if (joker)  // a joker in any pack is a joker in the deck
         built->answers[found->second].joker = true;
     }
+  }
+  for (const std::string& id : ids) {
+    if (!isMix(id)) continue;
+    const std::string source = sourceId(id);
+    const CardPack* pack = find(source);
+    // Only shared packs: a room's private cards and a mix of a mix are refused.
+    if (pack == nullptr || source.starts_with("custom-") || isMix(source)) return nullptr;
+    for (const PromptCard& card : pack->prompts)
+      if (CsvPack::mixable(card) && seenPrompts.insert(card.text).second) mixed.push_back(&card);
+  }
+  const std::size_t room = std::min(mixed.size(), built->prompts.size() / kMixShareDivisor);
+  for (std::size_t i = 0; i < room; ++i) {
+    const PromptCard& card = *mixed[i * mixed.size() / room];
+    built->prompts.push_back({card.text.c_str(), card.pick, card.draw});
   }
   if (built->prompts.empty() || built->answers.empty() || built->prompts.size() > 4096 ||
       built->answers.size() > 4096)

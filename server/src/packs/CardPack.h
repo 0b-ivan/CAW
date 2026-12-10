@@ -25,6 +25,7 @@ struct CardPack {
   std::vector<std::string> answers;
   std::set<std::string> jokers = {};  // answers, word for word, that score a bonus when they win
   bool defaultSelected = true;        // adult/special packs require explicit host selection
+  bool awsMode = false;               // part of the AWS mode's own deck
 };
 
 // What a manifest says about one pack file.
@@ -37,6 +38,7 @@ struct PackEntry {
   std::string rightsHolder;
   std::string sourceUrl;
   bool defaultSelected = true;
+  bool awsMode = false;
   std::string jokers = {};  // optional file name of the joker list, empty for none
 };
 

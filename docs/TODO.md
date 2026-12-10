@@ -429,9 +429,10 @@ nicht gemergt; die Flush-Barriere daraus ist übernommen.
 - [x] Missbrauchsschutz: Rate-Limit pro Adresse, globale Obergrenze 60/h, Längen- und Zeichenregeln, Honeypot
 - [x] `bin/feedback` zum Lesen und Löschen; Datenschutztext und Changelog 1.3.0
 - [x] doctest für `readFeedback` und die Warteschlange; CI prüft Endpoint, Honeypot, 400/429 und Postgres; Browsertest schickt das Formular ab
-- [x] Ivans Entscheidung: zusätzlich öffentliche Issues. Workflow `feedback-issues.yml` (alle 15 min, SSH, `bin/feedback export`/`mark`), Text nur in Codeblöcken; Unittest `tests/test_feedback_issues.py`
+- [x] Ivans Entscheidung: zusätzlich öffentliche Issues. Workflow `feedback-issues.yml` (alle 5 min, SSH, `bin/feedback export`/`mark`), Text nur in Codeblöcken; Unittest `tests/test_feedback_issues.py`
 - [ ] PR-CI vollständig grün
-- [ ] Nach dem Rollout: eine Testnachricht über caw.obivan.org/feedback.html, Workflow `feedback-issues.yml` von Hand starten, Issue prüfen
+- [x] Nach dem Rollout: Testnachricht kam als Issue #56 an (Verzögerung lag am Cron-Intervall)
+- [x] Postgres-Ausfall: fehlgeschlagenes Feedback wird wiederholt, neue Nachrichten bekommen 503 statt „Danke“
 
 ## CI/CD: schnellere Pipeline (10.12.2026)
 
@@ -445,11 +446,20 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Gemessen nach #49 (`main`, e784af48): CI 6:57 min (Tests −80 s, Build durch Cache-Export +60 s), Push bis Produktion 8:06 min statt 10:50
 - [ ] Nach Entfernen des Layer-Caches erneut messen (Ziel CI ≈ 5:00, Push bis Produktion ≈ 6:15)
 
+## AWS-Modus (10.12.2026)
+
+- [x] Manifest-Feld `awsMode`, Deck nur aus diesen Packs, Schalter im Pack-Menü
+- [x] Schwarze Karten aus anderen Packs untermischen (`mix-<id>`, Filter, max. 25 %), doctest
+- [x] Modus-Logo im Kopf und auf dem Big Screen, austauschbar über eine Datei
+- [x] Mischtest von Hand, Ergebnis in `docs/cardpacks/AWS-MODUS.md`
+- [ ] Cloud-Edition-Pack mit `"awsMode": true` ins Repo (eigener PR)
+- [ ] Playwright-Fall für den Schalter, sobald das Cloud-Pack im Repo liegt
+
 ## Joker-Karten (10.12.2026)
 
 - [x] Joker-Liste pro Pack als optionale Datei (`"jokers"` in `packs.json`), CSV bleibt `typ,text`
 - [x] Regel: Gewinn mit Joker = 1 + `kJokerBonus` (1) Punkte, ein Bonus pro Runde; doctest im Kern, in der Pack-Bibliothek und in der Session
 - [x] Frame-Protokoll: `me.jokers` (pro Handkarte), `plays[].jokers` und `jokerBonus` nur bei der Auflösung
-- [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 12), Anleitung DE/EN
+- [x] Goldrahmen auf Hand, Vorschau und Auflösung (UI-KONZEPT Abschnitt 13), Anleitung DE/EN
 - [ ] Joker-Liste für die Cloud Edition, sobald das Pack im Repo liegt
-- [x] PR-CI vollständig grün (Compose, Playwright)
+- [ ] PR-CI vollständig grün (Compose, Playwright)

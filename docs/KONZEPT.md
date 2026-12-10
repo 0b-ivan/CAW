@@ -296,6 +296,10 @@ Eine Tabelle für Packs folgt erst mit hochgeladenen Packs (Abschnitt 8).
   (Fußzeile und Big Screen am Ende). Eine kommerzielle Nutzung schließt das aus.
 - Eigene Packs (Nach Mitternacht, Moralisch Bankrott) laufen unter euren
   eigenen Lizenzangaben (CC0).
+- **AWS-Modus:** Packs mit `"awsMode": true` im Manifest bilden ein eigenes
+  Deck; aus anderen Packs dürfen passende schwarze Karten dazu (`mix-<id>`,
+  höchstens 25 % der Fragen). Details und Mischtest:
+  [cardpacks/AWS-MODUS.md](cardpacks/AWS-MODUS.md).
 
 ## 9. Sicherheit und Datenschutz
 

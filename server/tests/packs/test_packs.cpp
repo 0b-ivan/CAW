@@ -169,6 +169,67 @@ TEST_CASE("a pack directory loads its good packs and skips broken ones") {
   std::filesystem::remove_all(root);
 }
 
+TEST_CASE("only prompts with the blank at the end or after a colon are mixable") {
+  const auto mixable = [](const std::string& text) {
+    return CsvPack::mixable(CsvPack::prompt(text));
+  };
+  CHECK(mixable("Was liegt im Keller?"));
+  CHECK(mixable("Nichts ist schlimmer als ___."));
+  CHECK(mixable("Das Leben ist einfacher mit ___!"));
+  CHECK(mixable("Neu im Angebot: ___ und mehr."));
+  CHECK(mixable("Der dritte Weltkrieg beginnt mit ___"));
+  CHECK_FALSE(mixable("Das Verbot von ___ führt zu mehr ___."));  // two answers
+  CHECK_FALSE(mixable("Mein Bildschirmschoner zeigt ___ jeden Tag."));
+  CHECK_FALSE(mixable("Bob Ross ist hier, um ___ zu malen."));
+  CHECK_FALSE(mixable("Nestle hat neuerdings _ privatisiert."));  // broken blank
+  CHECK_FALSE(mixable("___ und ___ und ___."));                   // pick 3, draw 2
+}
+
+TEST_CASE("mixed prompts join an AWS deck, capped at a quarter of all prompts") {
+  PackLibrary library;
+  std::string own = "typ,text\nw,Cloud-Antwort\n";
+  for (int i = 0; i < 9; ++i) own += "b,Cloud " + std::to_string(i) + ": ___.\n";
+  auto cloud = pack("cloud", "de", own);
+  cloud.awsMode = true;
+  REQUIRE(library.add(std::move(cloud)));
+  std::string foreign = "typ,text\nw,Fremde Antwort\nb,Mitten ___ im Satz.\n";
+  for (int i = 0; i < 10; ++i) foreign += "b,Frage " + std::to_string(i) + "?\n";
+  REQUIRE(library.add(pack("other", "de", foreign)));
+  REQUIRE(library.add(pack("custom-abc-x", "de", "typ,text\nb,Privat?\nw,P\n")));
+
+  const cardparty::Deck* deck = library.deck({"cloud", "mix-other"});
+  REQUIRE(deck != nullptr);
+  // 9 own prompts allow 3 mixed ones: 3 of 12 is 25 %. No foreign answers come along.
+  CHECK(deck->promptsCount == 12);
+  CHECK(deck->answersCount == 1);
+  CHECK(std::string(deck->prompts[9].text) == "Frage 0?");  // spread over the pack
+  CHECK(std::string(deck->prompts[10].text) == "Frage 3?");
+  CHECK(std::string(deck->prompts[11].text) == "Frage 6?");
+
+  CHECK(library.deck({"mix-other"}) == nullptr);  // nothing to answer with
+  CHECK(library.deck({"cloud", "mix-missing"}) == nullptr);
+  CHECK(library.deck({"cloud", "mix-custom-abc-x"}) == nullptr);
+  CHECK(library.deck({"cloud", "mix-mix-other"}) == nullptr);
+
+  CHECK(library.awsMode({"cloud", "mix-other"}));
+  CHECK(library.awsMode({"cloud"}));
+  CHECK_FALSE(library.awsMode({"cloud", "other"}));
+  CHECK_FALSE(library.awsMode({"mix-other"}));
+  CHECK(PackLibrary::sourceId("mix-other") == "other");
+  CHECK(PackLibrary::sourceId("other") == "other");
+
+  const auto manifest = caw::Messages::readPackManifest(R"({"packs":[
+    {"id":"cloud","file":"cloud.csv","title":"Cloud","language":"de",
+     "license":"TEST","rightsHolder":"TEST","sourceUrl":"https://example.org",
+     "awsMode":true}]})");
+  REQUIRE(manifest);
+  CHECK(manifest->at(0).awsMode);
+  CHECK_FALSE(caw::Messages::readPackManifest(R"({"packs":[
+    {"id":"cloud","file":"cloud.csv","title":"Cloud","language":"de",
+     "license":"TEST","rightsHolder":"TEST","sourceUrl":"https://example.org",
+     "awsMode":"yes"}]})"));
+}
+
 TEST_CASE("a joker list marks answers of its own pack and nothing else") {
   CardPack result = pack("j", "de", "typ,text\nb,Frage ___.\nw,Gut\nw,Sehr gut\nw,Mittel\n");
   std::string error;
