@@ -3,8 +3,11 @@
 Quelle: https://www.cards-vs-humanity.de/set/list/
 
 Die Webseite veröffentlicht sechs Sets als CSV. Die Originaldateien liegen
-unverändert unter `assets/cardpacks/cards-vs-humanity/` **einschließlich**
-`ATTRIBUTION.md` und `SHA256SUMS`. Die Metaangaben und Download-URLs stehen
+unter `assets/cardpacks/cards-vs-humanity/` **einschließlich**
+`ATTRIBUTION.md` und `SHA256SUMS`. Einzige Änderung: ein Tippfehler in
+`fan-2.csv` („Mein Katze“ → „Meine Katze“, 10.12.2026), vermerkt in
+`ATTRIBUTION.md`. Einzelne `_` als Lücke (35 Karten in `fan-2.csv`) bleiben in
+der Datei und werden beim Laden zu `___` (`CsvPack::normalizeBlanks`). Die Metaangaben und Download-URLs stehen
 zusätzlich in `docs/cardpacks/cvh_sources.json`.
 
 | Set | Schwarze Karten | Weiße Karten |
@@ -26,7 +29,7 @@ https://creativecommons.org/licenses/by-nc-sa/2.0/deed.de
 
 Die Website erklärt das Teilen und die Bearbeitung der Originalkarten unter
 dieser Lizenz ausdrücklich für zulässig. Unser Repo dokumentiert daher
-Namensnennung, URLs, Lizenzhinweise, Unverändertheit und SHA-256-Prüfsummen.
+Namensnennung, URLs, Lizenzhinweise, Änderungen und SHA-256-Prüfsummen.
 Bei öffentlicher Nutzung bleiben die Bedingungen Nichtkommerzialität,
 Weitergabe unter gleichen Bedingungen und mögliche Rechte weiterer
 Fanbeiträge zwingend zu beachten; es handelt sich **nicht** um CC0/MIT.
@@ -40,7 +43,7 @@ python3 bin/fetch-cvh-sets.py --list
 python3 bin/fetch-cvh-sets.py
 ```
 
-Der Downloader holt die sechs **unveränderten CSV-Dateien** in das durch
+Der Downloader holt die sechs **Original-CSV-Dateien** (ohne die Korrektur oben) in das durch
 `.gitignore` ausgeschlossene Verzeichnis
 `local-cardpacks/cards-vs-humanity/`. Mit `--set base-1` lässt sich ein
 einzelnes Set abrufen; `--force` überschreibt vorhandene Dateien.

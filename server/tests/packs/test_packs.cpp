@@ -169,6 +169,28 @@ TEST_CASE("a pack directory loads its good packs and skips broken ones") {
   std::filesystem::remove_all(root);
 }
 
+TEST_CASE("short blanks from source packs count like ___, underscores inside words do not") {
+  CHECK(CsvPack::normalizeBlanks("Ohne _ werde ich zur Diva.") == "Ohne ___ werde ich zur Diva.");
+  CHECK(CsvPack::normalizeBlanks("__ und _.") == "___ und ___.");
+  CHECK(CsvPack::normalizeBlanks("Jetzt erst einmal _") == "Jetzt erst einmal ___");
+  CHECK(CsvPack::normalizeBlanks("Apple bringt i_ raus.") == "Apple bringt i___ raus.");
+  CHECK(CsvPack::normalizeBlanks("Ein for_each und DELETE_FAILED.") ==
+        "Ein for_each und DELETE_FAILED.");
+  CHECK(CsvPack::normalizeBlanks("Lang ______ bleibt.") == "Lang ______ bleibt.");
+  CHECK(CsvPack::normalizeBlanks("Ä_ä") == "Ä_ä");
+
+  const auto two = CsvPack::prompt("_ und _ stehen mit meiner ersten Erfahrung in Verbindung.");
+  CHECK(two.pick == 2);
+  CHECK(two.text == "___ und ___ stehen mit meiner ersten Erfahrung in Verbindung.");
+  CHECK(CsvPack::prompt("Mein Bildschirm zeigt ___ und dann _.").pick == 2);
+  CHECK(CsvPack::prompt("Ein for_each?").pick == 1);
+
+  CardPack tooMany;
+  std::string error;
+  CHECK_FALSE(CsvPack::read("typ,text\nb,_ _ _ _\n", tooMany, error));
+  CHECK(error.find("more than three blanks") != std::string::npos);
+}
+
 TEST_CASE("only prompts with the blank at the end or after a colon are mixable") {
   const auto mixable = [](const std::string& text) {
     return CsvPack::mixable(CsvPack::prompt(text));
@@ -181,8 +203,10 @@ TEST_CASE("only prompts with the blank at the end or after a colon are mixable")
   CHECK_FALSE(mixable("Das Verbot von ___ führt zu mehr ___."));  // two answers
   CHECK_FALSE(mixable("Mein Bildschirmschoner zeigt ___ jeden Tag."));
   CHECK_FALSE(mixable("Bob Ross ist hier, um ___ zu malen."));
-  CHECK_FALSE(mixable("Nestle hat neuerdings _ privatisiert."));  // broken blank
-  CHECK_FALSE(mixable("___ und ___ und ___."));                   // pick 3, draw 2
+  CHECK_FALSE(mixable("Nestle hat neuerdings _ privatisiert."));  // short blank mid-sentence
+  CHECK(mixable("Mein Startup beschäftigt sich mit _."));         // short blank at the end
+  CHECK_FALSE(mixable("Ein for_each über ___ und ___."));
+  CHECK_FALSE(mixable("___ und ___ und ___."));  // pick 3, draw 2
 }
 
 TEST_CASE("mixed prompts join an AWS deck, capped at a quarter of all prompts") {
