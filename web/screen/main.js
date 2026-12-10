@@ -5,7 +5,7 @@ import { applyStaticTexts, setTextLanguage, t } from '../play/text.js';
 import { fillSentence, layoutTapeLines } from '../play/sentence.js';
 import { qrSvg } from '../play/qr.js';
 import { markHost } from '../play/crown.js';
-import { creditsText, nameWithWord } from '../play/views.js';
+import { creditsText, nameWithWord, winnerText } from '../play/views.js';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-HJKMNP-Z2-9]{6}$/;
@@ -135,9 +135,9 @@ function renderJudging(frame) {
 
 function renderReveal(frame) {
   const winning = frame.selected === null ? null : frame.plays[frame.selected];
-  if (winning) fillSentence($('screen-sentence'), frame.prompt, winning.cards);
+  if (winning) fillSentence($('screen-sentence'), frame.prompt, winning.cards, winning.jokers ?? []);
   else $('screen-sentence').textContent = t('roundAborted');
-  $('screen-winner').textContent = winning ? t('winner', frame.winner || t('rando')) : '';
+  $('screen-winner').textContent = winning ? winnerText(frame, winning, frame.winner || t('rando')) : '';
   $('screen-scores').replaceChildren(...ranked(frame).map((p) => item(`${p.name} ${p.points}`)));
   if (frame.clock !== 'next') $('screen-status').textContent = t('hostContinues');
 }
