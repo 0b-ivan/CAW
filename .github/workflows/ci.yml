@@ -178,6 +178,31 @@ jobs:
           assert prior99["prompts"] == 107 and prior99["answers"] == 610, prior99
           assert prior99["rightsHolder"] and prior99["sourceUrl"] and prior99["license"]
           print("PASS seven packs: 692 prompts, 1789 answers; Prior99 credited")'
+      - name: Feedback without an account lands in Postgres; the honeypot and bad input do not
+        run: |
+          set -euo pipefail
+          compose="docker compose -f deploy/compose.yml"
+          post() {
+            curl --silent --output /dev/null --write-out '%{http_code}' \
+              -H 'Content-Type: application/json' --data-binary "$1" http://localhost:8080/api/feedback
+          }
+          stored() {
+            $compose exec -T postgres psql -U caw -d caw -tAc \
+              "SELECT count(*) FROM feedback WHERE message LIKE 'CI-Feedback%'"
+          }
+          test "$(post '{"kind":"bug","text":"CI-Feedback: synthetischer Fehler","version":"ci","browser":"curl","website":""}')" = 201
+          test "$(post '{"kind":"idea","text":"CI-Feedback: Bot im Honeypot","version":"ci","browser":"curl","website":"x"}')" = 201
+          test "$(post '{"kind":"bug","text":"zu kurz","version":"ci","browser":"curl","website":""}')" = 400
+          test "$(post '{"kind":"bug","text":"CI-Feedback ohne Honeypot-Feld","version":"ci","browser":"curl"}')" = 400
+          for attempt in $(seq 1 30); do
+            if [[ "$(stored)" == 1 ]]; then break; fi
+            sleep 0.2
+          done
+          test "$(stored)" = 1
+          $compose exec -T postgres psql -U caw -d caw -tAc \
+            "SELECT kind, version FROM feedback WHERE message LIKE 'CI-Feedback%'" | grep -qx 'bug|ci'
+          CAW_COMPOSE_FILE=deploy/compose.yml ./bin/feedback 5 | grep -q 'CI-Feedback: synthetischer Fehler'
+          echo "PASS: feedback stored once; honeypot, short text and missing field rejected or dropped"
       # Node 22 brings a built-in WebSocket client; the bots need no npm packages.
       - uses: actions/setup-node@v4
         with:
@@ -235,6 +260,14 @@ jobs:
           codes=$(for i in $(seq 1 60); do curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/sessions/ZZZZZZ; done | sort | uniq -c)
           echo "$codes"
           echo "$codes" | grep -q ' 429$'
+          # Feedback allows three messages at once from one address, then answers 429.
+          feedback=$(for i in $(seq 1 4); do
+            curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
+              -d '{"kind":"idea","text":"CI-Feedback Flut","version":"ci","browser":"curl","website":""}' \
+              http://localhost:8080/api/feedback
+          done | tr '\n' ' ')
+          echo "feedback: $feedback"
+          test "$feedback" = "201 201 201 429 "
       - name: Back up the statistics and restore them into a fresh database
         run: |
           compose="docker compose -f deploy/compose.yml"

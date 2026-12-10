@@ -74,7 +74,7 @@ server/
     store/
       PersistQueue.h / .cpp  Warteschlange + Persistenz-Thread
       RedisStore.h / .cpp    laufende Sessions speichern/laden
-      PostgresStore.h / .cpp Spieler, Fame, Runden, Packs
+      PostgresStore.h / .cpp Spieler, Fame, Runden, Packs, Feedback
     packs/
       PackLoader.h / .cpp    XCAWPK2 (aus der Firmware) und JSONL einlesen
   tests/
@@ -170,6 +170,17 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
 - `GET  /api/packs` → alle geladenen Packs mit Titel, Sprache, Lizenz, Rechteinhaber, Quelle, Kartenzahl
 - `GET  /api/version` → `{ build }`: Image-Tag aus `CAW_BUILD` (`sha-<commit>` oder
   `v1.2.0`, sonst `dev`), für Änderungsseite und Fehlerberichte
+- `POST /api/feedback` → 201: Nachricht der Feedback-Seite, ohne Konto.
+  Striktes JSON `{"kind":"bug"|"idea","text","version","browser","website"}`;
+  Text 10–4000 Zeichen (getrimmt, UTF-8, nur Zeilenumbruch und Tab als
+  Steuerzeichen), Version ≤ 64, Browser ≤ 512 Byte, Body ≤ 24 KiB.
+  `website` ist ein Honeypot: gefüllt → gleiche 201-Antwort, nichts gespeichert.
+  Rate-Limit pro Adresse `RATE_LIMIT_PER_MINUTE`/200 pro Minute (Burst 3),
+  dazu höchstens 60 Nachrichten pro Stunde über alle Besucher. Gespeichert
+  über die Persistenz-Warteschlange in Postgres (`feedback`), ohne IP und
+  Geräte-ID, 180 Tage. Kein GitHub-Token auf dem Server; der Betreiber liest
+  mit `bin/feedback`. Fällt Postgres aus, gehen Nachrichten verloren wie
+  Statistik-Ereignisse; der Besucher sieht trotzdem 201.
 - `GET  /healthz` → 200, wenn Redis und Postgres erreichbar sind
 - `POST /internal/quiesce` → 200, sobald alle Räume eingefroren und von Redis
   bestätigt sind; 503 sonst. Nur von Loopback, Caddy leitet `/internal` nicht weiter
