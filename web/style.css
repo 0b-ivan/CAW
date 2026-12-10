@@ -1713,12 +1713,13 @@ mark.answer-tape.answer-tape--joker {
 }
 /* The standings come first; the match's winning sentences below scroll instead. */
 .bars:has(> li:nth-child(9)) { flex-shrink: 0; }
+/* Columns, not a grid: a short answer does not take the height of a long one beside it. */
 .screen-plays.three-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-content: center;
-  gap: .2em;
+  display: block;
+  columns: 3;
+  column-gap: .2em;
 }
+.screen-plays.three-columns li { break-inside: avoid; margin-bottom: .2em; }
 .screen-bars:has(> li:nth-child(9)) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
