@@ -7,7 +7,7 @@ import { saveInviteOrigin, shareableSessionUrl } from './invite.js';
 import { renderMenu } from './menu.js';
 import { pageContext, postFeedbackForTicket, rememberTicket, watchErrors } from '../feedback.js';
 import { feedbackLengthOk } from './feedback.js';
-import { currentVersion, fetchBuild } from '../changelog.js';
+import { fetchBuild, historyVersion, loadCurrentVersion } from '../changelog.js';
 
 const $ = (id) => document.getElementById(id);
 const CODE = /^[A-HJKMNP-Z2-9]{6}$/;
@@ -58,8 +58,10 @@ const app = {
 // A bug report carries the last script errors, without the session code.
 const scrubCode = (text) => text.replaceAll(code, '******').replace(/\/s\/[A-Za-z0-9]{6}/g, '/s/******');
 watchErrors(scrubCode);
-let version = currentVersion;
-fetchBuild().then((build) => { if (build) version = `${currentVersion} (build ${build})`; });
+let version = historyVersion;
+Promise.all([loadCurrentVersion(), fetchBuild()]).then(([current, build]) => {
+  version = build ? `${current} (build ${build})` : current;
+});
 
 let connection = null;
 let retryDelay = 1000;

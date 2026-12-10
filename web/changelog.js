@@ -1,8 +1,9 @@
-// What changed for players, newest first. The first entry is the version in the footer.
-// Do not edit by hand: every PR adds a fragment changelog.d/<topic>.json, and after the
-// merge .github/workflows/changelog-release.yml folds the fragments into a new entry here
-// (docs/operations/CHANGELOG.md). Operations-only changes stay in the git history.
-export const changelog = [
+// What changed for players, newest first. The newest version is the one in the footer.
+// New entries are not written here: every PR adds a fragment changelog.d/<topic>.json,
+// the deploy gives it a version (git tag changelog-X.Y.Z) and writes
+// changelog-releases.json next to this file (docs/operations/CHANGELOG.md).
+// This list is the history from before fragments; it stays as it is.
+const history = [
   {
     version: '1.13.0',
     date: '2026-12-10',
@@ -205,7 +206,27 @@ export const changelog = [
   },
 ];
 
-export const currentVersion = changelog[0].version;
+// Shown where the releases file is missing (local, CI) or slow.
+export const historyVersion = history[0].version;
+// Old names for pages still cached from before fragments (Cloudflare keeps JS up to 4 h).
+export const changelog = history;
+export const currentVersion = historyVersion;
+
+// Releases from fragments above the history. Optional: after two seconds the pages
+// show the history alone rather than wait.
+export async function loadChangelog() {
+  try {
+    const response = await fetch('/changelog-releases.json', { cache: 'no-store', signal: AbortSignal.timeout(2000) });
+    if (response.ok) return [...await response.json(), ...history];
+  } catch {
+    // Fall through to the history.
+  }
+  return history;
+}
+
+export async function loadCurrentVersion() {
+  return (await loadChangelog())[0].version;
+}
 
 // The deployed image tag from the server: a release tag stays, a commit is shortened.
 // Optional: after two seconds the pages render without it rather than wait.

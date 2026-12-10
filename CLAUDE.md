@@ -83,8 +83,9 @@ nicht ein Grund, ihn zu überspringen.
   Monospace, Linien statt Kästen, keine Farben oder Effekte.
 - **Changelog nur über Fragmente.** Jeder PR, den Spieler bemerken, legt
   `changelog.d/<thema>.json` an (`type` feat/fix, `de`/`en` gleich viele Zeilen,
-  keine Version). `web/changelog.js` nie von Hand ändern, keine Versionsnummer
-  vergeben: das macht `changelog-release.yml` nach dem Merge. Reine CI-, Doku-
+  keine Version). `web/changelog.js` nie ändern (nur Historie bis 1.13.0), keine
+  Versionsnummer vergeben: die Version setzt der Deploy als Git-Tag
+  `changelog-X.Y.Z`. Fragmente nie löschen. Reine CI-, Doku-
   oder Test-PRs bekommen das Label `changelog: keiner`. Prüfen mit
   `bin/changelog check --base origin/main`. Details:
   [docs/operations/CHANGELOG.md](docs/operations/CHANGELOG.md).

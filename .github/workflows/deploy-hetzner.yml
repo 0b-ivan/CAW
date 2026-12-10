@@ -28,7 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: read
+      # Write only for the changelog tags (refs/tags/changelog-*); the ruleset guards main.
+      contents: write
       actions: read
       packages: write
     env:
@@ -40,31 +41,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.DEPLOY_SHA }}
+          # Full history and tags: bin/changelog tag walks main since the newest changelog tag.
+          fetch-depth: 0
+          fetch-tags: true
           persist-credentials: false
-      # A commit that still carries changelog fragments is followed within a minute by
-      # the release commit of changelog-release.yml, which deploys with its changelog
-      # entry. Deploying this one too would only be superseded halfway through.
-      - name: Leave commits with changelog fragments to the release commit
-        id: fragments
-        env:
-          RELEASE_ENABLED: ${{ secrets.CHANGELOG_DEPLOY_KEY != '' }}
-        run: |
-          set -euo pipefail
-          if [ "$RELEASE_ENABLED" = "true" ] && compgen -G 'changelog.d/*.json' >/dev/null; then
-            echo "pending=true" >> "$GITHUB_OUTPUT"
-            printf '### CAW: WAITING FOR THE CHANGELOG RELEASE\n\nCommit `%s` has changelog fragments; the release commit deploys it.\n' \
-              "$DEPLOY_SHA" >> "$GITHUB_STEP_SUMMARY"
-          fi
       # Build while CI still runs: the gate waits several minutes anyway. Nothing leaves
       # the runner before the gate passes; the registry login happens only afterwards.
       - name: Build the runtime image while CI runs
-        if: steps.fragments.outputs.pending != 'true'
         run: |
           set -euo pipefail
           docker build --target runtime -t "ghcr.io/0b-ivan/caw-server:sha-$DEPLOY_SHA" \
             -f deploy/server.Dockerfile .
       - name: Verify that this exact commit passed CI on main
-        if: steps.fragments.outputs.pending != 'true'
         id: commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,8 +62,23 @@ jobs:
           bash bin/verify-main-ci "$DEPLOY_SHA"
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
+      # Only a tested commit that is still the main HEAD gets here, one run at a time
+      # (concurrency above), so versions follow the order of the merges and are given once.
+      - name: Give merged changelog fragments their version tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          created="$(bin/changelog tag)"
+          if [ -z "$created" ]; then
+            echo "No new changelog fragments"
+            exit 0
+          fi
+          mapfile -t tags <<< "$created"
+          git push --quiet "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "${tags[@]/#/refs/tags/}"
+          printf '### Changelog: %s\n' "${tags[*]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish an immutable GHCR image
-        if: steps.fragments.outputs.pending != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -90,7 +93,6 @@ jobs:
 
   deploy:
     needs: publish
-    if: needs.publish.outputs.sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production

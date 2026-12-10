@@ -1,16 +1,17 @@
 # Changelog und Versionen
 
-Der Spieler-Changelog steht in [`web/changelog.js`](../../web/changelog.js)
-(live unter [caw.obivan.org/changelog.html](https://caw.obivan.org/changelog.html)),
-der oberste Eintrag ist die Version im Footer. **Niemand schreibt diese Datei von
-Hand.** PRs liefern Fragmente, die Versionsnummer vergibt erst der Merge.
+Was sich für Spieler ändert, steht live unter
+[caw.obivan.org/changelog.html](https://caw.obivan.org/changelog.html); die
+neueste Version steht im Footer. **Kein PR vergibt eine Versionsnummer.** PRs
+bringen Fragmente mit, die Version entsteht beim Deploy als Git-Tag.
 
 ## Warum
 
-Früher trug jeder PR seine eigene Version oben in `changelog.js` ein. Bei
+Früher trug jeder PR seine eigene Version oben in `web/changelog.js` ein. Bei
 parallelen PRs kollidierte nach jedem Merge jeder offene PR, und Versionen wurden
 doppelt vergeben. Fragmente sind eigene Dateien pro PR, also gibt es keine
-Konflikte, und die Nummer vergibt eine einzige Stelle nacheinander.
+Konflikte, und die Nummer vergibt eine einzige Stelle in Merge-Reihenfolge. Es
+gibt keinen Commit auf `main` außerhalb von PRs und keinen Bypass im Ruleset.
 
 ## Was ein PR tut
 
@@ -29,73 +30,70 @@ Konflikte, und die Nummer vergibt eine einzige Stelle nacheinander.
    - `de` und `en`: gleich viele Zeilen, je eine Zeile pro Punkt, Stil wie in
      den bisherigen Einträgen (aus Spielersicht, UI-Begriffe in GROSSBUCHSTABEN).
    - Keine Versionsnummer, kein Datum.
-2. `web/changelog.js` nicht anfassen.
+2. `web/changelog.js` nicht anfassen. Dort steht nur noch die Historie bis 1.13.0.
 3. Prüfen: `bin/changelog check --base origin/main`.
 
 PRs, die Spieler nicht bemerken (CI, Doku, Tests, Betrieb), bekommen statt eines
 Fragments das Label **`changelog: keiner`**.
 
-Der Workflow [`changelog-fragment.yml`](../../.github/workflows/changelog-fragment.yml)
-prüft an jedem PR, dass ein gültiges Fragment dabei ist (oder das Label gesetzt
-ist) und dass `web/changelog.js` unverändert bleibt.
+[`changelog-fragment.yml`](../../.github/workflows/changelog-fragment.yml) prüft
+an jedem PR, dass ein gültiges Fragment dazukommt (oder das Label gesetzt ist)
+und dass `web/changelog.js` unverändert bleibt. Der Check ist kein Pflicht-Check.
 
-## Was nach dem Merge passiert
+Die Fragmente bleiben nach dem Merge liegen und werden nie gelöscht. Einen
+Tippfehler behebt ein späterer PR direkt in der Datei; die Version bleibt dabei
+gleich.
 
-[`changelog-release.yml`](../../.github/workflows/changelog-release.yml) läuft bei
-jedem Push auf `main`, der Fragmente enthält:
+## Wie die Version entsteht
 
-1. Checkt den **neuesten** `main` aus, nicht den auslösenden Commit.
-2. `bin/changelog release` fasst alle Fragmente zu **einem** neuen Eintrag
-   zusammen: Version = höchste vorhandene Version + Minor, wenn ein `feat` dabei
-   ist, sonst + Patch. Datum in UTC. Features zuerst, dann Fixes.
-3. Prüft mit Node, dass `changelog.js` ladbar ist und die neue Version oben steht.
-4. Löscht die Fragmente und pusht `chore(release): changelog X.Y.Z` direkt auf
-   `main`.
+Im Workflow **Deploy CAW to Hetzner** (`deploy-hetzner.yml`), nachdem die
+`main`-CI für genau diesen Commit grün ist:
 
-Dieser Release-Commit startet CI und den Hetzner-Deploy wie jeder Merge. Ein
-Merge-Commit, der noch Fragmente enthält, wird **nicht** deployt
-(`deploy-hetzner.yml` überspringt ihn mit „WAITING FOR THE CHANGELOG RELEASE“),
-weil der Release-Commit eine Minute später kommt und ihn ohnehin ablösen würde.
+1. `bin/changelog tag` geht die First-Parent-Historie von `main` seit dem
+   neuesten Tag `changelog-*` durch. Jeder Commit, der Fragmente **hinzufügt**
+   (also jeder Squash-Merge eines PRs mit Fragment), bekommt einen Tag
+   `changelog-X.Y.Z`: mit mindestens einem `feat` die nächste Minor-Version,
+   sonst die nächste Patch-Version. Startpunkt ist die höchste Version der
+   Historie in `web/changelog.js` (1.13.0).
+2. Der Workflow pusht die neuen Tags mit `GITHUB_TOKEN`. Das Ruleset
+   „main protect“ gilt nur für Branches, Tags sind davon nicht betroffen.
+3. Auf dem Host holt `bin/deploy-hetzner` die Tags und schreibt mit
+   `bin/changelog build` die Datei `web/changelog-releases.json` (nicht im
+   Repo, in `.gitignore`). Ein Eintrag pro Tag, den der deployte Commit enthält,
+   Datum = Tag des Merges in UTC, Features vor Fixes.
+4. `web/changelog.js` lädt diese Datei und setzt sie über die Historie. Fehlt
+   sie (lokal, CI) oder antwortet sie nicht binnen zwei Sekunden, zeigen Footer,
+   Änderungsseite und Feedback-Kontext die Historie.
+
+Ein Rollback (`bin/rollback-hetzner`) schreibt die Datei neu, sodass nur die
+Versionen erscheinen, die der wiederhergestellte Commit enthält.
 
 ### Warum es kein Rennen gibt
 
-- Nur dieser Workflow schreibt `web/changelog.js`.
-- `concurrency: changelog-release` lässt immer nur einen Lauf gleichzeitig zu.
-  Ein wartender Lauf ersetzt einen älteren wartenden, das ist harmlos: Jeder Lauf
-  verarbeitet alle Fragmente, die auf dem neuesten `main` liegen.
-- Landet zwischen Checkout und Push ein weiterer Merge, wird der Push abgelehnt
-  (kein Fast-Forward). Der Lauf holt dann den neuen `main` und rechnet neu, bis
-  zu fünf Versuche.
-- Folge: Werden zwei PRs fast gleichzeitig gemergt, landen beide in **einer**
-  Version. Das ist gewollt; eine Version ist ein Deploy, nicht ein PR.
+- Getaggt wird nur in `deploy-hetzner.yml`, und dort nur ein Lauf gleichzeitig
+  (`concurrency: caw-hetzner-production`), und nur, wenn der Commit noch der
+  `HEAD` von `main` ist (`bin/verify-main-ci`).
+- Ein abgelöster Lauf bricht vor dem Taggen ab. Der nächste Lauf taggt alle
+  Commits seit dem letzten Tag nacheinander. Kommen zwei Merges schnell
+  hintereinander, bekommt trotzdem jeder seine eigene Version, in
+  Merge-Reihenfolge.
+- Tags werden nie verschoben. Eine einmal vergebene Version bleibt, auch wenn
+  ein Fragment später geändert wird.
+- Ein ungültiges Fragment, das trotz roter PR-Prüfung gemergt wurde, wird mit
+  Warnung übersprungen und blockiert keine späteren Deploys.
 
-### Wenn der Release fehlschlägt
+### Lokal ansehen
 
-Dann bleiben die Fragmente auf `main`, und jeder weitere Merge wartet auf den
-Release, wird also nicht deployt. Ursache im Lauf von „Changelog release“
-nachsehen (meist ein ungültiges Fragment, das trotz roter PR-Prüfung gemergt
-wurde), per PR reparieren, der Release läuft beim nächsten Merge oder per
-„Run workflow“ von Hand.
+```sh
+bin/changelog tag     # nur lokal, nicht pushen
+bin/changelog build   # schreibt web/changelog-releases.json
+```
 
-## Einrichtung (einmalig, Repo-Admin)
+Lokale Tags danach mit `git tag -d $(git tag -l 'changelog-*')` wieder löschen
+und mit `git fetch --tags` die echten holen.
 
-Der Ruleset „main protect“ verlangt für `main` einen PR. Ein Push mit
-`GITHUB_TOKEN` könnte das nicht umgehen und würde außerdem weder CI noch Deploy
-starten. Deshalb pusht der Workflow mit einem eigenen Deploy-Key:
+## Tags `v*`
 
-1. Schlüssel erzeugen: `ssh-keygen -t ed25519 -N '' -C caw-changelog-release -f caw-changelog`
-2. Settings → Deploy keys → Add deploy key: Inhalt von `caw-changelog.pub`,
-   Titel `changelog-release`, **Allow write access** an.
-3. Settings → Secrets and variables → Actions → New repository secret:
-   Name `CHANGELOG_DEPLOY_KEY`, Inhalt von `caw-changelog` (privater Schlüssel).
-   Danach beide Dateien lokal löschen.
-4. Settings → Rules → Rulesets → „main protect“ → Bypass list → Add bypass →
-   **Deploy keys** → Always allow.
-
-Solange das Secret fehlt, schlägt der Release-Workflow mit einem Hinweis fehl,
-und `deploy-hetzner.yml` deployt Commits mit Fragmenten wie bisher, nur ohne
-neuen Changelog-Eintrag. Es geht also nichts verloren.
-
-Sicherheit: Wer den Schlüssel hat, kann ohne PR auf `main` pushen. Er liegt nur
-als Actions-Secret vor, das PRs aus Forks nicht bekommen, und wird nur von
-`changelog-release.yml` benutzt, das ausschließlich Code von `main` ausführt.
+`release.yml` baut bei einem Tag `v*` ein Release-Image mit Notizen aus
+`docs/releases/`. Das ist unabhängig davon; die Changelog-Tags heißen bewusst
+`changelog-*`, damit sie diesen Workflow nicht auslösen.

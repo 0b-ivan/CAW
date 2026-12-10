@@ -61,7 +61,7 @@ jobs:
           # Validate workflow structure and expressions, not only shell syntax.
           docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 \
             -shellcheck= -pyflakes= .github/workflows/ci.yml .github/workflows/deploy-hetzner.yml .github/workflows/hetzner-ssh-preflight.yml .github/workflows/release-candidate.yml .github/workflows/redis-backup-audit.yml .github/workflows/probe-hetzner.yml .github/workflows/feedback-issues.yml \
-            .github/workflows/changelog-release.yml .github/workflows/changelog-fragment.yml
+            .github/workflows/changelog-fragment.yml
       # Plain docker build on purpose: a Buildx GitHub Actions layer cache cost about 60 s
       # per run (export to the cache plus loading into Docker) and saved at most 40 s,
       # because nearly every commit changes the server sources (measured 2026-12-10).

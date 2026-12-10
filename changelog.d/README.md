@@ -11,6 +11,6 @@ Versionsnummer:
 }
 ```
 
-`type` ist `feat` (neue Version x.Y.0) oder `fix` (x.y.Z). Nach dem Merge macht
-der Release-Workflow daraus einen Eintrag in `web/changelog.js` und löscht die
-Datei. Alles Weitere: [docs/operations/CHANGELOG.md](../docs/operations/CHANGELOG.md).
+`type` ist `feat` (neue Version x.Y.0) oder `fix` (x.y.Z). Die Version vergibt
+der Deploy als Git-Tag `changelog-X.Y.Z`; die Datei bleibt liegen. Alles
+Weitere: [docs/operations/CHANGELOG.md](../docs/operations/CHANGELOG.md).
