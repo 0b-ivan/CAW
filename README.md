@@ -330,14 +330,16 @@ Kartenrechte zu prüfen (nichtkommerziell, Namensnennung).
 
 ## Dokumentation
 
+Einstieg und Übersicht aller Dokumente: **[docs/README.md](docs/README.md)**.
+
 | Dokument | Inhalt |
 |---|---|
-| [KONZEPT.md](docs/KONZEPT.md) | Regeln, Performance-Budgets |
-| [KONZEPT-CPP-BACKEND.md](docs/KONZEPT-CPP-BACKEND.md) | C++-Backend, hat Vorrang bei Technikfragen |
-| [UI-KONZEPT.md](docs/UI-KONZEPT.md) | Gestaltung, Ansichten, Big Screen |
-| [ROADMAP.md](docs/ROADMAP.md) · [TODO.md](docs/TODO.md) | Meilensteine M0–M9 und offene Punkte |
-| [HETZNER-CLOUDFLARE.md](docs/operations/HETZNER-CLOUDFLARE.md) | Produktion, Automatik, Rollback |
-| [docs/validation/](docs/validation/) | Prüfberichte und Abnahmen |
+| [ARCHITEKTUR.md](docs/ARCHITEKTUR.md) | Komponenten, Code-Landkarte, Datenhaltung, Schnittstellen |
+| [SPIELREGELN.md](docs/SPIELREGELN.md) | Regeln, Joker, AWS-Modus, Untermischen, eigene Karten |
+| [cardpacks/README.md](docs/cardpacks/README.md) | Packformat: `packs.json`, CSV, `jokers.txt`, deutsche Lückenregeln |
+| [operations/BETRIEB.md](docs/operations/BETRIEB.md) · [FEEDBACK.md](docs/operations/FEEDBACK.md) | Deploy, CI, Skripte, Backups; Feedback-System |
+| [KONZEPT.md](docs/KONZEPT.md) · [KONZEPT-CPP-BACKEND.md](docs/KONZEPT-CPP-BACKEND.md) · [UI-KONZEPT.md](docs/UI-KONZEPT.md) | verbindliche Konzepte (C++-Konzept hat Vorrang bei Technikfragen) |
+| [ROADMAP.md](docs/ROADMAP.md) · [TODO.md](docs/TODO.md) · [Issues](https://github.com/0b-ivan/CAW/issues) | Meilensteine und offene Arbeit |
 | [CLAUDE.md](CLAUDE.md) | Hinweise für Agenten |
 
 <div align="center">
