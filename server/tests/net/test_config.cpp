@@ -44,10 +44,16 @@ TEST_CASE("configuration defaults and numeric boundaries") {
   CHECK_THROWS_WITH(caw::readConfig(), "Invalid LOG_LEVEL");
   defaults();
   setenv("DATABASE_URL", "secret-password", 1);
-  CHECK_THROWS_WITH(caw::readConfig(), "Invalid DATABASE_URL");
+  CHECK_THROWS_WITH(caw::requireDatabaseUrls(caw::readConfig()), "Invalid DATABASE_URL");
   defaults();
   unsetenv("REDIS_URL");
-  CHECK_THROWS_WITH(caw::readConfig(), "Invalid REDIS_URL");
+  CHECK_THROWS_WITH(caw::requireDatabaseUrls(caw::readConfig()), "Invalid REDIS_URL");
+}
+TEST_CASE("without databases the server needs no database URLs") {
+  defaults();
+  unsetenv("DATABASE_URL");
+  unsetenv("REDIS_URL");
+  CHECK_NOTHROW(caw::readConfig());
 }
 TEST_CASE("the freeze timeout defaults to a minute and stays within an hour") {
   defaults();

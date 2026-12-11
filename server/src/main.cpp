@@ -14,10 +14,8 @@
 #include "packs/PackLibrary.h"
 #include "packs/SyntheticPack.h"
 #include "session/SessionRegistry.h"
-#include "store/Health.h"
 #include "store/PersistQueue.h"
-#include "store/PostgresStore.h"
-#include "store/RedisStore.h"
+#include "store/Storage.h"
 
 namespace {
 // Set by SIGTERM/SIGINT; the server's clock checks it on the event-loop thread.
@@ -41,7 +39,7 @@ void restoreRooms(caw::SnapshotStore& store, caw::SessionRegistry& sessions) {
     else
       ++skipped;
   }
-  caw::log::info("Restored " + std::to_string(restored) + " rooms from Redis, skipped " +
+  caw::log::info("Restored " + std::to_string(restored) + " saved rooms, skipped " +
                  std::to_string(skipped));
 }
 }  // namespace
@@ -54,20 +52,17 @@ int main() {
     caw::PackLibrary packs;
     loadPacks(config.packsDir, packs);
     caw::SessionRegistry sessions(config.sessionTtlHours, packs);
-    caw::RedisStore redis(config.redisUrl, std::chrono::hours(config.sessionTtlHours));
-    restoreRooms(redis, sessions);
     caw::FameCache fame;
-    caw::PostgresStore postgres(config.databaseUrl, fame);
-    if (!postgres.prepare())
-      caw::log::warn("Starting without statistics; they are kept once Postgres is back");
-    caw::PersistQueue persist(redis, postgres);
+    caw::Storage storage = caw::openStorage(config, fame);
+    restoreRooms(*storage.snapshots, sessions);
+    caw::PersistQueue persist(*storage.snapshots, *storage.history);
     std::signal(SIGTERM, onStopSignal);
     std::signal(SIGINT, onStopSignal);
 
     uWS::App app;
     app.get("/healthz", [&](auto* response, auto*) {
       ++metrics.healthChecks;
-      const bool ready = caw::healthy(config);
+      const bool ready = caw::storageHealthy(config);
       if (!ready) ++metrics.healthFailures;
       response->writeStatus(ready ? "200 OK" : "503 Service Unavailable")
           ->writeHeader("Content-Type", "text/plain; charset=utf-8")

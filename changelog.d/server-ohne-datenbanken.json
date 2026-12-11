@@ -1,0 +1,5 @@
+{
+  "type": "feat",
+  "de": ["Server: Lässt sich ohne Redis und Postgres bauen (Räume nur im Speicher), etwa als Prozess auf einem Android-Gerät."],
+  "en": ["Server: can be built without Redis and Postgres (rooms in memory only), for example as a process on an Android device."]
+}

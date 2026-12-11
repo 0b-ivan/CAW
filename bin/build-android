@@ -1,0 +1,16 @@
+#!/bin/sh
+# Cross-compile caw-server for Android arm64 without Redis and Postgres (rooms in memory).
+#   ANDROID_NDK=/path/to/ndk bin/build-android      → build-android/caw-server
+set -eu
+cd "$(dirname "$0")/.."
+ndk="${ANDROID_NDK:-${ANDROID_NDK_HOME:-}}"
+if [ -z "$ndk" ]; then
+  ndk="$(ls -d "$HOME"/Library/Android/sdk/ndk/* "$HOME"/Android/Sdk/ndk/* 2>/dev/null | sort | tail -1)"
+fi
+[ -f "$ndk/build/cmake/android.toolchain.cmake" ] || { echo "Android NDK not found; set ANDROID_NDK" >&2; exit 1; }
+# CMAKE_POLICY_VERSION_MINIMUM: the pinned doctest declares a CMake baseline CMake 4 refuses.
+cmake -S server -B build-android -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=24 -DCMAKE_BUILD_TYPE=Release \
+  -DCAW_WITH_DATABASES=OFF -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake --build build-android -j --target caw-server

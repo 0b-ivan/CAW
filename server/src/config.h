@@ -18,4 +18,6 @@ struct Config {
   std::string build = "dev";
 };
 Config readConfig();
+// Only the build with Redis and Postgres needs their URLs; throws if one is missing or invalid.
+void requireDatabaseUrls(const Config& config);
 }  // namespace caw
