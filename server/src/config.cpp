@@ -51,11 +51,13 @@ Config readConfig() {
   if (!isBuildTag(config.build)) throw std::runtime_error("Invalid CAW_BUILD");
   if (!config.publicUrl.starts_with("http://") && !config.publicUrl.starts_with("https://"))
     throw std::runtime_error("Invalid PUBLIC_URL");
-  requireUrl(config.databaseUrl, "postgresql://", "DATABASE_URL");
-  requireUrl(config.redisUrl, "tcp://", "REDIS_URL");
   if (config.logLevel != "debug" && config.logLevel != "info" && config.logLevel != "warn" &&
       config.logLevel != "error")
     throw std::runtime_error("Invalid LOG_LEVEL");
   return config;
+}
+void requireDatabaseUrls(const Config& config) {
+  requireUrl(config.databaseUrl, "postgresql://", "DATABASE_URL");
+  requireUrl(config.redisUrl, "tcp://", "REDIS_URL");
 }
 }  // namespace caw

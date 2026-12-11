@@ -6,12 +6,10 @@ if(NOT nlohmann_json_FOUND)
   FetchContent_MakeAvailable(json)
 endif()
 
-if(CAW_BUILD_SERVER)
+if(CAW_BUILD_SERVER AND CAW_WITH_DATABASES)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(PQXX REQUIRED IMPORTED_TARGET libpqxx)
   pkg_check_modules(HIREDIS REQUIRED IMPORTED_TARGET hiredis)
-  find_package(Threads REQUIRED)
-  find_package(ZLIB REQUIRED)
   find_package(redis++ CONFIG QUIET)
   if(NOT TARGET redis++::redis++ AND NOT TARGET redis++::redis++_static)
     set(REDIS_PLUS_PLUS_BUILD_TEST OFF CACHE BOOL "" FORCE)
@@ -40,6 +38,11 @@ if(CAW_BUILD_SERVER)
   else()
     set(CAW_REDIS_TARGET redis++_static)
   endif()
+endif()
+
+if(CAW_BUILD_SERVER)
+  find_package(Threads REQUIRED)
+  find_package(ZLIB REQUIRED)
 
   FetchContent_Declare(uwebsockets GIT_REPOSITORY https://github.com/uNetworking/uWebSockets.git
     GIT_TAG 53e835c1fa71ea64303b48418fec46533318bf91
