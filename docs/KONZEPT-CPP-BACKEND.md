@@ -74,7 +74,7 @@ server/
     store/
       PersistQueue.h / .cpp  Warteschlange + Persistenz-Thread
       RedisStore.h / .cpp    laufende Sessions speichern/laden
-      PostgresStore.h / .cpp Spieler, Fame, Runden, Packs, Feedback
+      PostgresStore.h / .cpp Spieler, Fame, Runden, Packs, Feedback, Nutzungszähler
     packs/
       PackLoader.h / .cpp    XCAWPK2 (aus der Firmware) und JSONL einlesen
   tests/
@@ -154,7 +154,7 @@ Host-Token, bevor es die übernommenen Host-Methoden aufruft.
 
             Persistenz-Thread (Thread 2)
   PersistQueue ─► neuester Snapshot je Session ─► RedisStore::save
-              ─► Rundenende/Spielende ─► PostgresStore (Fame, Runden)
+              ─► Spielstart/Rundenende/Spielende ─► PostgresStore (Fame, Runden, Tagessummen)
 ```
 
 - **Nur Thread 1 fasst Sessions an.** Damit braucht die Spiellogik keine

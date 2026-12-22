@@ -516,3 +516,8 @@ Gemessen (Runs vom 09.12.2026): CI 7:03 min, Push bis Produktion 10:50 min.
 - [x] Lastbudget 700 × 12 (KONZEPT 5a, Entscheidung Ivan)
 - [x] `web/tests/twelve.cjs` in der CI nach `play.cjs`
 - [ ] Juror-Uhr mit der Spielerzahl skalieren (eigenes Ticket)
+
+## Anonyme Nutzungszahlen (22.12.2026)
+
+- [x] Tagessummen `daily_usage` (gestartete und beendete Partien, Mitspieler) über den Persistenz-Thread, ohne jede Kennung
+- [x] `bin/usage`, Abschnitt in BETRIEB.md, Datenschutztext DE/EN, doctest und CI-Prüfung nach der Bot-Partie

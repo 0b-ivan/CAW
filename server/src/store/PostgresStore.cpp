@@ -48,15 +48,36 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS withdrawn boolean NOT NULL DEFAULT
 -- Since the Wall of Fame is opt-in, only players who chose it are listed. Rows from before
 -- stay hidden until their device plays again with the choice made, or expire.
 ALTER TABLE players ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT false;
+-- How much the game is played, one row per German calendar day. Sums only: nothing here may
+-- ever tell one player, device or room from another. Read with bin/usage.
+CREATE TABLE IF NOT EXISTS daily_usage (
+  day date PRIMARY KEY,
+  matches_started integer NOT NULL DEFAULT 0,
+  matches_finished integer NOT NULL DEFAULT 0,
+  players integer NOT NULL DEFAULT 0
+);
 )SQL";
 
+// Someone who plays two matches counts twice; telling them apart would need an id.
+void countUsage(pqxx::work& tx, int started, int finished, int players) {
+  tx.exec("INSERT INTO daily_usage AS total VALUES ((now() AT TIME ZONE 'Europe/Berlin')::date, " +
+          std::to_string(started) + ", " + std::to_string(finished) + ", " +
+          std::to_string(players) +
+          ") ON CONFLICT (day) DO UPDATE SET "
+          "matches_started = total.matches_started + EXCLUDED.matches_started, "
+          "matches_finished = total.matches_finished + EXCLUDED.matches_finished, "
+          "players = total.players + EXCLUDED.players");
+}
+
 void recordEvent(pqxx::work& tx, const HistoryEvent& event) {
+  if (event.kind == HistoryEvent::Kind::MatchStarted) return countUsage(tx, 1, 0, event.players);
+  if (event.kind == HistoryEvent::Kind::MatchFinished) return countUsage(tx, 0, 1, 0);
   const std::string id = tx.quote(event.playerId);
   if (event.kind == HistoryEvent::Kind::Forget) {
     tx.exec("DELETE FROM players WHERE id = " + id);  // winning_lines go with it (CASCADE)
     return;
   }
-  // Only players who chose the Wall of Fame send events, so every row written is listed.
+  // Only players who chose the Wall of Fame get this far, so every row written is listed.
   tx.exec("INSERT INTO players (id, name, word, last_seen, listed) VALUES (" + id + ", " +
           tx.quote(event.name) + ", " + std::to_string(event.word) +
           ", now(), true) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, "

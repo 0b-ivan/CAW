@@ -1,6 +1,6 @@
 // Statistics in Postgres: players by device id, rounds and matches won, recent winning
-// sentences; and feedback from the website. Used only from the persistence thread; it owns its
-// connection.
+// sentences; an anonymous count of matches per day; and feedback from the website. Used only from
+// the persistence thread; it owns its connection.
 #pragma once
 
 #include <memory>

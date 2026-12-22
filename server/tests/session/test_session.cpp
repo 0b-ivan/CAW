@@ -592,25 +592,39 @@ TEST_CASE("rounds and matches become history, with the winning sentences of the 
   CHECK(final.at("lines").at(0).at("sentence").get<std::string>().find("Testfrage") == 0);
 
   const auto events = table.session.takeHistory();
-  int roundsWon = 0, matches = 0, winners = 0;
+  int roundsWon = 0, matches = 0, winners = 0, started = 0, finished = 0;
   for (const auto& event : events) {
     if (event.kind == caw::HistoryEvent::Kind::RoundWon) {
       ++roundsWon;
       CHECK(event.sentence.find("___") == std::string::npos);  // the blanks are filled
-    } else {
+    } else if (event.kind == caw::HistoryEvent::Kind::MatchPlayed) {
       ++matches;
       if (event.wonMatch) ++winners;
+    } else {
+      // The usage count is anonymous: no id, no name, only how many played.
+      CHECK(event.playerId.empty());
+      CHECK(event.name.empty());
+      if (event.kind == caw::HistoryEvent::Kind::MatchStarted) {
+        ++started;
+        CHECK(event.players == 3);
+      }
+      if (event.kind == caw::HistoryEvent::Kind::MatchFinished) ++finished;
     }
   }
   CHECK(roundsWon == 3);
   CHECK(matches == 3);
   CHECK(winners >= 1);
+  CHECK(started == 1);
+  CHECK(finished == 1);
   CHECK(table.session.takeHistory().empty());  // counted once
 
-  // A rematch starts a new list of sentences.
+  // A rematch starts a new list of sentences and counts as a match of its own.
   table.host(9, Command::Type::Rematch);
   table.host(9, Command::Type::Start);
   CHECK(table.lastState(1).at("lines").empty());
+  const auto rematch = table.session.takeHistory();
+  REQUIRE(rematch.size() == 1);
+  CHECK(rematch[0].kind == caw::HistoryEvent::Kind::MatchStarted);
 }
 
 TEST_CASE("only players who chose the Wall of Fame become history, and can leave it") {
@@ -642,7 +656,7 @@ TEST_CASE("only players who chose the Wall of Fame become history, and can leave
   REQUIRE(table.lastState(1).at("phase") == "finished");
   int matches = 0;
   for (const auto& event : table.session.takeHistory()) {
-    CHECK(event.name == "Ada");
+    CHECK((event.name.empty() || event.name == "Ada"));
     if (event.kind == caw::HistoryEvent::Kind::MatchPlayed) ++matches;
   }
   CHECK(matches == 1);
@@ -667,7 +681,11 @@ TEST_CASE("private custom decks remain in the room but not public winning histor
   const json reveal = table.lastState(1);
   CHECK(reveal.at("phase") == "reveal");
   CHECK(table.session.matchLines().size() == 1);
-  CHECK(table.session.takeHistory().empty());  // no private winning sentences in global fame
+  // No private winning sentences in global fame, only the anonymous count of the start.
+  const auto events = table.session.takeHistory();
+  REQUIRE(events.size() == 1);
+  CHECK(events[0].kind == caw::HistoryEvent::Kind::MatchStarted);
+  CHECK(events[0].sentence.empty());
 }
 
 TEST_CASE("a locked lobby turns new players away, seated ones keep playing") {

@@ -16,7 +16,7 @@
 | Caddy | `deploy/Caddyfile`, `deploy/Caddyfile.hetzner` | statische Dateien, `/api` und `/ws` an den Server |
 | Server | C++20, uWebSockets, nlohmann/json | Spiellogik, REST, WebSocket, Rate-Limits, `/healthz`, `/metrics` |
 | Redis | AOF, `noeviction` | laufende Sessions als Snapshot (`session:{code}`, TTL `SESSION_TTL_HOURS`) |
-| PostgreSQL | libpqxx | Ruhmeshalle (`players`, `winning_lines`), Feedback (`feedback`, 180 Tage) |
+| PostgreSQL | libpqxx | Ruhmeshalle (`players`, `winning_lines`), Feedback (`feedback`, 180 Tage), anonyme Tagessummen (`daily_usage`) |
 | Backups | Dienste `backup` (pg_dump, 14 Tage) und `redis-backup` (RDB) | siehe [operations/BETRIEB.md](operations/BETRIEB.md) |
 | Prometheus | optionales Compose-Profil `monitoring` | Alarmregeln in `deploy/monitoring/` |
 

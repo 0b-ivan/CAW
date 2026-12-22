@@ -63,6 +63,7 @@ eins, ändert ein Merge keinen Server.
 | `restore` | Hetzner | Postgres-Dump zurückspielen (erst in `caw_check` testen) |
 | `verify-local-restore`, `verify-local-redis-restore` | Hetzner, CI | Beweis, dass Backups sich wiederherstellen lassen |
 | `feedback`, `feedback-issues.py` | Hetzner, Workflow | Feedback lesen, löschen, exportieren ([FEEDBACK.md](FEEDBACK.md)) |
+| `usage` | Hetzner | anonyme Nutzungszahlen je Tag ([unten](#nutzungszahlen)) |
 
 Auf dem Host immer aus `/opt/caw` und mit `COMPOSE_PROJECT_NAME=caw`.
 
@@ -87,7 +88,7 @@ Nur über Umgebungsvariablen (`deploy/.env`, Vorlage `.env.example` bzw.
 
 | Was | Dienst | Aufbewahrung | Prüfung |
 |---|---|---|---|
-| PostgreSQL (Ruhmeshalle, Feedback) | `backup` (pg_dump, täglich) | 14 Tage | `bin/verify-local-restore` |
+| PostgreSQL (Ruhmeshalle, Feedback, Nutzungszahlen) | `backup` (pg_dump, täglich) | 14 Tage | `bin/verify-local-restore` |
 | Redis (laufende Räume) | `redis-backup` (RDB) | siehe [HETZNER-CLOUDFLARE.md Abschnitt 10](HETZNER-CLOUDFLARE.md#10-tägliche-lokale-redis-sicherung-und-restore-audit) | `redis-backup-audit.yml` täglich |
 
 Offen: verschlüsselte Offsite-Backups.
@@ -99,6 +100,21 @@ Offen: verschlüsselte Offsite-Backups.
 - `/metrics` ist nur intern erreichbar; von außen 404 (prüft der Probe-Workflow).
 - Der stündliche Probe-Workflow ist der Erreichbarkeitsalarm. Dafür müssen
   GitHub-Benachrichtigungen für fehlgeschlagene Workflows an sein.
+
+## Nutzungszahlen
+
+In `/opt/caw`: `COMPOSE_PROJECT_NAME=caw bin/usage` zeigt die letzten 30 Tage mit
+Spielbetrieb samt Summe, `bin/usage 365` entsprechend mehr. Quelle ist die Tabelle
+`daily_usage` mit drei Summen je deutschem Kalendertag:
+
+- **Gestartet:** Partien, die die Lobby verlassen haben. Eine Revanche zählt neu. Räume
+  ohne Start zählen nicht, also auch nicht der Raum des Deploy-Checks.
+- **Beendet:** Partien, die beim Endstand ankamen, auch wenn der Host vorzeitig beendet hat.
+- **Mitspieler:** Sitzende beim Start, ohne Rando. Wer zwei Partien spielt, zählt doppelt.
+
+Eindeutige Personen gibt es absichtlich nicht: dafür bräuchte es eine Kennung. In die
+Tabelle gehören nur Tagessummen, nie Name, IP, Geräte-ID oder Session-Code. Ist
+Postgres beim Start oder Ende einer Partie weg, fehlt sie in der Zählung.
 
 ## Typische Handgriffe
 

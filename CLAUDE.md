@@ -53,8 +53,8 @@ nicht ein Grund, ihn zu überspringen.
   Datei, Funktionen kurz, Fehler als `ActionResult` statt Exceptions im
   Spielpfad, kein Template-Zauber, keine Vererbungshierarchien.
 - **Heißer Pfad ohne Datenbank.** Aktion → Spielregeln → Frames verschicken →
-  Snapshot in die Warteschlange. Postgres nur bei Rundenende, Spielende,
-  Fame, Pack-Import.
+  Snapshot in die Warteschlange. Postgres nur bei Spielstart, Rundenende,
+  Spielende, Fame, Pack-Import.
 - **Kein Spieler sieht fremde Hände.** Der Big Screen bekommt nur öffentliche
   Daten. Keine Spieler-IDs, Tickets oder Host-Token an fremde Clients oder ins Log.
 - **Fremde Kartentexte sind nur dokumentierte Ausnahmen:** Die sechs

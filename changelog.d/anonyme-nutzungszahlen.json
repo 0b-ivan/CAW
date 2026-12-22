@@ -1,0 +1,5 @@
+{
+  "type": "feat",
+  "de": ["Der Server zählt pro Tag gestartete Partien, beendete Partien und Mitspieler, ohne Namen, IP-Adresse oder Geräte-ID. Steht auch unter DATENSCHUTZ."],
+  "en": ["The server counts matches started, matches finished and players per day, without names, IP addresses or device ids. Also explained under PRIVACY."]
+}

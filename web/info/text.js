@@ -108,6 +108,10 @@ export const texts = {
         'Redis. Er wird 24 Stunden nach der letzten Aktivität gelöscht; tägliche Sicherungskopien werden ' +
         'nach höchstens 3 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO, ohne diese Daten ' +
         'gibt es kein Spiel.',
+      'Damit der Betreiber weiß, ob CAW gespielt wird, zählt der Server pro Tag drei Summen: gestartete ' +
+        'Partien, beendete Partien und Mitspieler. Dazu speichert er keinen Namen, keine IP-Adresse, keine ' +
+        'Geräte-ID und keinen Session-Code. Die Summen haben keinen Bezug zu einzelnen Spielern und bleiben ' +
+        'dauerhaft gespeichert.',
       '# RUHMESHALLE',
       'Nur wer beim Beitreten das Häkchen „In die Ruhmeshalle“ setzt oder sich im Menü aufnehmen lässt, ' +
         'kommt hinein. Dann speichert der Server in Postgres: Geräte-ID, Name, Wort, Zahl der Spiele, Siege ' +
@@ -256,6 +260,9 @@ export const texts = {
       'During a session the server keeps the game state with your name and the round\'s cards in Redis. ' +
         'It is deleted 24 hours after the last activity; daily backups are deleted after 3 days at most. ' +
         'Legal basis: Art. 6(1)(b) GDPR, there is no game without this data.',
+      'So the operator knows whether CAW is being played, the server counts three sums per day: matches ' +
+        'started, matches finished and players. It stores no name, no IP address, no device id and no ' +
+        'session code with them. The sums do not relate to individual players and are kept permanently.',
       '# WALL OF FAME',
       'Only those who tick “Wall of Fame” when joining or add themselves in the menu are in it. Then the ' +
         'server stores in Postgres: device id, name, word, number of games, wins and rounds, and winning ' +

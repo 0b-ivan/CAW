@@ -336,6 +336,13 @@ jobs:
           echo "players: original $(count caw), restored $(count caw_check)"
           test "$(count caw)" -gt 0
           test "$(count caw)" = "$(count caw_check)"
+      - name: The bot match shows up in the anonymous usage count
+        run: |
+          compose="docker compose -f deploy/compose.yml"
+          $compose exec -T postgres psql -U caw -d caw -tAc \
+            "SELECT sum(matches_started) > 0 AND sum(matches_finished) > 0
+                    AND sum(players) >= 3 * sum(matches_started) FROM daily_usage" | grep -qx t
+          ./bin/usage
       - name: Restore local backup in a disposable network-isolated PostgreSQL
         run: CAW_RESTORE_PROJECT=caw-ci bash bin/verify-local-restore
       - name: Monitoring configuration is valid

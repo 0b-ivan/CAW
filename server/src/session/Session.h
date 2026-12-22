@@ -77,7 +77,7 @@ class Session final {
   // The device left the Wall of Fame: nothing more of this match is kept for it.
   // True if it sits at this table.
   bool forgetFame(const std::string& playerId);
-  // Rounds won and matches played since the last call, for the statistics.
+  // Rounds won, matches played and the anonymous usage count since the last call.
   std::vector<HistoryEvent> takeHistory();
   std::size_t seatedCount() const { return game_.seatedCount(); }
 
@@ -92,8 +92,9 @@ class Session final {
   bool selectPacks(const std::vector<std::string>& ids);
   bool start();
   void assignIdentity(std::uint8_t seat, const std::string& requested);
-  // Turns a newly reached reveal or end of match into history events.
+  // Turns a newly started match, reveal or end of match into history events.
   void noteProgress();
+  void matchStarted();
   void roundWon(const cardparty::PublicView& view);
   void matchEnded(const cardparty::PublicView& view);
   std::string playerName(std::uint8_t seat) const;
