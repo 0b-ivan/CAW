@@ -1,0 +1,15 @@
+#!/bin/sh
+# Shows how much the game is played: anonymous sums per day (table daily_usage).
+#   bin/usage        the last 30 days with matches, and their total
+#   bin/usage 365    the last 365 such days
+# Players are seats at the start of a match; whoever plays twice counts twice.
+# On Hetzner, in /opt/caw: COMPOSE_PROJECT_NAME=caw bin/usage
+set -eu
+days="${1:-30}"
+case "$days" in '' | *[!0-9]*) echo "usage: bin/usage [days]" >&2; exit 2 ;; esac
+docker compose -f "${CAW_COMPOSE_FILE:-deploy/compose.yml}" exec -T postgres \
+  psql --username caw --dbname caw --no-psqlrc -c "
+    SELECT coalesce(day::text, 'total') AS day, sum(matches_started) AS started,
+           sum(matches_finished) AS finished, sum(players) AS players
+    FROM (SELECT * FROM daily_usage ORDER BY day DESC LIMIT $days) recent
+    GROUP BY ROLLUP (day) ORDER BY recent.day DESC NULLS LAST"

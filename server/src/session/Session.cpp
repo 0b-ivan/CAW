@@ -389,12 +389,20 @@ std::vector<HistoryEvent> Session::takeHistory() {
 
 void Session::noteProgress() {
   const PublicView view = game_.publicView();
-  if (view.phase == Phase::Playing && lastPhase_ == Phase::Lobby) matchLines_.clear();
+  if (view.phase == Phase::Playing && lastPhase_ == Phase::Lobby) matchStarted();
   if (view.phase == Phase::Reveal && (lastPhase_ != Phase::Reveal || view.round != lastRound_))
     roundWon(view);
   if (view.phase == Phase::Finished && lastPhase_ != Phase::Finished) matchEnded(view);
   lastPhase_ = view.phase;
   lastRound_ = view.round;
+}
+
+void Session::matchStarted() {
+  matchLines_.clear();
+  HistoryEvent started;
+  started.kind = HistoryEvent::Kind::MatchStarted;
+  started.players = game_.seatedCount();
+  history_.push_back(started);
 }
 
 std::string Session::playerName(std::uint8_t seat) const {
@@ -426,6 +434,9 @@ void Session::roundWon(const PublicView& view) {
 }
 
 void Session::matchEnded(const PublicView& view) {
+  HistoryEvent finished;
+  finished.kind = HistoryEvent::Kind::MatchFinished;
+  history_.push_back(finished);
   std::uint16_t best = 0;
   for (const PublicPlayer& player : view.players)
     if (player.seated && player.points > best) best = player.points;
