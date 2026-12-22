@@ -1,0 +1,37 @@
+# Lokale CI auf dem eigenen Forgejo (offline-fähig).
+# Nur Tests ohne laufenden Server; der Compose-Integrationstest und Deploys bleiben auf GitHub.
+name: Tests lokal
+
+on:
+  pull_request:
+  push:
+    branches: [main, forgejo-ci]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Unit- und Web-Tests
+    runs-on: docker
+    container:
+      image: node:22-bookworm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests für externe CSV-Quellen
+        run: python3 -m unittest discover -s tests -p 'test_*cvh*.py'
+      - name: Prior99-Konverter
+        run: python3 -m unittest discover -s tests -p 'test_prior99_importer.py'
+      - name: Prior99-Deck und Namensnennung
+        run: python3 -m unittest discover -s tests -p 'test_vendored_prior99_pack.py'
+      - name: Packs, Joker und Grammatik
+        run: python3 -m unittest discover -s tests -p 'test_*_pack.py'
+      - name: Bot-Skripte syntaktisch prüfen
+        run: |
+          node --check bin/hetzner-wss-check.mjs
+          node --check bin/hetzner-wss-probe.mjs
+      - name: QR-Encoder
+        run: node web/tests/qr.mjs
+      - name: Kartenhashes
+        run: node web/tests/recent.mjs
+      - name: Fehlerberichte ohne Fremddaten
+        run: node web/tests/feedback.mjs
